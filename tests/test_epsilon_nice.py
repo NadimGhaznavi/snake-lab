@@ -87,6 +87,31 @@ class EpsilonNiceTests(unittest.TestCase):
 
 
 class ActionPolicyTests(unittest.TestCase):
+    def test_nice_activates_when_ordinary_epsilon_snaps_to_zero(self):
+        model = Mock(return_value=torch.tensor([[0., 2., 1.]]))
+        epsilon = EpsilonAlgo(
+            rng=Random(7), initial=0.0015, minimum=0., decay=.5, log=FakeLog(),
+        )
+        nice = make_nice()
+        policy = ActionPolicy(
+            model=model, epsilon=epsilon, epsilon_nice=nice, device=torch.device('cpu'),
+        )
+        state = make_state()
+        history = deque([state.observation()])
+
+        self.assertEqual(policy.select_action(history, state), Action.STRAIGHT)
+        self.assertEqual(nice.get_stats()['calls'], 0)
+
+        self.assertEqual(epsilon.episode_completed(), 0.)
+        self.assertEqual(epsilon.decay, .5)
+        nice.reset_episode()
+        # The first eligible move schedules a detour; the next move takes it.
+        self.assertEqual(policy.select_action(history, state), Action.STRAIGHT)
+        action = policy.select_action(history, state)
+        self.assertNotEqual(action, Action.STRAIGHT)
+        self.assertFalse(GameRules.would_collide(state, action))
+        self.assertEqual(nice.episode_injections, 1)
+
     def test_random_exploration_skips_model_and_nice(self):
         model, nice = Mock(), Mock()
         epsilon = EpsilonAlgo(rng=Random(7), initial=1., minimum=0., decay=.9, log=FakeLog())
