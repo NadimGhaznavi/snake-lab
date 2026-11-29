@@ -9,7 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changes
+
+- Set Epsilon CUTOFF to 0.001.
+
 ## [3.3.1] - 2026-11-28 @ 23:12
+
+### Changes
+
+- Set Epsilon CUTOFF to 0.0001.
 
 ## [3.3.0] - 2026-11-21 @ 07:41
 
