@@ -91,6 +91,20 @@ class EpsilonAlgoTests(unittest.TestCase):
         self.assertEqual(epsilon.episode_completed(), 0.0)
         self.assertTrue(epsilon.at_floor)
 
+    def test_positive_minimum_below_cutoff_is_preserved(self) -> None:
+        epsilon = EpsilonAlgo(
+            rng=random.Random(7),
+            initial=0.0015,
+            minimum=0.0005,
+            decay=0.5,
+            log=FakeLog(),
+        )
+
+        self.assertEqual(epsilon.episode_completed(), 0.00075)
+        self.assertEqual(epsilon.episode_completed(), 0.0005)
+        self.assertEqual(epsilon.episode_completed(), 0.0005)
+        self.assertTrue(epsilon.at_floor)
+
     def test_episode_completion_resets_only_episode_counter(self) -> None:
         epsilon = EpsilonAlgo(
             rng=random.Random(7),
