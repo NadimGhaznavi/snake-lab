@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-26 @ 17:43
+
 ### Summary
 
 The [4.x Inception review](https://snakelabserver.osoyalce.com/ver4.x/) documents versioned module registration, experiment reuse and recovery. The running server and client retain their existing behaviour.
