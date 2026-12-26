@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+Developers can access offline UML diagram assets from Snake Lab's Python environment.
+
+### Added
+
+- Pinned `bmuml==1.4.0` in `requirements.txt`.
+
 ## [3.3.2] - 2026-11-28 @ 23:23
 
 ### Changes
