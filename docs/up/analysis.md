@@ -1,6 +1,6 @@
 # Analysis · From submitted modules to recorded games
 
-[Use cases](README.md) · [Iteration plan](iterations.md)
+[Use cases](README.md) · [Iteration plan](iterations.md) · [Design](design.md) · [Deployment](deployment.md) · [Test scenarios](tests.md)
 
 **Inception proposal.** [UC-001](UC-001.md) and [UC-002](UC-002.md) share one question. When a client returns tomorrow, what establishes which experiment produced the observations? The answer must survive a new client connection, a changed default and an unsuccessful run.
 

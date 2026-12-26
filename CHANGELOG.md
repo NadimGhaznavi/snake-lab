@@ -14,11 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The draft use case model describes how any client can run Snake experiments
 with any mix of built-in and supplied Python modules. It separates interface
 checks from the client’s evaluation of the algorithms.
-The iteration plan identifies the evidence needed before adopting the rewrite.
+The plan covers isolated execution, result recovery and K3s delivery through BMOps.
 Developers also have offline UML assets and BMOps guidance for infrastructure planning.
 
 ### Added
 
+- Proposed a [design](docs/up/design.md) for recovering lost submission replies,
+  a [deployment model](docs/up/deployment.md) and [test scenarios](docs/up/tests.md)
+  for runtime isolation, data integrity and restoration.
 - Planned the [Unified Process iterations](docs/up/iterations.md) and traced
   module selection to the data a client can retrieve after reconnecting.
 - Drafted the [Snake Lab Server use case model](docs/up/README.md) with

@@ -1,6 +1,6 @@
 # Snake Lab rewrite · Iteration plan
 
-[Use cases](README.md) · [Analysis](analysis.md)
+[Use cases](README.md) · [Analysis](analysis.md) · [Design](design.md) · [Deployment](deployment.md) · [Test scenarios](tests.md)
 
 **Current position — Inception, I1.** The first requirements draft is in `ff0a94b`. The client can supply any combination of three learning modules. The experimenter decides what works. The feasibility of running independent Python safely and affordably on the intended platform remains open.
 
