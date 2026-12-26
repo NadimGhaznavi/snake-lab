@@ -6,11 +6,13 @@
 
 These guides describe the planned rewrite. The [current server](../../pages/architecture.md) still uses the existing configuration and execution protocol. Read the [decision register](decisions.md) for D-01 through D-75 and the [iteration plan](iterations.md) for the evidence still needed.
 
-Follow the domain model from [module registration](UC-006.md#catalogue-model) to [a simulation and its attempts](UC-001.md#domain-model). The [T01 review](tests.md#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
+Follow the domain model from [module registration](UC-006.md#catalogue-model) to [a simulation and its attempts](UC-001.md#domain-model). See the [ranked use cases](iterations.md#use-case-priorities), [supplementary requirements](decisions.md#supplementary-requirements) and [risk list](iterations.md#risk-list). The [T01 review](tests.md#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
 
 ## System boundary
 
-The client owns experiment planning, package screening and the interpretation of results. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps supplies the proposed K3s and Galera services.
+The simulation client is the primary actor. Ax3l is the intended first client. It owns experiment planning, package screening and interpretation. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps is the proposed provider of K3s and Galera services.
+
+An operator has a distinct responsibility when execution halts. Recovering the service requires operator intervention under D-20 and D-73. Whether that interaction occurs directly in Snake Lab or through BMOps remains an architectural boundary to settle. The diagram covers the six client goals.
 
 
 ```json bmuml
@@ -56,3 +58,17 @@ The client owns experiment planning, package screening and the interpretation of
 Ax3l chooses 1,500 epochs and seed 42. A uses three registered built-ins. B keeps the model and trainer but selects a newly registered replay memory. The client submits A, waits for the slot to clear, then submits B. After reconnecting it can read B first, then A. A real zero is a score. A client exception has a diagnostic and no experimental dataset.
 
 If Ax3l later requests the first 800 epochs of A, Snake Lab can reuse A. The client must keep behaviour over those epochs independent of the total budget. [See the matching rules](UC-001.md#duplicate-detection) and [the recovery design](design.md#recovery).
+
+## Candidate architecture
+
+These views follow one question. If a worker disappears, can Ax3l still tell which learning code produced a returned score?
+
+| View | What establishes the answer |
+| --- | --- |
+| Use cases | [Registration](UC-005.md) assigns stable references. [Submission](UC-001.md) binds them to a simulation. [Retrieval](UC-002.md) keeps the requested ID. |
+| Analysis | [A simulation may have several attempts](analysis.md). Only one supplies experimental observations. The client may ask about any retained version independently. |
+| Design | [Ownership and completion](design.md#reconciling-an-uncertain-outcome) preserve the successful attempt across lost replies. |
+| Deployment | [The pod can disappear](deployment.md#failure-boundaries). The catalogue, attempt records and committed data must survive it. |
+| Implementation | [Component responsibilities](implementation.md#mapping-the-proposed-components) separate authority to finish from production of measurements. The code links describe the existing system. |
+
+Read the [T06 procedures](tests.md#recovery-test-procedures) for independent observations of that outcome. The [Inception assessment](iterations.md#life-cycle-objectives) identifies the remaining assumptions.

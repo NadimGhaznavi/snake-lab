@@ -136,6 +136,23 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 
 Use one-based inclusive epoch ranges, retain an attempt number per simulation and test three automatic retries as an initial server default. Enforce one result per simulation and confirm uncertain commits before replacement. Keep [control semantics]({{ '/ver4.x/uc-004/' | relative_url }}) provisional. Test the [evidence plan]({{ '/ver4.x/tests/' | relative_url }}) before fixing operational limits. The [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) records deferred work.
 
+## Supplementary requirements
+
+These constraints cut across several use cases. The table traces existing decisions to the evidence needed for acceptance. It introduces no new decision numbers.
+
+| Quality | Constraint | Evidence |
+| --- | --- | --- |
+| Reproducibility | Keep the selected versions, complete settings, seeds and resolved environment. D-10, D-37, D-53, D-60 and D-64. | [T07 and T08]({{ '/ver4.x/tests/' | relative_url }}) compare common epochs and reconstruct provenance. |
+| Integrity | No partial experimental rows, cross-attempt mixing or silent substitution. D-17, D-19, D-52 and D-74. | [T06]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures) checks the stored effects separately from replies. |
+| Availability | Bound retries, distinguish worker loss from unavailable storage and require operator recovery from a halt. D-12–D-15, D-20 and D-72–D-75. | [Failure boundaries]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) identify the surviving evidence. |
+| Isolation | Keep registration and execution isolated from the trusted service. Client code shares the game process. D-40, D-42, D-44 and D-48. | T03 checks credential separation. This cannot establish that client code preserved scoring. |
+| Performance | No result writes in the learning loop. The sidecar buffers the dataset in memory. D-43–D-47. | Compare baseline and candidate elapsed time, moves per second, memory and commit time in T07. |
+| Retention | Retain completed data until administrative deletion and preserve the history of execution attempts. D-55 and D-75. | T10 verifies restoration of data, references and history. |
+
+### Workload assumptions
+
+Ax3l expects one simulation at a time and normally 1,500 epochs. That is a representative workload, not a server maximum. The minimum memory estimate must include the application, training state, buffered measurements and any extra copies needed to commit. Durable capacity must account for accumulated completed datasets and unsuccessful attempt history. Neither a numerical performance target nor an outage deadline is established by these decisions. See the [risk list]({{ '/ver4.x/iterations/' | relative_url }}#risk-list).
+
 ---
 
 [Snake Lab home]({{ '/' | relative_url }}) · [UP overview]({{ '/ver4.x/' | relative_url }}) · [Source](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/up/decisions.md)

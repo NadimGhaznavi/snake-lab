@@ -14,7 +14,7 @@ description: "Snake Lab Server 4.x · Unified Process Inception review"
 
 These guides describe the planned rewrite. The [current server]({{ '/pages/architecture/' | relative_url }}) still uses the existing configuration and execution protocol. Read the [decision register]({{ '/ver4.x/decisions/' | relative_url }}) for D-01 through D-75 and the [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) for the evidence still needed.
 
-Follow the domain model from [module registration]({{ '/ver4.x/uc-006/' | relative_url }}#catalogue-model) to [a simulation and its attempts]({{ '/ver4.x/uc-001/' | relative_url }}#domain-model). The [T01 review]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
+Follow the domain model from [module registration]({{ '/ver4.x/uc-006/' | relative_url }}#catalogue-model) to [a simulation and its attempts]({{ '/ver4.x/uc-001/' | relative_url }}#domain-model). See the [ranked use cases]({{ '/ver4.x/iterations/' | relative_url }}#use-case-priorities), [supplementary requirements]({{ '/ver4.x/decisions/' | relative_url }}#supplementary-requirements) and [risk list]({{ '/ver4.x/iterations/' | relative_url }}#risk-list). The [T01 review]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
 
 <div class="up-diagram" id="model"></div>
 <div class="up-jump" aria-live="polite">Select an element to follow its links. Use the arrow keys and Enter to navigate by keyboard.</div>
@@ -22,7 +22,9 @@ Follow the domain model from [module registration]({{ '/ver4.x/uc-006/' | relati
 
 ## System boundary
 
-The client owns experiment planning, package screening and the interpretation of results. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps supplies the proposed K3s and Galera services.
+The simulation client is the primary actor. Ax3l is the intended first client. It owns experiment planning, package screening and interpretation. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps is the proposed provider of K3s and Galera services.
+
+An operator has a distinct responsibility when execution halts. Recovering the service requires operator intervention under D-20 and D-73. Whether that interaction occurs directly in Snake Lab or through BMOps remains an architectural boundary to settle. The diagram covers the six client goals.
 
 
 
@@ -43,6 +45,20 @@ The client owns experiment planning, package screening and the interpretation of
 Ax3l chooses 1,500 epochs and seed 42. A uses three registered built-ins. B keeps the model and trainer but selects a newly registered replay memory. The client submits A, waits for the slot to clear, then submits B. After reconnecting it can read B first, then A. A real zero is a score. A client exception has a diagnostic and no experimental dataset.
 
 If Ax3l later requests the first 800 epochs of A, Snake Lab can reuse A. The client must keep behaviour over those epochs independent of the total budget. [See the matching rules]({{ '/ver4.x/uc-001/' | relative_url }}#duplicate-detection) and [the recovery design]({{ '/ver4.x/design/' | relative_url }}#recovery).
+
+## Candidate architecture
+
+These views follow one question. If a worker disappears, can Ax3l still tell which learning code produced a returned score?
+
+| View | What establishes the answer |
+| --- | --- |
+| Use cases | [Registration]({{ '/ver4.x/uc-005/' | relative_url }}) assigns stable references. [Submission]({{ '/ver4.x/uc-001/' | relative_url }}) binds them to a simulation. [Retrieval]({{ '/ver4.x/uc-002/' | relative_url }}) keeps the requested ID. |
+| Analysis | [A simulation may have several attempts]({{ '/ver4.x/analysis/' | relative_url }}). Only one supplies experimental observations. The client may ask about any retained version independently. |
+| Design | [Ownership and completion]({{ '/ver4.x/design/' | relative_url }}#reconciling-an-uncertain-outcome) preserve the successful attempt across lost replies. |
+| Deployment | [The pod can disappear]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries). The catalogue, attempt records and committed data must survive it. |
+| Implementation | [Component responsibilities]({{ '/ver4.x/implementation/' | relative_url }}#mapping-the-proposed-components) separate authority to finish from production of measurements. The code links describe the existing system. |
+
+Read the [T06 procedures]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures) for independent observations of that outcome. The [Inception assessment]({{ '/ver4.x/iterations/' | relative_url }}#life-cycle-objectives) identifies the remaining assumptions.
 
 
 {% include ver4-viewer.html %}

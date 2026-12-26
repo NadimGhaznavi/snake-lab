@@ -90,6 +90,18 @@ For each test record revision, runtime, configuration, environment, expected and
 - **T08 · Provenance.** Complete S for 1,000 and S2 for 1,500. A fresh 1,000 request selects S2. A direct read of S returns S, including its original references and summary. A module query returns the exact original file.
 - **T09 · Control race.** Exercise both orders of [cancellation and completion]({{ '/ver4.x/uc-004/' | relative_url }}#cancellation-during-the-final-write). Verify the stored outcome after dropping the reply. A delayed old event must never make a viewer treat a retired attempt as current.
 
+## A comparison that can detect a bad assumption
+
+**T07 refinement · R1.** Running the 1,500-epoch case first and then requesting 1,000 through normal admission can return the same stored simulation twice. Comparing those values would prove nothing about D-64.
+
+1. Start with no matching record. Run 1,000 first and preserve its ID. Request 1,500 next. D-16 requires fresh computation from epoch 1. Confirm two different IDs and two distinct successful executions.
+2. Hold all module references, settings except total epochs, runtime, resolved packages and hardware conditions fixed. Include an independent same-budget baseline in a separate empty test environment to detect uncontrolled variation.
+3. Read the original shorter ID directly. Compare its 1,000 epochs with epochs 1–1,000 of the longer ID, including seeds, outcomes, exploration counts, scores, steps, reward and applicable loss. Record the first divergence and both environment identities. Treat missing and zero separately.
+4. Exercise a controlled example where an algorithm depends on the total budget. Expect the comparison to expose the difference. This negative case tests the check itself.
+5. Finally repeat the shorter request through normal admission. Verify reuse of the longer ID as a separate observation. Retain evidence of both original datasets.
+
+A mismatch calls for investigation of the environment and client assumptions. One passing pair does not demonstrate independence for arbitrary Python. Review [R1 and R6]({{ '/ver4.x/iterations/' | relative_url }}#risk-list) before claiming cross-runtime equivalence.
+
 ---
 
 [Snake Lab home]({{ '/' | relative_url }}) · [UP overview]({{ '/ver4.x/' | relative_url }}) · [Source](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/up/tests.md)
