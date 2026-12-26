@@ -47,11 +47,24 @@ All entries remain open until their evidence is reviewed. Owners below indicate 
 | Risks and feasibility | R1–R6 have proposed owners and checks. Obtain a resource envelope, an effort estimate and an operating plan for prolonged outages. |
 | Concurrence | Ask the architect to assess the objectives and remaining exposure after the evidence review. No milestone approval is inferred from the decision count. |
 
-### Next modelling review
+### Feasibility review
 
-1. **Runtime identity.** Use the same source and direct pins before and after a baseline or transitive dependency change. Trace the effect on catalogue lookup, duplicate detection and the meaning of a historical score. Separate the identity of a module from the environment of an attempt.
-2. **Operator boundary.** Walk a prolonged outage through halt, reconciliation and release of the slot. Identify who authorizes resumption, which system the operator contacts and how a restart during the outage preserves the halt.
-3. **Capacity.** Estimate end-to-end cost from existing run durations and data volumes where available. Identify acceptable throughput and recovery time with the architect. Use the estimate to size the next iteration.
+Two historical Transformer runs provide a first estimate of numerical data volume. Each file contains 500 consecutive epoch numbers. Summed step counts agree with the stored summaries. The files include epoch seeds. Neither exercise uses the proposed pod and sidecar.
+
+| Archived example | Moves | Elapsed | Epoch file |
+| --- | --- | --- | --- |
+| [Small model](../../artifacts/transformer-epsilon-500-small/summary.json) · five CPU threads | 95,161 | 49.22 s | [107,555 bytes](../../artifacts/transformer-epsilon-500-small/episodes.jsonl) |
+| [Larger model](../../artifacts/transformer-epsilon-nice-500-baseline/summary.json) · one CPU thread | 103,556 | 705.13 s | [108,468 bytes](../../artifacts/transformer-epsilon-nice-500-baseline/episodes.jsonl) |
+
+Tripling those file sizes gives approximately 323–325 kB of serialized epoch data for a 1,500-epoch run if average record size holds. This excludes in-memory object overhead, transaction copies, model weights, replay memory, package installation, indexes and replication. It cannot set a pod limit. Compare the [small configuration](../../artifacts/transformer-epsilon-500-small/config.json) with the [larger one](../../artifacts/transformer-epsilon-nice-500-baseline/config.json). Training settings, exploration and thread counts vary, so the elapsed times do not isolate the cost of any single change.
+
+For R5, first measure the same configuration and thread allocation on representative hardware with and without sidecar delivery. Separate provisioning time, moves per second, peak memory and the final commit. A team planning N sequential experiments needs the sum of those per-run durations plus recovery time. Concurrency cannot absorb a slow run.
+
+### Open architecture questions
+
+- **R6 · Runtime identity.** [The same declared experiment on a new baseline](analysis.md#runtime-changes) may use different resolved packages. Record the difference and test whether comparisons still hold before changing matching policy.
+- **R2 · Operator boundary.** [Recovery from a halt](deployment.md#operator-recovery-scenario) must survive another service restart. Confirm which service owns the operator interaction and which evidence allows new admission.
+- **R5 · Workload.** Set an acceptable campaign duration and recovery interval against the representative experiment mix. Establish the platform resource offer and an effort estimate before committing to a construction schedule.
 
 These are inputs to the LCO review. Executable tests below belong to later authorized work. The Life Cycle Architecture milestone requires observed results.
 

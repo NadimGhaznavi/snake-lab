@@ -54,6 +54,22 @@ The [recovery design]({{ '/ver4.x/design/' | relative_url }}#reconciling-an-unce
 
 Record the service and container revisions with the target environment. Submit baseline A then replacement B through an independent client. Lose a completion notification, reconnect and read both. Rehearse a service rollout with an active pod and verify that it keeps its attempt identity. Restore retained data and check source, configuration and measurements. Record failure evidence before removing disposable resources. See [T03, T06, T07 and T10]({{ '/ver4.x/tests/' | relative_url }}).
 
+## Operator recovery scenario
+
+**Goal.** Restore the ability to accept work without discarding a recoverable experiment. The operator intervenes after execution retries are exhausted or a prolonged Galera outage. The following realization is proposed for D-20 and D-73. Client controls remain separate.
+
+| Step | Responsible party | Required observation |
+| --- | --- | --- |
+| Contain | Snake Lab | Close admission. Expose the cause, simulation ID and last known attempt where possible. Keep a healthy result buffer alive. |
+| Restore service | BMOps | Establish the health of the affected infrastructure and provide an authoritative database connection. Restoring connectivity alone does not resume execution. |
+| Reconcile | Snake Lab | Resolve the [commit outcome]({{ '/ver4.x/design/' | relative_url }}#reconciling-an-uncertain-outcome) and check actual pod identity. Distinguish a committed run, a surviving buffer, a healthy worker and confirmed loss. |
+| Authorize recovery | Operator | Review the cause and proposed action. Authorize recovery through a controlled management path. An ordinary client cannot grant this authority. |
+| Confirm | Snake Lab | Record the intervention, outcome and current owner. Resume admissible work only when the prior slot is known to be free. If a worker continues, keep its slot reserved. |
+
+**Restart during an outage.** A local halt flag disappears on restart. The unavailable database cannot be relied on to record a new halt. The deployment design therefore needs a way to recover evidence of a halt independently or require operator reconciliation when the previous state is uncertain. BMOps capabilities for that interaction are unverified. A specific management endpoint has not been selected.
+
+**Scope.** If the operator addresses Snake Lab directly, model that exchange as an operator goal. If the operator works solely through BMOps, document the managed signal crossing the Snake Lab boundary. Do not equate either path with [resuming a paused game]({{ '/ver4.x/uc-004/' | relative_url }}#operator-recovery). Exercise the interruption in [T06f]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures).
+
 
 {% include ver4-viewer.html %}
 

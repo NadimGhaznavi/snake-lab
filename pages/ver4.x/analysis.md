@@ -63,6 +63,19 @@ A viewer reconnecting after worker loss follows the [progress collaboration]({{ 
 
 A lost acknowledgement exposes two different client needs. A query by ID asks what happened to a specific simulation. A repeated configuration asks which simulation satisfies that request now. For example, S completed 1,000 epochs and a later S2 completed 1,500. Repeating the 1,000-epoch request selects S2 under D-65. Only a lookup of S guarantees S's history. Preserve the returned ID when provenance matters. [T08]({{ '/ver4.x/tests/' | relative_url }}#construction-and-transition) distinguishes the two paths.
 
+## Runtime changes
+
+Consider two experiments with the same three registered versions, master seed, options and budget. Between requests a baseline upgrade changes a transitive package. The [catalogue]({{ '/ver4.x/uc-006/' | relative_url }}#catalogue-model) still answers the same question about source and direct pins. It cannot by itself establish equivalent runtime behaviour.
+
+| Question | Evidence | Consequence under the current model |
+| --- | --- | --- |
+| Did the client register different code? | Role, syntax tree and normalized direct pins | No. D-58 leaves the registered identity unchanged. |
+| What produced the earlier score? | Original configuration, runtime and resolved packages of the successful attempt | [UC-002]({{ '/ver4.x/uc-002/' | relative_url }}) must return that provenance even after an upgrade. |
+| Would a new execution behave the same? | Independent paired observations on the relevant baselines | Unproven. Comparing two reads of the same result cannot answer this. |
+| What happens to an interrupted run? | Environment identity saved for the attempt and the available runtime | Replacing a lost worker should preserve the original dependencies. An unavailable pinned environment is an operational risk. |
+
+**Proposal for R6.** Keep the current duplicate rules. Maintain a reproducible baseline for the duration of a campaign. Record a change in runtime explicitly and review equivalence before adopting the change. If a campaign needs to compare baselines as an experimental variable, revisit the configuration identity rule with the architect. Do not silently introduce a fourth module version or reinterpret an old score. See [the T07 comparison]({{ '/ver4.x/tests/' | relative_url }}#a-comparison-that-can-detect-a-bad-assumption).
+
 
 {% include ver4-viewer.html %}
 

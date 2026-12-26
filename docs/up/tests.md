@@ -74,7 +74,7 @@ For each test record revision, runtime, configuration, environment, expected and
 | T06c | Break the response after committing the final transaction. | S is completed on reconnect. | One dataset, 1,500 distinct ordinals and one successful attempt. No new execution. |
 | T06d | Interrupt before commit with the buffer intact. | S stays pending until commit is confirmed. | No partial result. Persistence retries retain the attempt and the execution retry count. |
 | T06e | Lose both the database connection and the buffer. | No confirmed success or replacement until the outcome is known. | Exercise both possible commit outcomes. Only a proven absence allows fresh computation. |
-| T06f | Exhaust execution retries or exceed the database outage threshold. | New work is halted. A normal resume cannot clear the halt. | Record which limit was reached and whether a buffer survived. Verify operator recovery against the actual owner. |
+| T06f | Exhaust execution retries or exceed the database outage threshold. | New work is halted. A normal resume cannot clear the halt. | Record which limit was reached and whether a buffer survived. Verify [operator recovery](deployment.md#operator-recovery-scenario) against the actual owner. Restart the service during a prolonged outage, restore connectivity and verify admission stays closed pending intervention. |
 
 ## Cross checks for related use cases
 
