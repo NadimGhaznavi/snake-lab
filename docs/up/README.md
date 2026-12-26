@@ -2,6 +2,8 @@
 
 **Unified Process · Inception · Draft for review**
 
+[Iteration plan](iterations.md) · [Analysis model](analysis.md)
+
 Any client application can ask Snake Lab to run a Snake simulation. A client can use the built-in learning modules or supply Python with its experiment. Snake Lab validates the submission, automatically runs accepted code in isolation and returns evidence of what ran and how the snake performed.
 
 ## System boundary

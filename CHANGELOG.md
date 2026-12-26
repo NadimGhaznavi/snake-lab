@@ -14,10 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The draft use case model describes how any client can run Snake experiments
 with any mix of built-in and supplied Python modules. It separates interface
 checks from the client’s evaluation of the algorithms.
+The iteration plan identifies the evidence needed before adopting the rewrite.
 Developers also have offline UML assets and BMOps guidance for infrastructure planning.
 
 ### Added
 
+- Planned the [Unified Process iterations](docs/up/iterations.md) and traced
+  module selection to the data a client can retrieve after reconnecting.
 - Drafted the [Snake Lab Server use case model](docs/up/README.md) with
   all eight module combinations, a proposed Python contract and isolated
   execution. Clients decide how to evaluate recorded simulation data.
