@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-26 @ 16:09
+
 ### Summary
 
 The refreshed Snake Lab site keeps the current server guides alongside the [Unified Process guides](https://snakelabserver.osoyalce.com/ver4.x/)
