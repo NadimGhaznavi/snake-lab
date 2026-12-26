@@ -55,6 +55,20 @@ The two containers share a socket volume. No results pass through a database sta
 | Durable storage | Provide a highly available Galera endpoint, credential delivery, consistent recovery reads and restoration. | Fail a connection during commit and verify one authoritative result. Keep the buffer during a transient outage. |
 | Access and operations | Restrict management operations, protect configuration and source, expose diagnostics and support operator recovery. | Verify access boundaries and prevent a client resume from clearing a system halt. |
 
+## Failure boundaries
+
+The [recovery design](design.md#reconciling-an-uncertain-outcome) depends on the observations below. This is a list of evidence to obtain from a representative environment, not a claim about an existing K3s or Galera installation.
+
+| Failure | What may still exist | Evidence needed before action |
+| --- | --- | --- |
+| Server restart | A healthy pod, its buffer and a durable owner record | Match simulation, attempt and pod identity. A reused pod name alone cannot establish identity. |
+| Game process ends normally | A live sidecar persisting data | Confirm the complete epoch set and final commit before cleanup. The pod lifecycle must allow the sidecar to finish. |
+| Sidecar or pod lost | Operational history and possibly a completed transaction | Resolve the commit first. If the buffer is lost and no result exists, restart only after revoking the old attempt. |
+| Galera endpoint unreachable | A complete volatile buffer or a transaction whose outcome is unknown | Demonstrate how to obtain an authoritative answer after connectivity returns. Preserve the pod while possible. |
+| ZeroMQ subscriber lost | An unaffected attempt and any committed observations | Reconnect by ID. No worker recovery is required. |
+
+**Limit of the design.** A live buffer can outlast a database interruption. It cannot outlast destruction of the pod. If both failures coincide, D-17 permits fresh computation under the same ID once the outcome is known. [T06](tests.md#recovery-test-procedures) separates these cases.
+
 ## Delivery and recovery rehearsal
 
 Record the service and container revisions with the target environment. Submit baseline A then replacement B through an independent client. Lose a completion notification, reconnect and read both. Rehearse a service rollout with an active pod and verify that it keeps its attempt identity. Restore retained data and check source, configuration and measurements. Record failure evidence before removing disposable resources. See [T03, T06, T07 and T10](tests.md).

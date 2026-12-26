@@ -71,6 +71,25 @@ Start with B completed unless the first column says otherwise. Vary one input at
 
 For each test record revision, runtime, configuration, environment, expected and observed outcome, diagnostics, owner and disposition. Link back to the affected use case. Identify any missing prerequisites before reporting a pass.
 
+## Recovery test procedures
+
+**Design evidence only.** For T06 start with simulation S, budget 1,500, current attempt 1 and no experimental rows. Run each case independently. Check both the client reply and the underlying effect. The [decision table]({{ '/ver4.x/design/' | relative_url }}#reconciling-an-uncertain-outcome) explains which outcome is authoritative.
+
+| Case | Event to arrange | Client observation | Independent observation |
+| --- | --- | --- | --- |
+| T06a | Restart the server at epoch 400 with a healthy pod. | S continues. | Same pod and attempt. No retry charged. |
+| T06b | Lose that worker. Send a late completion after attempt 2 takes ownership. | S restarts at 1 and eventually returns one complete dataset. | Two attempts. No successful write by 1. A read of 350–450 returns 101 epochs from 2. |
+| T06c | Break the response after committing the final transaction. | S is completed on reconnect. | One dataset, 1,500 distinct ordinals and one successful attempt. No new execution. |
+| T06d | Interrupt before commit with the buffer intact. | S stays pending until commit is confirmed. | No partial result. Persistence retries retain the attempt and the execution retry count. |
+| T06e | Lose both the database connection and the buffer. | No confirmed success or replacement until the outcome is known. | Exercise both possible commit outcomes. Only a proven absence allows fresh computation. |
+| T06f | Exhaust execution retries or exceed the database outage threshold. | New work is halted. A normal resume cannot clear the halt. | Record which limit was reached and whether a buffer survived. Verify operator recovery against the actual owner. |
+
+## Cross checks for related use cases
+
+- **T02 · Registration race.** Submit equivalent source concurrently. Expect one stored version, one new response and one duplicate. Rejected source remains without a selectable reference.
+- **T08 · Provenance.** Complete S for 1,000 and S2 for 1,500. A fresh 1,000 request selects S2. A direct read of S returns S, including its original references and summary. A module query returns the exact original file.
+- **T09 · Control race.** Exercise both orders of [cancellation and completion]({{ '/ver4.x/uc-004/' | relative_url }}#cancellation-during-the-final-write). Verify the stored outcome after dropping the reply. A delayed old event must never make a viewer treat a retired attempt as current.
+
 ---
 
 [Snake Lab home]({{ '/' | relative_url }}) · [UP overview]({{ '/ver4.x/' | relative_url }}) · [Source](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/up/tests.md)

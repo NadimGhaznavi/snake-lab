@@ -42,6 +42,23 @@ A simulation identifies one experiment. An execution attempt identifies one effo
 | Execute attempts | One simulation can have several attempts. Each has its own pod identity, state and diagnostic history. |
 | Preserve observations | A successful run has one dataset with one record per epoch. Operational history survives failure independent of the dataset. |
 
+## Responsibilities shared by the use cases
+
+The [domain model](UC-001.md#domain-model) names the things Ax3l cares about. The following collaborations assign behaviour. Each row starts with an exchange the actor can observe and ends with a rule that the participants must preserve.
+
+| Goal and boundary | Control responsibility | Entity and invariant |
+| --- | --- | --- |
+| [UC-005](UC-005.md) · Registration | Identify equivalent submissions, inspect eligibility and issue a reference. | A role and version name one immutable implementation. A rejected submission cannot be selected. |
+| [UC-006](UC-006.md) · Source query | Resolve the supplied pair and relate diagnostics to their original context. | A changed combination cannot rewrite an earlier registration or its history. |
+| [UC-001](UC-001.md) · Run request | Compare previously known outcomes, then decide who can start. | A request may refer to existing work. Only one simulation can occupy the slot. |
+| [UC-003](UC-003.md) · Status query | Relate transient progress to the current owner. | An epoch number identifies progress only within a particular attempt. |
+| [UC-004](UC-004.md) · Control request | Check authority, order a stop against completion and report the winning outcome. | Cancellation and a committed dataset exclude each other. |
+| [UC-002](UC-002.md) · Result query | Resolve one ID before selecting an interval. | A dataset contains every epoch of one successful attempt. No range crosses attempts. |
+
+### Registration and lookup
+
+The catalogue compares [submissions](UC-005.md#concurrent-registration) independently of simulation settings. Two variants of a source file can share an identity. A source query returns the original file. The declared requirements describe the registration. The actual resolved dependencies belong to the execution that used them. An error belongs to the context that produced it, even when the diagnostic is reachable from several module versions.
+
 ## Realization of UC-001
 
 In A the client explicitly names three built-in versions. In B it registers one replacement and changes only the replay version. New defaults cannot change those references. Repeating B while it runs recovers its ID. A different experiment gets `BUSY` while B holds the slot. See [admission](design.md#admission).
@@ -55,3 +72,9 @@ A fresh connection reads B and then A. Return original settings and module ident
 ## Observation and control
 
 [UC-003](UC-003.md) follows the current attempt independently of the stored result. [UC-004](UC-004.md) targets a specific active simulation. Neither operation may transfer unfinished observations into the historical dataset. [T04–T09](tests.md) test those distinctions.
+
+A viewer reconnecting after worker loss follows the [progress collaboration](UC-003.md#recovering-progress). A controller can request a stop but cannot declare that the worker has stopped. The [cancellation interaction](UC-004.md#cancellation-during-the-final-write) separates the decision to stop from proof of termination. This same distinction prevents a retired attempt from publishing over its replacement.
+
+## A question of identity
+
+A lost acknowledgement exposes two different client needs. A query by ID asks what happened to a specific simulation. A repeated configuration asks which simulation satisfies that request now. For example, S completed 1,000 epochs and a later S2 completed 1,500. Repeating the 1,000-epoch request selects S2 under D-65. Only a lookup of S guarantees S's history. Preserve the returned ID when provenance matters. [T08](tests.md#construction-and-transition) distinguishes the two paths.

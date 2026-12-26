@@ -43,6 +43,18 @@ The service resolves identity before spending a simulation slot. MariaDB records
 
 Validate the request before comparison. Treat the match and slot reservation as one concurrency decision. A losing contender rechecks the winner before replying. An identical request recovers the active run, even after the first reply was lost. Other work receives `BUSY`. No waiting queue or client-generated submission key is needed. [UC-001](UC-001.md#duplicate-detection) defines the comparison order.
 
+## Interfaces and ordering
+
+The following operations are design responsibilities. Their wire formats are open. Each connects a [collaboration](analysis.md#responsibilities-shared-by-the-use-cases) to a point at which its answer becomes reliable.
+
+| Operation | Inputs and owner | When the caller may rely on the reply |
+| --- | --- | --- |
+| Register | The catalogue takes the role, source and pins. | After validation and a final uniqueness check agree on one registered pair. A concurrent winner supplies the duplicate response. |
+| Match or reserve | Admission takes the complete configuration. | Return a match against one consistent view, or acknowledge a new ID only after a durable reservation. Recheck ownership if state changed during matching. |
+| Claim an attempt | Execution management takes the simulation ID and previous owner, if any. | Start a replacement only after confirming loss and invalidating the previous owner's right to complete. |
+| Finish | The sidecar supplies the owning attempt and complete measurements. | A conditional transaction checks ownership, the right to complete and the exact epoch set. It commits the result and successful attempt together. |
+| Read | Retrieval takes an ID and optional bounds. | Report state and data from a consistent read of that simulation. A lost event cannot change the answer. |
+
 ## Executing a run
 
 | Phase | State owner and evidence |
@@ -64,6 +76,20 @@ Validate the request before comparison. Treat the match and slot reservation as 
 | Execution retries exhausted | Halt all execution for operator intervention. A wait for capacity consumes no retry. The retry limit is server configuration. |
 | Galera write or acknowledgement lost | Keep the sidecar alive. Confirm the outcome against authoritative storage before retrying. Retrying persistence consumes no execution attempt. Never publish a second result. |
 | Prolonged database outage | Enter `HALTED`, retain a healthy buffer, require operator recovery and provide diagnostics and historical reads where possible. |
+
+## Reconciling an uncertain outcome
+
+The following is a candidate procedure for D-72–D-75. After a lost commit reply, the immediate question is whether the result already exists. A broken connection cannot answer it.
+
+| Authoritative observation | Next action | What stays forbidden |
+| --- | --- | --- |
+| S completed under this attempt | Return the committed result and retire the pod. | Replaying the transaction as a new simulation. |
+| Another attempt owns S, or cancellation won | Reject this writer. Follow the [control outcome](UC-004.md#cancellation-during-the-final-write). | Accepting late data or clearing the current owner's slot. |
+| The previous transaction definitely did not commit and the current owner still holds the complete buffer | Retry the final transaction under the same attempt. | Counting a persistence retry as an execution retry. |
+| No commit, confirmed loss of the only complete buffer | Retire the attempt. Apply the infrastructure retry limit and restart from epoch 1 if allowed. | Publishing surviving fragments or blending attempts. |
+| The result or owner cannot yet be established | Hold the slot and preserve the live buffer. Escalate a prolonged outage to operator recovery. | Assuming a stale or unavailable read proves absence. |
+
+The service can be halted while a simulation is still persisting. A halt describes the service's ability to proceed. It does not decide the simulation's terminal outcome. See [deployment assumptions](deployment.md#failure-boundaries) and [T06](tests.md#recovery-test-procedures).
 
 ## Ownership and history
 

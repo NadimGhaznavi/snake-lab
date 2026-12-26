@@ -16,6 +16,7 @@ The second 4.x Inception iteration traces the client’s experiment through the 
 ### Added
 
 - Modelled the module catalogue, requests, attempts and results. Worked through the eight module selections and failure thresholds in T01.
+- Traced ownership through registration, observation, cancellation and completion. Added recovery procedures for lost replies, retired workers and loss of the in-memory buffer.
 
 ## [4.0.1] - 2026-12-26 @ 17:43
 

@@ -47,3 +47,17 @@ An arrow means that a component uses the target. The engine and all three learni
 A proposed socket protocol tags records with run ID, attempt and epoch number. Verify the full contiguous set before committing. Bound the in-memory buffer and measure backpressure. Missing required data prevents success. Live updates may be dropped. A pod restart cannot reconstruct a lost in-memory buffer.
 
 The sidecar records what the simulation produced. Sharing a Python process allows supplied code to affect the game and scoring. Client review is necessary for experimental integrity. Isolation from the surrounding infrastructure remains a separate requirement.
+
+## Mapping the proposed components
+
+The component diagram focuses on the pod. The service also has responsibilities outside it. These assignments describe a proposed organization for review. They do not establish new executables or require one process per responsibility.
+
+| Component | Design responsibilities | Depends on | Must remain independent of |
+| --- | --- | --- | --- |
+| Catalogue | Register, deduplicate, retrieve source and associate rejections | Isolated inspector and durable version history | Executing a simulation to validate registration |
+| Admission | Match historical and active work, reserve the single slot | Catalogue, failure records and execution state | Live subscriber availability |
+| Execution management | Claim, reconnect, retire and replace attempts | Durable owner record and BMOps workload lookup | A controller's in-memory list of runs |
+| Simulation and sidecar | Produce measurements, validate completeness and submit one conditional completion | Pinned environment, local exchange and the authorized writer | Direct database writes from learning code |
+| Retrieval | Fetch immutable data, diagnostics and attempt history | Committed result and operational records | Re-running selection or importing historical Python |
+
+Two components touch the same completion boundary. Execution management owns who may finish. The sidecar submits the measurements under that authority. [The transaction](design.md#interfaces-and-ordering) must check both in one operation. [T06](tests.md#recovery-test-procedures) tests this boundary across components.
