@@ -1,0 +1,45 @@
+---
+title: "Implementation · Component responsibilities"
+layout: single
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-ver4-implementation
+permalink: /ver4.x/implementation/
+description: "Snake Lab Server 4.x · Unified Process Inception review"
+---
+{% include ver4-nav.html %}
+
+**Candidate component model.** These are intended responsibilities for the rewrite. The deployed server still uses the [current architecture]({{ '/pages/architecture/' | relative_url }}). The first executable demonstration belongs to E1.
+
+## Inside the pod
+
+
+<div class="up-diagram" id="model"></div>
+<div class="up-jump" aria-live="polite">Select an element to follow its links. Use the arrow keys and Enter to navigate by keyboard.</div>
+<script type="application/json" id="up-data">{"type": "component", "title": "Dependencies during a simulation", "components": [{"id": "game", "modelId": "game", "name": "Game engine"}, {"id": "learning", "modelId": "learning", "name": "Model and trainer"}, {"id": "memory", "modelId": "memory", "name": "Replay memory"}, {"id": "sidecar", "modelId": "sidecar", "name": "Persistence sidecar"}, {"id": "storage", "modelId": "storage", "name": "MariaDB"}, {"id": "events", "modelId": "events", "name": "ZeroMQ"}], "relationships": [{"id": "link0", "source": "game", "target": "learning", "type": "dependency"}, {"id": "link1", "source": "game", "target": "memory", "type": "dependency"}, {"id": "link2", "source": "learning", "target": "memory", "type": "dependency"}, {"id": "link3", "source": "game", "target": "sidecar", "type": "dependency"}, {"id": "link4", "source": "sidecar", "target": "storage", "type": "dependency"}, {"id": "link5", "source": "sidecar", "target": "events", "type": "dependency"}]}</script>
+
+An arrow means that a component uses the target. The engine and all three learning roles share a Python process. The trainer uses the model and replay object. A Unix domain socket carries measurements from the simulation to the sidecar. MariaDB and ZeroMQ serve different purposes. [See where components run]({{ '/ver4.x/deployment/' | relative_url }}).
+
+## From the current code to 4.x
+
+| Existing responsibility | Proposed change | Evidence |
+| --- | --- | --- |
+| [Configuration and submission](https://github.com/NadimGhaznavi/snake-lab/blob/main/snakelab/server/SimulationServer.py) | Split registration from execution. Match three explicit versions and reserve one slot instead of queuing work. | [UC-001]({{ '/ver4.x/uc-001/' | relative_url }}), [UC-005]({{ '/ver4.x/uc-005/' | relative_url }}), T01–T04 |
+| [Game and learning loop](https://github.com/NadimGhaznavi/snake-lab/blob/main/snakelab/server/Simulator.py) | Keep direct Python calls and numerical measurements. Drop historical game capture for this design. Send epoch results to the sidecar. | [UC-002]({{ '/ver4.x/uc-002/' | relative_url }}), T05, T07 |
+| [Database operations](https://github.com/NadimGhaznavi/snake-lab/blob/main/snakelab/database/SnakeDb.py) | Separate execution history from datasets. Replace per-episode result writes with one final transaction. | [Recovery]({{ '/ver4.x/design/' | relative_url }}#recovery), T04, T06 |
+| [Frame telemetry](https://github.com/NadimGhaznavi/snake-lab/blob/main/snakelab/zmq/FrameTelemetry.py) | Make viewing optional and keep delivery independent of committing results. | [UC-003]({{ '/ver4.x/uc-003/' | relative_url }}), T09 |
+| Module catalogue | New role-specific version sequences and a separate rejection history. Bind original source and pins to immutable versions. | [UC-006]({{ '/ver4.x/uc-006/' | relative_url }}), T02, T08 |
+
+## Delivery contract
+
+A proposed socket protocol tags records with run ID, attempt and epoch number. Verify the full contiguous set before committing. Bound the in-memory buffer and measure backpressure. Missing required data prevents success. Live updates may be dropped. A pod restart cannot reconstruct a lost in-memory buffer.
+
+The sidecar records what the simulation produced. Sharing a Python process allows supplied code to affect the game and scoring. Client review is necessary for experimental integrity. Isolation from the surrounding infrastructure remains a separate requirement.
+
+
+{% include ver4-viewer.html %}
+
+---
+
+[Snake Lab home]({{ '/' | relative_url }}) · [UP overview]({{ '/ver4.x/' | relative_url }}) · [Source](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/up/implementation.md)

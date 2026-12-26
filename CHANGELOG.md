@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+The [4.x Inception review](https://snakelabserver.osoyalce.com/ver4.x/) documents versioned module registration, experiment reuse and recovery. The running server and client retain their existing behaviour.
+
+### Added
+
+- Published UC-005 and UC-006, a component model, the I1 decision register and a Bear & Moose illustration of the simulation pod.
+- Added interactive BMUml views of registration, component dependencies and atomic result persistence.
+
+### Changed
+
+- Aligned the four original use cases, analysis, design, deployment, iteration plan and acceptance scenarios with D-01 through D-75.
+
 ## [4.0.0] - 2026-12-26 @ 16:09
 
 ### Summary
