@@ -1,10 +1,13 @@
 ---
 title: Coding Guidelines
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-coding-guidelines
 layout: single
 ---
 
-[Architecture](/pages/architecture.html) · [Developer integration](/pages/developer.html)
+[Architecture]({{ '/pages/architecture/' | relative_url }}) · [Developer integration]({{ '/pages/developer/' | relative_url }})
 
 Snake Lab should be easy to navigate, understand, and maintain. Each component
 should have a clear responsibility, an obvious home, and a defined interface.
@@ -163,3 +166,5 @@ and asset loading when converting a module into a package.
 
 Distinguish new failures from existing failures. Report verification limits
 clearly, including when live database integration has not been tested.
+
+[Snake Lab home]({{ '/' | relative_url }})

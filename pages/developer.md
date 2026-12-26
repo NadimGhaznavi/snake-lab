@@ -1,22 +1,25 @@
 ---
 title: Developer Integration
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-developer
 layout: single
 ---
 
-[Architecture](/pages/architecture.html) · [Coding guidelines](/pages/coding-guidelines.html)
+[Architecture]({{ '/pages/architecture/' | relative_url }}) · [Coding guidelines]({{ '/pages/coding-guidelines/' | relative_url }})
 
 Snake Lab exposes three ZeroMQ interfaces for downstream systems. Install
 `pyzmq` for Python clients and replace `wintermute` with your server hostname.
 
 | Interface | Default endpoint | Client socket | Reference |
 | --- | --- | --- | --- |
-| Control | `tcp://wintermute:41970` | `REQ` | [Control protocol](/pages/control-protocol.html) |
-| Events | `tcp://wintermute:41972` | `SUB` | [Event protocol](/pages/event-protocol.html) |
+| Control | `tcp://wintermute:41970` | `REQ` | [Control protocol]({{ '/pages/control-protocol/' | relative_url }}) |
+| Events | `tcp://wintermute:41972` | `SUB` | [Event protocol]({{ '/pages/event-protocol/' | relative_url }}) |
 | Telemetry | `tcp://wintermute:41971` | `SUB` | [Live telemetry](#live-telemetry) |
 
 These defaults come from `DSnakeLab.CMDB_NETWORK`. Production overrides and
-CLI arguments may change them; see [network configuration](/pages/install.html#network-configuration).
+CLI arguments may change them; see [network configuration]({{ '/pages/install/' | relative_url }}#network-configuration).
 Local Python integrations can use `Network.destination("control")`,
 `Network.destination("telemetry")`, or `Network.destination("events")` from
 `snakelab.Network` to resolve each address and port from the same settings.
@@ -110,7 +113,7 @@ and `snapshot`. The snapshot fields are:
 Coordinates are zero-based, with x increasing rightward and y downward.
 The board object can be passed directly to `BoardSnapshot.from_dict()`.
 Clients own rendering and image export; the server returns raw JSON, not SVG
-or PNG. See the [control protocol](/pages/control-protocol.html#high-score-board-snapshots)
+or PNG. See the [control protocol]({{ '/pages/control-protocol/' | relative_url }}#high-score-board-snapshots)
 for an example response payload.
 
 Python clients using the project's `AsyncLabClient` can request the full
@@ -173,7 +176,7 @@ whole oldest episodes to stay within `training.replay_max_frames`. Completed
 episodes share one contiguous array for current and next observations; sampled
 batches reuse buffers and must be consumed before the next sample.
 
-The current [configuration schema](/snakelab/schemas/simulation-config-v2.schema.json)
+The current [configuration schema]({{ '/snakelab/schemas/simulation-config-v2.schema.json' | relative_url }})
 defines tunable ranges and fixed settings. `training.replay_min_episodes` is
 not supported.
 
@@ -232,7 +235,7 @@ is safe to reapply; installation includes it automatically.
 Retrieve frames over ZMQ with `simulation.highscore_frames` and
 `{"run_id": "..."}`, or `await client.highscore_frames(run_id)`. The response
 payload contains `run_id` and `frames` in move order. Availability is guaranteed
-after completion. See [Captured high-score games](/pages/control-protocol.html#captured-high-score-games)
+after completion. See [Captured high-score games]({{ '/pages/control-protocol/' | relative_url }}#captured-high-score-games)
 for frame fields and errors.
 
 `scripts/upgrade.sh` applies the migration while the service is stopped,
@@ -263,14 +266,14 @@ tab uses a Textual Plot histogram to count how often each score occurs across
 all received episodes in the current run. Counts reset for each new run; no
 plot history is fetched. Smaller terminals can scroll the dashboard.
 
-See [Installation](/pages/install.html#start-the-client) for client startup
+See [Installation]({{ '/pages/install/' | relative_url }}#start-the-client) for client startup
 and database credentials.
 
 ## Development setup
 
-- [Architecture](/pages/architecture.html): folders, modules, and execution flow.
-- [Developer integration](/pages/developer.html): protocols and runtime behavior.
-- [Coding guidelines](/pages/coding-guidelines.html): component boundaries and conventions.
+- [Architecture]({{ '/pages/architecture/' | relative_url }}): folders, modules, and execution flow.
+- [Developer integration]({{ '/pages/developer/' | relative_url }}): protocols and runtime behavior.
+- [Coding guidelines]({{ '/pages/coding-guidelines/' | relative_url }}): component boundaries and conventions.
 
 ```sh
 ./scripts/rebuild-venv.sh
@@ -291,3 +294,5 @@ Start the development client in another terminal:
 ```sh
 ./client/lab-client.sh
 ```
+
+[Snake Lab home]({{ '/' | relative_url }})

@@ -1,10 +1,13 @@
 ---
 title: CMDB_COMPONENTS App Developer Guide
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-cmdb-components
 layout: single
 ---
 
-[App discovery settings]({{ site.baseurl }}{% link pages/app-discovery.md %})
+[App discovery settings]({{ '/pages/app-discovery/' | relative_url }})
 
 ## Declare filesystem components
 
@@ -45,3 +48,5 @@ Check that relative paths resolve beneath the production installation directory,
 absolute paths identify the intended data, and each declared directory is suitable
 for application backups. Re-scan a registered application and confirm its named
 components and deployment paths. Discovery does not check filesystem existence.
+
+[Snake Lab home]({{ '/' | relative_url }})

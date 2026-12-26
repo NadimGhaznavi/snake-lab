@@ -1,33 +1,38 @@
 ---
-title: Snake Lab
-author_profile: true
+title: "Training a snake to play"
 layout: single
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-home
+permalink: /
 ---
 
-![Snake Lab](/pages/images/snake-lab.png)
+How much can a snake learn in 500 games? In [one recorded run]({{ '/pages/sample-config/' | relative_url }}), a small Transformer first scored 10 in game 106 and eventually reached **39**. Change the network, rewards or exploration settings and watch what happens in your own experiment.
 
-**Snake Lab** is built around Patrick Loeber's [Train an AI to Play Snake Tutorial](https://www.youtube.com/watch?v=L8ypSXwyBds). The [reinforcement learning](https://en.wikipedia.org/wiki/Reinforcement_learning) tutorial demonstrates how to build a simple AI that learns to play Snake by training over hundreds or thousands of games.
+[Run a simulation]({{ '/pages/run-a-simulation/' | relative_url }}){: .btn}
+[Explore the 4.x design]({{ '/ver4.x/' | relative_url }}){: .btn}
 
-At the heart of the AI is its [neural network](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) and training configuration. Changes to parameters such as model size, learning rate, discount factor, and reward values can have a significant effect on the performance the AI ultimately achieves.
+[![A client submits settings and gets a run ID. Snake Lab plays one run at a time and saves the outcome before announcing completion.]({{ '/pages/images/simulation-flow.svg' | relative_url }})]({{ '/pages/images/simulation-flow.svg' | relative_url }})
 
-Snake Lab accepts a simulation configuration message over the network. The message describes the neural network and training configuration, along with instructions for running the simulation. Snake Lab validates the request, executes the simulation, and stores the results in a database where clients can retrieve the data.
+## Use the current server
 
-This project was created to support the [Ax3l Project](https://ax3l.osoyalce.com), which uses a *Large Language Model* (LLM) to optimize the configuration and maximize the high score.
+[Install Snake Lab]({{ '/pages/install/' | relative_url }}) on Debian, open the terminal client and submit a [sample configuration]({{ '/pages/sample-config/' | relative_url }}). The server checks the settings, queues the run and records results in MariaDB. The [screenshot gallery]({{ '/pages/gallery/' | relative_url }}) shows the board, scores and training loss.
 
-## User Docs
+## Inside Snake Lab
 
-- [Installation](/pages/install)
-- [Run a simulation](/pages/run-a-simulation)
-- [Sample configuration](/pages/sample-config)
-- [TUI Screenshot Gallery](/pages/gallery)
+| If you want to… | Start here |
+| --- | --- |
+| Follow a game from observation to action | [Architecture]({{ '/pages/architecture/' | relative_url }}) |
+| Connect another application | [Developer integration]({{ '/pages/developer/' | relative_url }}) |
+| Submit, watch or stop a run | [Control protocol]({{ '/pages/control-protocol/' | relative_url }}) · [Live telemetry]({{ '/pages/developer/' | relative_url }}#live-telemetry) · [Event protocol]({{ '/pages/event-protocol/' | relative_url }}) |
+| Identify installed services and databases | [CMDB metadata and discovery]({{ '/pages/app-discovery/' | relative_url }}) |
+| Work on the project | [Coding guidelines]({{ '/pages/coding-guidelines/' | relative_url }}) · [Tech stack and credits]({{ '/pages/tech-stack/' | relative_url }}) · [Source on GitHub](https://github.com/NadimGhaznavi/snake-lab) |
 
-## Technical Docs
+## The 4.x design
 
-- [Architecture](/pages/architecture)
-- [Developer integration](/pages/developer)
-- [Control protocol](/pages/control-protocol)
-- [Event protocol](/pages/event-protocol)
-- [CMDB metadata and discovery](/pages/app-discovery)
-- [Coding guidelines](/pages/coding-guidelines)
-- [Tech Stack and Credits](/pages/tech-stack)
-- [Snake Lab GitHub Repo](https://github.com/NadimGhaznavi/snake-lab)
+What if a client could change the replay memory while keeping the built-in model and trainer? The [Unified Process guides]({{ '/ver4.x/' | relative_url }}) trace this proposed feature from the [Python contract]({{ '/ver4.x/uc-001/' | relative_url }}#proposed-python-contract) to [isolated execution on K3s]({{ '/ver4.x/deployment/' | relative_url }}). The running server still accepts configuration files.
+
+## Origins
+
+Snake Lab builds on Patrick Loeber's [Train an AI to Play Snake tutorial](https://www.youtube.com/watch?v=L8ypSXwyBds). [Reinforcement learning](https://en.wikipedia.org/wiki/Reinforcement_learning) lets a [neural network](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) learn from the rewards it earns in each game. Snake Lab was created to support [Ax3l](https://ax3l.osoyalce.com), which uses a language model to choose training settings.

@@ -1,10 +1,13 @@
 ---
 title: Architecture
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-architecture
 layout: single
 ---
 
-![Architecture](/pages/images/architecture.png)
+![Architecture]({{ '/pages/images/architecture.png' | relative_url }})
 
 Snake Lab runs queued Snake experiments serially on CPU, stores results in
 MariaDB, and streams progress to a Textual client or external subscribers.
@@ -125,6 +128,8 @@ the episode and run progress.
 | `pages/`, `notes/` | Website documentation, images, and release notes; `index.md` is the homepage. |
 | `.github/` | Repository automation. |
 
-See [Developer integration](/pages/developer.html) for wire protocols and
-runtime details, and [Coding guidelines](/pages/coding-guidelines.html) for
+See [Developer integration]({{ '/pages/developer/' | relative_url }}) for wire protocols and
+runtime details, and [Coding guidelines]({{ '/pages/coding-guidelines/' | relative_url }}) for
 design conventions.
+
+[Snake Lab home]({{ '/' | relative_url }})

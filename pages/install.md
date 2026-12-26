@@ -1,10 +1,13 @@
 ---
 title: Installation
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-install
 layout: single
 ---
 
-[Homepage](/) · [Architecture](/pages/architecture.html) · [Developer integration](/pages/developer.html)
+[Homepage]({{ '/' | relative_url }}) · [Architecture]({{ '/pages/architecture/' | relative_url }}) · [Developer integration]({{ '/pages/developer/' | relative_url }})
 
 ## Install the server
 
@@ -72,8 +75,8 @@ resolved defaults for that invocation; `--address` applies to all three
 listeners. Client `--host`, `--control-port`, and `--telemetry-port` override
 client destinations; `--host` applies to both client connections.
 Database connection settings remain separate from listener configuration.
-See [CMDB_NETWORK](/pages/cmdb-network.html) for the declaration standard and
-[CMDB metadata](/pages/app-discovery.html) for all supported declarations.
+See [CMDB_NETWORK]({{ '/pages/cmdb-network/' | relative_url }}) for the declaration standard and
+[CMDB metadata]({{ '/pages/app-discovery/' | relative_url }}) for all supported declarations.
 
 ## Start the client
 
@@ -82,7 +85,7 @@ lab-client
 ```
 
 Connect to another trusted host with `lab-client --host SERVER`. See
-[Run a simulation](/pages/run-a-simulation.html) for submitting configurations and
+[Run a simulation]({{ '/pages/run-a-simulation/' | relative_url }}) for submitting configurations and
 controlling runs.
 
 The **Configuration** panel reads the nine LLM-tuned values for the current
@@ -123,7 +126,7 @@ Before printing the final result, it deletes only that run and its cascading epi
 configuration records. Failed or interrupted runs are retained, with their run
 ID printed for inspection; interrupting the tool does not cancel the simulation.
 
-See [Development setup](/pages/developer.html#development-setup) to run from a source checkout.
+See [Development setup]({{ '/pages/developer/' | relative_url }}#development-setup) to run from a source checkout.
 
 ## Upgrade
 
@@ -160,7 +163,7 @@ Python entry points are now `python -m snakelab.server` and
 Fresh installations apply the same schemas. To apply them separately while
 the service is stopped, use `sudo scripts/apply-database-schema.sh`. Schema
 application is safe to repeat; it does not backfill historical configuration
-rows or high-score snapshots. See [Configuration queries](/pages/developer.html#configuration-queries)
+rows or high-score snapshots. See [Configuration queries]({{ '/pages/developer/' | relative_url }}#configuration-queries)
 for storage details and migration context.
 
 ## Uninstall

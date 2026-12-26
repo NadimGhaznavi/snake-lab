@@ -1,0 +1,4 @@
+interface:
+  display_name: "BMForge Checkpoint"
+  short_description: "Simplify and verify an iteration or release candidate"
+  default_prompt: "Use $bmforge-checkpoint to review this iteration, apply authorized cleanup and report what the checks showed."

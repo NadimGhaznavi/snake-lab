@@ -1,10 +1,13 @@
 ---
 title: Control Protocol
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-control-protocol
 layout: single
 ---
 
-[Developer overview](/pages/developer.html) · [Event protocol](/pages/event-protocol.html)
+[Developer overview]({{ '/pages/developer/' | relative_url }}) · [Event protocol]({{ '/pages/event-protocol/' | relative_url }})
 
 External services submit simulations through a ZeroMQ `REQ` socket connected to
 `tcp://wintermute:41970`. Messages are JSON objects using protocol version 1.
@@ -34,7 +37,7 @@ The submission payload contains the configuration object itself, not a filename:
 ```
 
 Partial configurations are accepted. Snake Lab applies the defaults and validates
-the result against the [JSON Schema](/snakelab/schemas/simulation-config-v2.schema.json).
+the result against the [JSON Schema]({{ '/snakelab/schemas/simulation-config-v2.schema.json' | relative_url }}).
 
 ## Python Client Stub
 
@@ -285,3 +288,5 @@ through the terminal move, without telemetry sampling.
 The server returns the complete game in one response. Clients own replay,
 display, and export. Unknown run IDs return `run_not_found`; runs without a
 capture return `frames_unavailable`. Old runs are not backfilled.
+
+[Snake Lab home]({{ '/' | relative_url }})
