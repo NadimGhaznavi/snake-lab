@@ -10,9 +10,11 @@ description: "Snake Lab Server 4.x · Unified Process Inception review"
 ---
 {% include ver4-nav.html %}
 
-**4.x design · Inception review I1.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
+**4.x design · Inception iteration I2.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
 These guides describe the planned rewrite. The [current server]({{ '/pages/architecture/' | relative_url }}) still uses the existing configuration and execution protocol. Read the [decision register]({{ '/ver4.x/decisions/' | relative_url }}) for D-01 through D-75 and the [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) for the evidence still needed.
+
+Follow the domain model from [module registration]({{ '/ver4.x/uc-006/' | relative_url }}#catalogue-model) to [a simulation and its attempts]({{ '/ver4.x/uc-001/' | relative_url }}#domain-model). The [T01 review]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
 
 <div class="up-diagram" id="model"></div>
 <div class="up-jump" aria-live="polite">Select an element to follow its links. Use the arrow keys and Enter to navigate by keyboard.</div>

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+The second 4.x Inception iteration traces the client’s experiment through the proposed models. The current application is unchanged.
+
+### Added
+
+- Modelled the module catalogue, requests, attempts and results. Worked through the eight module selections and failure thresholds in T01.
+
 ## [4.0.1] - 2026-12-26 @ 17:43
 
 ### Summary

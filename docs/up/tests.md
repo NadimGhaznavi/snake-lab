@@ -4,11 +4,48 @@
 
 **Acceptance scenarios.** These are planned checks for the proposed implementation. Existing server and publication tests cannot demonstrate the new execution architecture. Use synthetic inputs in an isolated environment.
 
+## T01 paper review
+
+I2 traced the following cases against [module identity](UC-006.md#catalogue-model) and [admission](UC-001.md#duplicate-detection). These are worked expectations. No execution evidence is claimed.
+
+Assume the built-in model, memory and trainer each have version 1. The only client versions are model 12, replay 8 and trainer 21. Keep seed 42, 1,500 epochs and all other compatible settings fixed. Begin each selection with an idle service and no prior match.
+
+| Case | Model | Replay | Trainer | Roles replaced |
+| --- | --- | --- | --- | --- |
+| A | 1 | 1 | 1 | None |
+| B | 1 | 8 | 1 | Replay |
+| C | 12 | 8 | 21 | All |
+| D | 12 | 1 | 1 | Model |
+| E | 1 | 1 | 21 | Trainer |
+| F | 12 | 8 | 1 | Model and replay |
+| G | 12 | 1 | 21 | Model and trainer |
+| H | 1 | 8 | 21 | Replay and trainer |
+
+All eight selections are distinct. Moving from A to B changes only memory. For each case the three stored references must reproduce the row when read through UC-002 and UC-006. Substitute model 8 in B and the request fails because only replay 8 exists. Omit the model and it also fails. Neither case silently selects model 1.
+
+### Matching on paper
+
+Start with B completed unless the first column says otherwise. Vary one input at a time.
+
+| Prior state and request | Expected outcome | Rule |
+| --- | --- | --- |
+| Reorder object keys in B | Return B, no new run | D-09, D-11 |
+| Change seed to 43 or change a nested replay option separately | Each can start new work | D-10, D-62 |
+| Completed at 1,000 and 1,500, request 800 | Return the 1,500 ID. Reading 1–800 leaves the recorded budget unchanged. | D-18, D-65 |
+| Only active at 400 of 1,500, request 1,000 | Same ID, no queued work or experimental rows | D-19, D-34 |
+| That run later fails at 1,200, read its ID | Diagnostic only. No rows even for 1–1,000. | D-14, D-19 |
+| After that failure, submit 1,000 or 1,199 with the slot free and no stored success | New ID, epoch 1 for either independent case | D-17, D-25 |
+| After that failure, request 1,200 or 1,501 | Recorded client error. No restart. | D-24, D-25 |
+| Validation rejected exactly 1,500 before training, now request 1,499 | No failure threshold. Reassess the changed configuration. | D-69 |
+| Completed with score zero and no applicable loss | Score 0 and null loss survive retrieval | D-52 |
+
+**Finding.** The [longer match](UC-001.md#when-a-longer-match-fails) distinguishes the ID a client observes from the data it ultimately needs. Repeat these paths in T04–T05. T07 must independently check that changing only the total budget preserves common epochs.
+
 ## Inception and Elaboration
 
 | Scenario | Exercise | Expected evidence |
 | --- | --- | --- |
-| T01 · I1 | Trace [A–H](UC-001.md#module-selection) and an unknown version. Compare reordered JSON, a changed seed and a changed option. | Explicit versions for each role. Reject missing references. Reordering alone preserves identity. Changed settings allow new work. |
+| T01 · I1–I2 | Trace [A–H](UC-001.md#module-selection) and an unknown version. Compare reordered JSON, a changed seed and a changed option. | Explicit versions for each role. Reject missing references. Reordering alone preserves identity. Changed settings allow new work. |
 | T02 · E1 | [Register](UC-005.md) a replay module while busy. Add a comment, change a pin, omit a signature and try incompatible pins across roles. | Existing version for cosmetic changes. New version for changed pins. Keep rejected source separately. A combination conflict leaves both registrations valid. |
 | T03 · E1 | Inspect registration and run environments. Disable isolation. Supply invalid settings for two roles. Repeat the same failed configuration. | No execution without isolation. No server imports, database credentials in client code or inherited state. Return all validator messages. Reuse the rejection without pod creation. |
 | T04 · E2 | Drop the acknowledgement and resubmit concurrently. At epoch 400 of 1,500 request 1,000, then 2,000. Restart the service with a healthy pod. | One durable ID and attempt. Shorter request returns active progress and a duplicate flag. Larger request gets `BUSY`. Reconnect without a new retry. |
