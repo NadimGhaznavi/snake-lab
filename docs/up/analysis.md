@@ -11,14 +11,14 @@
   "type": "analysis-class",
   "title": "One experiment and its recorded evidence",
   "classes": [
-    {"id": "request", "name": "Simulation request", "stereotype": "boundary"},
-    {"id": "admit", "name": "Admit experiment", "stereotype": "control"},
-    {"id": "set", "name": "Module selection", "stereotype": "entity"},
-    {"id": "run", "name": "Simulation run", "stereotype": "entity"},
-    {"id": "read", "name": "Retrieve run", "stereotype": "control"},
-    {"id": "data", "name": "Simulation data", "stereotype": "boundary"},
-    {"id": "episode", "name": "Episode record", "stereotype": "entity"},
-    {"id": "conduct", "name": "Conduct simulation", "stereotype": "control"}
+    {"id": "request", "modelId": "request", "name": "Simulation request", "stereotype": "boundary"},
+    {"id": "admit", "modelId": "admission", "name": "Admit experiment", "stereotype": "control"},
+    {"id": "set", "modelId": "selection", "name": "Module selection", "stereotype": "entity"},
+    {"id": "run", "modelId": "run", "name": "Simulation run", "stereotype": "entity"},
+    {"id": "read", "modelId": "retrieve", "name": "Retrieve run", "stereotype": "control"},
+    {"id": "data", "modelId": "observations", "name": "Simulation data", "stereotype": "boundary"},
+    {"id": "episode", "modelId": "episode", "name": "Episode record", "stereotype": "entity"},
+    {"id": "conduct", "modelId": "game", "name": "Conduct simulation", "stereotype": "control"}
   ],
   "relationships": [
     {"id": "r0", "source": "request", "target": "admit", "type": "association"},

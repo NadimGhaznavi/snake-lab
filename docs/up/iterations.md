@@ -2,7 +2,7 @@
 
 [Use cases](README.md) · [Analysis](analysis.md) · [Design](design.md) · [Deployment](deployment.md) · [Test scenarios](tests.md)
 
-**Current position — Inception, I1.** The first requirements draft is in `ff0a94b`. The client can supply any combination of three learning modules. The experimenter decides what works. The feasibility of running independent Python safely and affordably on the intended platform remains open.
+**Current position — Inception, I1.** The first requirements draft is in `ff0a94b`. The client can supply any combination of three learning modules. The experimenter decides what works. Assume the [BMOps services](deployment.md#services-requested-from-bmops) are available for design. Demonstrating isolation and measuring its cost remain open.
 
 ## Planning basis
 
@@ -15,8 +15,8 @@ The plan follows *The Unified Software Development Process*, local BMForge refer
 **I1 · One week to specify a usable experiment.** The architect and evaluator run the [Astra evaluation](README.md#one-week-requirements-evaluation). Start with A and B. Ask an independent client author to interpret the same contract. Record every assumption needed to prepare a submission and interpret results. At this stage use a paper walkthrough or recorded example wherever execution is unavailable. Distinguish mock exchanges from actual runs. Never execute submissions on the workstation to fill an evidence gap.
 
 - At the start, freeze the contract revision for the first comparison. Capture missing imports, input fields, response data and questions asked before submission.
-- Midweek, try a second module combination, an omitted role, an invalid signature and a valid but deliberately unhelpful model. Check whether feedback is actionable without rating the algorithm. Record caller-side tokens, including failed attempts. Ask the platform owner whether separate, disposable check and run environments can be provided.
-- At review, replay a corrected submission against the revised contract. Report the gaps still open, cost range and sample sizes. Decide whether the draft runtime, storage needs and intended client audience justify E1. Revisit scope if isolation looks infeasible.
+- Midweek, try a second module combination, an omitted role, an invalid signature and a valid but deliberately unhelpful model. Check whether feedback is actionable without rating the algorithm. Record caller-side tokens, including failed attempts. Record requirements for separate, disposable check and run environments with the platform owner.
+- At review, replay a corrected submission against the revised contract. Report the gaps still open, cost range and sample sizes. Decide whether the draft runtime, storage needs and intended client audience justify E1. Feed any gaps into the BMOps service design.
 
 **Life Cycle Objectives milestone.** The architect agrees on system scope, core scenarios, limits of validation, cost envelope, major risks and a credible candidate architecture. Decide whether observation and control belong in the release. Record any missing evidence before committing to elaboration. This milestone is open.
 
@@ -24,7 +24,7 @@ The plan follows *The Unified Software Development Process*, local BMForge refer
 
 | Iteration | Risk and working increment | Evidence for review |
 | --- | --- | --- |
-| E1 · Admit a replacement | Establish with the operator how K3s will isolate a disposable checker and a fresh execution environment. Exercise [UC-001](UC-001.md) with an independent client, one built-in baseline, one supplied replay module and a bad signature. | Refusal produces no run. The valid submission uses exactly the selected versions. Prove check state is discarded, permissions and resource limits hold, and unavailable isolation prevents loading. Stop supplied-code work if the platform cannot enforce this. |
+| E1 · Admit a replacement | Demonstrate the BMOps isolation contract with a disposable checker and a fresh execution environment. Exercise [UC-001](UC-001.md) with an independent client, one built-in baseline, one supplied replay module and a bad signature. | Refusal produces no run. The valid submission uses exactly the selected versions. Prove check state is discarded, permissions and resource limits hold, and unavailable isolation prevents loading. Stop supplied-code work if the platform cannot enforce this. |
 | E2 · Recover a run | Join execution to durable [UC-002](UC-002.md) retrieval. Exercise a lost reply, a service restart and a wrong-shaped model result after acceptance. Measure startup, step throughput, memory and result volume on representative hardware. | One logical submission yields one run across retries. A fresh client reads the original configuration and recorded episodes. A failed run remains distinct from a completed zero-score game. Review measured capacity and cost with the architect. |
 
 **Life Cycle Architecture milestone.** Require an executable, integrated demonstration in a representative approved environment, recorded isolation evidence and a revised construction estimate. An unresolved execution boundary, unacceptable throughput or missing recovery path sends the affected scenario back through analysis and design. The documentation alone cannot close this milestone.
@@ -48,6 +48,6 @@ The plan follows *The Unified Software Development Process*, local BMForge refer
 
 | Review | Evidence so far | Next decision |
 | --- | --- | --- |
-| I1 preparation | Four use cases and eight combinations documented. Current built-ins and the Codex prototype supplied examples. No Astra trial, cost measurement or live platform test. | Architect reviews contract gaps and budget after the week. Platform owner confirms the available execution boundary before E1. |
+| I1 preparation | Four use cases and eight combinations documented. Current built-ins and the Codex prototype supplied examples. No Astra trial, cost measurement or live platform test. | Architect reviews contract gaps and budget after the week. Use the requested services to guide BMOps work for E1. |
 
 At each review record the revision, environment, expected and observed result, remaining exposure, responsible person and change to the next iteration. Keep completed observations separate from proposed tests.

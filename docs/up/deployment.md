@@ -2,23 +2,23 @@
 
 [Design](design.md) · [Test scenarios](tests.md) · [Iteration plan](iterations.md)
 
-**Target from D-04.** BMOps manages release delivery to K3s. This view shows a proposed runtime arrangement. The project has no verified service offer, workload placement or sandbox for this release. All delivery actions remain future work.
+**Target from D-04.** BMOps manages release delivery to K3s. This view shows a proposed runtime arrangement. For design purposes, assume BMOps provides the services below. Their implementation and live verification remain future work.
 
 ```json bmuml
 {
   "type": "deployment",
   "title": "Candidate placement · K3s and managed storage",
   "nodes": [
-    {"id": "app", "name": "K3s service"},
-    {"id": "store", "name": "Durable storage"},
-    {"id": "temp", "name": "Disposable checker"},
-    {"id": "worker", "name": "Isolated run"}
+    {"id": "app", "modelId": "service", "name": "K3s service"},
+    {"id": "store", "modelId": "storage", "name": "Durable storage"},
+    {"id": "temp", "modelId": "checker", "name": "Disposable checker"},
+    {"id": "worker", "modelId": "learning", "name": "Isolated run"}
   ],
   "artifacts": [
-    {"id": "svc", "name": "Server image"},
-    {"id": "data", "name": "Run records"},
-    {"id": "loader", "name": "Learning image · check"},
-    {"id": "exec", "name": "Learning image · run"}
+    {"id": "svc", "modelId": "service-image", "name": "Server image"},
+    {"id": "data", "modelId": "records", "name": "Run records"},
+    {"id": "loader", "modelId": "checker-image", "name": "Learning image · check"},
+    {"id": "exec", "modelId": "learning-image", "name": "Learning image · run"}
   ],
   "relationships": [
     {"id": "rel0", "source": "app", "target": "store", "type": "communication"},
@@ -44,13 +44,26 @@ The two learning placements use the same immutable runtime revision in separate 
 | Disposable checker | One selection, contract and fixed runtime. Load and inspect interfaces, return bounded diagnostics, then discard state. | No game steps, model evaluation, replay sampling or training. |
 | Fresh isolated run | Same source and runtime as the check, with a new writable workspace. Only this run's exchanges with its controller. | No checker state, unrelated submissions, database credentials, deployment rights or outward network access beyond the approved exchange. |
 
-### Earliest platform decision
+## Services requested from BMOps
 
-The [adopted BMOps skill](../../.agents/skills/bmops/SKILL.md) and the BMOps v0.4.2 delivery guide describe release publication, activation and changes to existing workloads. They do not establish an available service for launching isolated Python per request. A BMOps activation is a release operation. It must not be triggered by a simulation submission.
+Snake Lab assumes these capabilities for planning. Each row is a requirement for BMOps service design. The names describe the work and do not imply an existing API, a current service offer or a deployed environment.
 
-Before E1, ask the platform owner to confirm an approved way to allocate, bound and destroy separate execution environments on K3s. Check the permitted communication path, cleanup after crashes, per-run identity, enforced time, memory, process and output limits, and support for the runtime artifacts. Verify denied access to credentials, unrelated data and cluster controls with synthetic fixtures. A container starting successfully is insufficient evidence. If no suitable facility exists, keep supplied code disabled and resolve the gap with BMOps. Never fall back to the server process.
+| Capability | Request from Snake Lab | Result required from BMOps | Acceptance evidence |
+| --- | --- | --- | --- |
+| Release delivery | Identify the server and learning images, contract version and audience. | Verify and activate a compatible pair of immutable images on K3s. Keep the previous accepted pair available for restoration. | T10 compares both active digests with the release record before and after restoration. |
+| Client access | Declare the approved audience, operations and request limits. | Provide the managed endpoint, transport protection and client identity. Keep readiness private. Snake Lab enforces access to each run. | T10 exercises allowed and denied paths using an independent client. |
+| Durable data | Request persistent run storage, restricted source storage, credential delivery and recovery. | Keep data across service replacements. Grant the trusted service access and deny direct access from learning code. | T06 and T10 recover prior results without losing or duplicating episodes. |
+| Isolated execution | Request a fresh environment for one check or run using an approved runtime, source reference, attempt ID and limits. | Return a scoped handle and private exchange with its controller. Enforce isolation, terminate on expiry and reclaim state after failure. | T03 confirms separation and cleanup. T07 measures startup and per-move costs. |
 
-**Image decision.** Prefer separate server and learning images to minimize what supplied code can reach. The pinned publication recipe describes one image repository per recipe. Confirm whether both artifacts can be built, verified and activated as a compatible pair. Do not assume a second workload, an execution service or a database is available. Record both identities with the release if supported.
+### Isolated execution lifecycle
+
+1. **Allocate.** The trusted service requests a check using an attempt ID. A repeated request for the same attempt recovers its allocation. A changed request under that ID conflicts. The platform enforces time, memory, process, storage and output limits.
+2. **Check.** Supply the exact submission read-only. Permit only the controller exchange. Exclude unrelated data, platform credentials and cluster access. Load and inspect the interface without exercising the algorithm. Destroy the environment after the check.
+3. **Run.** Request a separate allocation with a new attempt ID and the same runtime and source identities. No files or live objects pass from the check. Record the allocation against the accepted run.
+4. **Reconcile.** After a lost reply, look up the attempt before retrying. Report capacity exhaustion, timeout, policy refusal and infrastructure failure separately from a Python contract mismatch. Never load supplied Python in the trusted service.
+5. **Release.** On completion, cancellation or controller loss, stop the allocation and report cleanup. Expiry bounds orphaned work. Retain operational evidence without copying supplied code into diagnostics.
+
+Release activation happens when software changes. Individual simulations use the execution service under that activation. They never trigger a release. See the [test scenarios](tests.md) for the proposed observations.
 
 ## Delivery and recovery rehearsal
 

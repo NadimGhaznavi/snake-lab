@@ -14,11 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The draft use case model describes how any client can run Snake experiments
 with any mix of built-in and supplied Python modules. It separates interface
 checks from the client’s evaluation of the algorithms.
-The plan covers isolated execution, result recovery and K3s delivery through BMOps.
+The deployment model defines the BMOps services needed to run each experiment.
 Developers also have offline UML assets and BMOps guidance for infrastructure planning.
 
 ### Added
 
+- Described the BMOps services Snake Lab assumes for design, including the
+  lifecycle of isolated checks and runs. Added model IDs for BMUml navigation.
 - Proposed a [design](docs/up/design.md) for recovering lost submission replies,
   a [deployment model](docs/up/deployment.md) and [test scenarios](docs/up/tests.md)
   for runtime isolation, data integrity and restoration.

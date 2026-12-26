@@ -2,7 +2,7 @@
 
 [Analysis](analysis.md) · [Deployment](deployment.md) · [Iteration plan](iterations.md) · [Test scenarios](tests.md)
 
-**Candidate for E1 and E2.** This design covers the core paths of [UC-001](UC-001.md) and [UC-002](UC-002.md). It proposes a durable submission record, a separate environment for learning code and a trusted game controller. Protocol, store and execution provider remain open. The names below describe responsibilities for the rewrite.
+**Candidate for E1 and E2.** This design covers the core paths of [UC-001](UC-001.md) and [UC-002](UC-002.md). It proposes a durable submission record, a separate environment for learning code and a trusted game controller. Assume BMOps provides [isolated execution and durable storage](deployment.md#services-requested-from-bmops). The client protocol and storage implementation remain open. The names below describe responsibilities for the rewrite.
 
 ## From analysis to design
 
@@ -24,10 +24,10 @@ The store owns atomic updates. The activities own decisions. Entities carry valu
   "type": "sequence",
   "title": "UC-001 · Decide a new submission",
   "lifelines": [
-    {"id": "client", "name": "Client"},
-    {"id": "admit", "name": "Admission"},
-    {"id": "store", "name": "Run store"},
-    {"id": "check", "name": "Isolated check"}
+    {"id": "client", "modelId": "client", "name": "Client"},
+    {"id": "admit", "modelId": "admission", "name": "Admission"},
+    {"id": "store", "modelId": "storage", "name": "Run store"},
+    {"id": "check", "modelId": "checker", "name": "Isolated check"}
   ],
   "messages": [
     {"id": "m1", "from": "client", "to": "admit", "label": "Submit key and experiment"},
