@@ -52,7 +52,7 @@ All entries remain open until their evidence is reviewed. Owners below indicate 
 | Scope and value | The client boundary, desired experiment and explicit deferrals are documented. Operator recovery needs an agreed entry point. |
 | Key requirements | [T01]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) accounts for eight selections and the threshold cases on paper. Supplementary requirements still need workload targets. |
 | Candidate architecture | Five [architectural views]({{ '/ver4.x/' | relative_url }}#candidate-architecture) describe one outcome. The proposed services and deployment assumptions require confirmation. |
-| Risks and feasibility | R1–R6 have proposed owners and checks. Obtain a resource envelope, an effort estimate and an operating plan for prolonged outages. |
+| Risks and feasibility | R1–R6 have proposed owners and checks. Obtain a resource envelope and an effort estimate. The [platform availability assumption]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) settles the site outage question. |
 | Concurrence | Ask the architect to assess the objectives and remaining exposure after the evidence review. No milestone approval is inferred from the decision count. |
 
 ### Feasibility review
@@ -71,7 +71,7 @@ For R5, first measure the same configuration and thread allocation on representa
 ### Open architecture questions
 
 - **R6 · Runtime identity.** [The same declared experiment on a new baseline]({{ '/ver4.x/analysis/' | relative_url }}#runtime-changes) may use different resolved packages. Record the difference and test whether comparisons still hold before changing matching policy.
-- **R2 · Operator boundary.** [Recovery from a halt]({{ '/ver4.x/deployment/' | relative_url }}#operator-recovery-scenario) must survive another service restart. Confirm which service owns the operator interaction and which evidence allows new admission.
+- **R2 · Operator boundary.** Exhausting execution retries requires [operator intervention]({{ '/ver4.x/deployment/' | relative_url }}#operator-recovery-scenario). Confirm which service owns the operator interaction and which evidence allows new admission.
 - **R5 · Workload.** Set an acceptable campaign duration and recovery interval against the representative experiment mix. Establish the platform resource offer and an effort estimate before committing to a construction schedule.
 
 These are inputs to the LCO review. Executable tests below belong to later authorized work. The Life Cycle Architecture milestone requires observed results.
@@ -81,7 +81,7 @@ These are inputs to the LCO review. Executable tests below belong to later autho
 | Iteration | Increment | Evidence for review |
 | --- | --- | --- |
 | E1 · Register and run | Register one replay replacement in isolation. Compare it with an explicitly selected built-in baseline. Refuse a bad signature, conflicting requirements and a bad configuration. | T02–T03. Verify the exact versions, isolated imports, resource limits and separation of sidecar credentials. |
-| E2 · Recover and read | Join asynchronous admission to a disposable attempt and one durable completion. Recover after lost replies, pod loss, service restart and storage outage. | T04–T07. Verify one dataset and complete attempt history. Measure startup, throughput, memory and commit latency over 1,500 epochs. |
+| E2 · Recover and read | Join asynchronous admission to a disposable attempt and one durable completion. Recover after lost replies, pod loss and service restart. | T04–T07. Verify one dataset and complete attempt history. Measure startup, throughput, memory and commit latency over 1,500 epochs. |
 
 The Life Cycle Architecture milestone requires an integrated demonstration on representative hardware. Review whether isolation is enforceable, whether common epochs match under different budgets, and whether sidecar memory and throughput are acceptable. Record the platform assumptions, observations and revised estimate.
 

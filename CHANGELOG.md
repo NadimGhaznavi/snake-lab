@@ -18,7 +18,8 @@ The second 4.x Inception iteration traces the client’s experiment through the 
 - Modelled the module catalogue, requests, attempts and results. Worked through the eight module selections and failure thresholds in T01.
 - Traced ownership through registration, observation, cancellation and completion. Added recovery procedures for lost replies, retired workers and loss of the in-memory buffer.
 - Assessed Life Cycle Objectives, ranked the use cases and identified six architectural risks. Refined T07 to compare independent executions before checking reuse.
-- Compared two historical 500-epoch artifacts and documented runtime drift and operator recovery after a restart during a database outage.
+- Compared two historical 500-epoch artifacts and documented runtime drift.
+- Clarified D-73. Snake Lab assumes Galera, FreeIPA and K3s are available. Recovery covers dropped connections and worker loss. Site outages are outside scope.
 
 ## [4.0.1] - 2026-12-26 @ 17:43
 

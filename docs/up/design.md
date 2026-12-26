@@ -75,7 +75,6 @@ The following operations are design responsibilities. Their wire formats are ope
 | Python error, invalid output or assigned resource limit exceeded | Stop the simulation. Report the offending role and operation with observed and expected values where applicable. No automatic infrastructure retry. |
 | Execution retries exhausted | Halt all execution for operator intervention. A wait for capacity consumes no retry. The retry limit is server configuration. |
 | Galera write or acknowledgement lost | Keep the sidecar alive. Confirm the outcome against authoritative storage before retrying. Retrying persistence consumes no execution attempt. Never publish a second result. |
-| Prolonged database outage | Enter `HALTED`, retain a healthy buffer, require operator recovery and provide diagnostics and historical reads where possible. |
 
 ## Reconciling an uncertain outcome
 
@@ -87,12 +86,12 @@ The following is a candidate procedure for D-72–D-75. After a lost commit repl
 | Another attempt owns S, or cancellation won | Reject this writer. Follow the [control outcome](UC-004.md#cancellation-during-the-final-write). | Accepting late data or clearing the current owner's slot. |
 | The previous transaction definitely did not commit and the current owner still holds the complete buffer | Retry the final transaction under the same attempt. | Counting a persistence retry as an execution retry. |
 | No commit, confirmed loss of the only complete buffer | Retire the attempt. Apply the infrastructure retry limit and restart from epoch 1 if allowed. | Publishing surviving fragments or blending attempts. |
-| The result or owner cannot yet be established | Hold the slot and preserve the live buffer. Escalate a prolonged outage to operator recovery. | Assuming a stale or unavailable read proves absence. |
+| The result or owner cannot yet be established | Hold the slot and preserve the live buffer until an authoritative read resolves the outcome. | Assuming a stale or unavailable read proves absence. |
 
-The service can be halted while a simulation is still persisting. A halt describes the service's ability to proceed. It does not decide the simulation's terminal outcome. See [deployment assumptions](deployment.md#failure-boundaries) and [T06](tests.md#recovery-test-procedures).
+A lost reply leaves the transaction outcome uncertain. The simulation remains pending until the outcome is known. See [deployment assumptions](deployment.md#failure-boundaries) and [T06](tests.md#recovery-test-procedures).
 
 ## Ownership and history
 
 The proposed `simulation_execution` record identifies the current owner. A separate row per attempt records the simulation ID, attempt number, pod identity, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
 
-Three execution retries is a working default for review. The database outage threshold and resource budgets need operational measurements. See [implementation responsibilities](implementation.md), [deployment](deployment.md) and [T04–T07](tests.md).
+Three execution retries is a working default for review. Resource budgets need operational measurements. See [implementation responsibilities](implementation.md), [deployment](deployment.md) and [T04–T07](tests.md).

@@ -12,7 +12,7 @@ Follow the domain model from [module registration](UC-006.md#catalogue-model) to
 
 The simulation client is the primary actor. Ax3l is the intended first client. It owns experiment planning, package screening and interpretation. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps is the proposed provider of K3s and Galera services.
 
-An operator has a distinct responsibility when execution halts. Recovering the service requires operator intervention under D-20 and D-73. Whether that interaction occurs directly in Snake Lab or through BMOps remains an architectural boundary to settle. The diagram covers the six client goals.
+Snake Lab assumes Galera, FreeIPA and K3s are available (D-73). An operator intervenes when execution retries are exhausted (D-20). Whether that interaction occurs directly in Snake Lab or through BMOps remains an architectural boundary to settle. The diagram covers the six client goals.
 
 
 ```json bmuml

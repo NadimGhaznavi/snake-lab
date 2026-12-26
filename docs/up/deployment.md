@@ -52,10 +52,12 @@ The two containers share a socket volume. No results pass through a database sta
 | --- | --- | --- |
 | K3s execution | Provision and identify a pod per attempt, enforce resource limits, allow status lookup and retire obsolete attempts. | Reconnect to a healthy worker after a service restart. Distinguish eviction from exceeding an assigned limit. |
 | Isolated registration and packages | Inspect one file and its dependencies outside the service. Provide a working baseline and a controlled way to obtain pinned dependencies for the disposable runtime. | No import of submitted code by the server. No state from registration in the run. Record the resolved versions. |
-| Durable storage | Provide a highly available Galera endpoint, credential delivery, consistent recovery reads and restoration. | Fail a connection during commit and verify one authoritative result. Keep the buffer during a transient outage. |
+| Durable storage | Provide a highly available Galera endpoint, credential delivery, consistent recovery reads and restoration. | Fail a connection during commit and verify one authoritative result. Keep the buffer across a dropped connection. |
 | Access and operations | Restrict management operations, protect configuration and source, expose diagnostics and support operator recovery. | Verify access boundaries and prevent a client resume from clearing a system halt. |
 
 ## Failure boundaries
+
+**Platform assumption (D-73).** Galera, FreeIPA and K3s are available. Site outages and restoration of those services are outside Snake Lab’s scope.
 
 The [recovery design](design.md#reconciling-an-uncertain-outcome) depends on the observations below. This is a list of evidence to obtain from a representative environment, not a claim about an existing K3s or Galera installation.
 
@@ -64,10 +66,10 @@ The [recovery design](design.md#reconciling-an-uncertain-outcome) depends on the
 | Server restart | A healthy pod, its buffer and a durable owner record | Match simulation, attempt and pod identity. A reused pod name alone cannot establish identity. |
 | Game process ends normally | A live sidecar persisting data | Confirm the complete epoch set and final commit before cleanup. The pod lifecycle must allow the sidecar to finish. |
 | Sidecar or pod lost | Operational history and possibly a completed transaction | Resolve the commit first. If the buffer is lost and no result exists, restart only after revoking the old attempt. |
-| Galera endpoint unreachable | A complete volatile buffer or a transaction whose outcome is unknown | Demonstrate how to obtain an authoritative answer after connectivity returns. Preserve the pod while possible. |
+| Connection lost during commit | A complete volatile buffer or a transaction whose outcome is unknown | Demonstrate how to obtain an authoritative answer after connectivity returns. Preserve the pod while possible. |
 | ZeroMQ subscriber lost | An unaffected attempt and any committed observations | Reconnect by ID. No worker recovery is required. |
 
-**Limit of the design.** A live buffer can outlast a database interruption. It cannot outlast destruction of the pod. If both failures coincide, D-17 permits fresh computation under the same ID once the outcome is known. [T06](tests.md#recovery-test-procedures) separates these cases.
+**Limit of the design.** A live buffer can outlast a dropped connection. It cannot outlast destruction of the pod. If both failures coincide, D-17 permits fresh computation under the same ID once the outcome is known. [T06](tests.md#recovery-test-procedures) separates these cases.
 
 ## Delivery and recovery rehearsal
 
@@ -75,16 +77,13 @@ Record the service and container revisions with the target environment. Submit b
 
 ## Operator recovery scenario
 
-**Goal.** Restore the ability to accept work without discarding a recoverable experiment. The operator intervenes after execution retries are exhausted or a prolonged Galera outage. The following realization is proposed for D-20 and D-73. Client controls remain separate.
+**Goal.** Restore the ability to accept work without discarding a recoverable experiment. The operator intervenes after execution retries are exhausted. The following realization is proposed for D-20. Client controls remain separate.
 
 | Step | Responsible party | Required observation |
 | --- | --- | --- |
 | Contain | Snake Lab | Close admission. Expose the cause, simulation ID and last known attempt where possible. Keep a healthy result buffer alive. |
-| Restore service | BMOps | Establish the health of the affected infrastructure and provide an authoritative database connection. Restoring connectivity alone does not resume execution. |
 | Reconcile | Snake Lab | Resolve the [commit outcome](design.md#reconciling-an-uncertain-outcome) and check actual pod identity. Distinguish a committed run, a surviving buffer, a healthy worker and confirmed loss. |
 | Authorize recovery | Operator | Review the cause and proposed action. Authorize recovery through a controlled management path. An ordinary client cannot grant this authority. |
 | Confirm | Snake Lab | Record the intervention, outcome and current owner. Resume admissible work only when the prior slot is known to be free. If a worker continues, keep its slot reserved. |
 
-**Restart during an outage.** A local halt flag disappears on restart. The unavailable database cannot be relied on to record a new halt. The deployment design therefore needs a way to recover evidence of a halt independently or require operator reconciliation when the previous state is uncertain. BMOps capabilities for that interaction are unverified. A specific management endpoint has not been selected.
-
-**Scope.** If the operator addresses Snake Lab directly, model that exchange as an operator goal. If the operator works solely through BMOps, document the managed signal crossing the Snake Lab boundary. Do not equate either path with [resuming a paused game](UC-004.md#operator-recovery). Exercise the interruption in [T06f](tests.md#recovery-test-procedures).
+**Scope.** If the operator addresses Snake Lab directly, model that exchange as an operator goal. If the operator works solely through BMOps, document the managed signal crossing the Snake Lab boundary. Do not equate either path with [resuming a paused game](UC-004.md#operator-recovery). Verify the halt in [T06f](tests.md#recovery-test-procedures).

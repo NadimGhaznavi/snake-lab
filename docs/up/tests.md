@@ -50,7 +50,7 @@ Start with B completed unless the first column says otherwise. Vary one input at
 | T03 · E1 | Inspect registration and run environments. Disable isolation. Supply invalid settings for two roles. Repeat the same failed configuration. | No execution without isolation. No server imports, database credentials in client code or inherited state. Return all validator messages. Reuse the rejection without pod creation. |
 | T04 · E2 | Drop the acknowledgement and resubmit concurrently. At epoch 400 of 1,500 request 1,000, then 2,000. Restart the service with a healthy pod. | One durable ID and attempt. Shorter request returns active progress and a duplicate flag. Larger request gets `BUSY`. Reconnect without a new retry. |
 | T05 · E2 | Return two actions instead of three at epoch 1,200. Request 1,199 and 1,200. Separately test a zero score and absent training loss. | No automatic retry for bad output. Failure blocks the threshold and above. The shorter case remains eligible. Preserve zero and null distinctly. |
-| T06 · E2 | Evict a worker, attempt a late write, drop the Galera commit reply and interrupt database access. Exercise resource limits and both halt paths. | Fresh attempt at epoch 1, complete history, no partial rows or double commit. Persistence retries preserve the buffer. Only an operator can clear a halt. |
+| T06 · E2 | Evict a worker, attempt a late write, and drop a commit reply. Exercise resource limits and exhaust execution retries. | Fresh attempt at epoch 1, complete history, no partial rows or double commit. Persistence retries preserve the buffer. Only an operator can clear a halt. |
 | T07 · E2 | Compare the common prefix of 1,000 and 1,500 epochs at fixed seed. Measure throughput, memory, startup, final commit and socket costs. | Matching common observations for compatible algorithms. No result writes during training. Report sample sizes and ranges to the architecture review. |
 
 ## Construction and Transition
@@ -74,7 +74,7 @@ For each test record revision, runtime, configuration, environment, expected and
 | T06c | Break the response after committing the final transaction. | S is completed on reconnect. | One dataset, 1,500 distinct ordinals and one successful attempt. No new execution. |
 | T06d | Interrupt before commit with the buffer intact. | S stays pending until commit is confirmed. | No partial result. Persistence retries retain the attempt and the execution retry count. |
 | T06e | Lose both the database connection and the buffer. | No confirmed success or replacement until the outcome is known. | Exercise both possible commit outcomes. Only a proven absence allows fresh computation. |
-| T06f | Exhaust execution retries or exceed the database outage threshold. | New work is halted. A normal resume cannot clear the halt. | Record which limit was reached and whether a buffer survived. Verify [operator recovery](deployment.md#operator-recovery-scenario) against the actual owner. Restart the service during a prolonged outage, restore connectivity and verify admission stays closed pending intervention. |
+| T06f | Exhaust the configured execution retries through repeated worker loss. | New work is halted. A normal resume cannot clear the halt. | Verify the attempt count and cause of the halt. Confirm that [operator recovery](deployment.md#operator-recovery-scenario) checks ownership before reopening admission. |
 
 ## Cross checks for related use cases
 

@@ -127,7 +127,7 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | <a id="D-70" href="#D-70">D-70</a> | Reserve the execution slot and acknowledge receipt before asynchronous provisioning. An ID does not guarantee successful validation. |
 | <a id="D-71" href="#D-71">D-71</a> | Persist execution state in MariaDB before acknowledging the ID. Update it at operational transitions outside the hot loop. |
 | <a id="D-72" href="#D-72">D-72</a> | On restart, reconcile committed results and reconnect to a healthy matching pod. Only replace an attempt once its loss is confirmed. |
-| <a id="D-73" href="#D-73">D-73</a> | Retry transient Galera persistence failures separately from execution. A prolonged outage halts processing. Preserve the live sidecar buffer and require operator recovery. |
+| <a id="D-73" href="#D-73">D-73</a> | Assume Galera, FreeIPA and K3s are available. A site outage is outside Snake Lab’s scope. If a connection drops during persistence, retain the live buffer, resolve the commit outcome and retry persistence separately from execution when needed. |
 | <a id="D-74" href="#D-74">D-74</a> | Commit configuration, summary, all epoch measurements and completed execution state atomically. Publish completion only after confirmation. |
 | <a id="D-75" href="#D-75">D-75</a> | Retain every execution attempt, including infrastructure failures, with its outcome and timings. Only the successful attempt contributes experimental results. |
 
@@ -144,14 +144,14 @@ These constraints cut across several use cases. The table traces existing decisi
 | --- | --- | --- |
 | Reproducibility | Keep the selected versions, complete settings, seeds and resolved environment. D-10, D-37, D-53, D-60 and D-64. | [T07 and T08]({{ '/ver4.x/tests/' | relative_url }}) compare common epochs and reconstruct provenance. |
 | Integrity | No partial experimental rows, cross-attempt mixing or silent substitution. D-17, D-19, D-52 and D-74. | [T06]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures) checks the stored effects separately from replies. |
-| Availability | Bound retries, distinguish worker loss from unavailable storage and require operator recovery from a halt. D-12–D-15, D-20 and D-72–D-75. | [Failure boundaries]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) identify the surviving evidence. |
+| Availability | Assume the platform services are available. Distinguish worker loss from a lost commit reply. Exhausted execution retries require operator intervention. D-12–D-15, D-20 and D-72–D-75. | [Failure boundaries]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) identify the surviving evidence. |
 | Isolation | Keep registration and execution isolated from the trusted service. Client code shares the game process. D-40, D-42, D-44 and D-48. | T03 checks credential separation. This cannot establish that client code preserved scoring. |
 | Performance | No result writes in the learning loop. The sidecar buffers the dataset in memory. D-43–D-47. | Compare baseline and candidate elapsed time, moves per second, memory and commit time in T07. |
 | Retention | Retain completed data until administrative deletion and preserve the history of execution attempts. D-55 and D-75. | T10 verifies restoration of data, references and history. |
 
 ### Workload assumptions
 
-Ax3l expects one simulation at a time and normally 1,500 epochs. That is a representative workload, not a server maximum. The minimum memory estimate must include the application, training state, buffered measurements and any extra copies needed to commit. Durable capacity must account for accumulated completed datasets and unsuccessful attempt history. Neither a numerical performance target nor an outage deadline is established by these decisions. See the [risk list]({{ '/ver4.x/iterations/' | relative_url }}#risk-list).
+Ax3l expects one simulation at a time and normally 1,500 epochs. That is a representative workload, not a server maximum. The minimum memory estimate must include the application, training state, buffered measurements and any extra copies needed to commit. Durable capacity must account for accumulated completed datasets and unsuccessful attempt history. A numerical performance target remains open. See the [risk list]({{ '/ver4.x/iterations/' | relative_url }}#risk-list).
 
 ---
 
