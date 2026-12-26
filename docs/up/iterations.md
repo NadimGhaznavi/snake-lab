@@ -8,17 +8,17 @@
 
 The value of the rewrite is that a researcher can vary one algorithm without forking Snake Lab or adopting a particular orchestrator. The smallest demonstration is an independent client submitting [A and B](UC-001.md) with the same settings, then reconnecting to [read both runs](UC-002.md). Comparing scores is the client's choice. A contract error must be distinguishable from an unsuccessful learning strategy.
 
-The plan follows *The Unified Software Development Process*, local BMForge reference collection, chapters 8–9 (realizations and deployment), §§12.5.2 and 12.8 (risk and reassessment), chapters 13–16 (phase work) and §17.1 (milestones). Each iteration revisits requirements, analysis, design, implementation and test as needed. Each ends in a review of evidence and a revised plan. Only the evaluation week has a fixed duration. Scope and estimates for later iterations depend on the preceding review.
+The plan follows *The Unified Software Development Process*, local BMForge reference collection, chapters 8–9 (realizations and deployment), §§12.5.2 and 12.8 (risk and reassessment), chapters 13–16 (phase work) and §17.1 (milestones). Each iteration revisits requirements, analysis, design, implementation and test as needed. Each ends in a review of evidence and a revised plan. Scope and estimates for later iterations depend on the preceding review.
 
 ## Inception
 
-**I1 · One week to specify a usable experiment.** The architect and evaluator run the [Astra evaluation](README.md#one-week-requirements-evaluation). Start with A and B. Ask an independent client author to interpret the same contract. Record every assumption needed to prepare a submission and interpret results. At this stage use a paper walkthrough or recorded example wherever execution is unavailable. Distinguish mock exchanges from actual runs. Never execute submissions on the workstation to fill an evidence gap.
+**I1 · Define the simulation contract.** Review [UC-001](UC-001.md) and [UC-002](UC-002.md) together. The deliverable is a draft submission and result contract with examples of acceptance, refusal and failure after acceptance.
 
-- At the start, freeze the contract revision for the first comparison. Capture missing imports, input fields, response data and questions asked before submission.
-- Midweek, try a second module combination, an omitted role, an invalid signature and a valid but deliberately unhelpful model. Check whether feedback is actionable without rating the algorithm. Record caller-side tokens, including failed attempts. Record requirements for separate, disposable check and run environments with the platform owner.
-- At review, replay a corrected submission against the revised contract. Report the gaps still open, cost range and sample sizes. Decide whether the draft runtime, storage needs and intended client audience justify E1. Feed any gaps into the BMOps service design.
+- Trace each of the eight module selections to the origins and versions returned to the client. Distinguish an omitted role from an invalid replacement.
+- Specify what Snake Lab can check before a run and which output formats it can check only during a run. Identify the data a client needs to distinguish failure from a completed zero score.
+- Map isolation, storage and recovery requirements to the [BMOps services](deployment.md#services-requested-from-bmops). Record the open interface questions and workload assumptions that E1 and E2 must resolve.
 
-**Life Cycle Objectives milestone.** The architect agrees on system scope, core scenarios, limits of validation, cost envelope, major risks and a credible candidate architecture. Decide whether observation and control belong in the release. Record any missing evidence before committing to elaboration. This milestone is open.
+**Life Cycle Objectives milestone.** The architect agrees on system scope, core scenarios, limits of validation, server resource assumptions, major risks and a credible candidate architecture. Decide whether observation and control belong in the release. Record any missing evidence before committing to elaboration. This milestone is open.
 
 ## Elaboration
 
@@ -42,12 +42,12 @@ The plan follows *The Unified Software Development Process*, local BMForge refer
 
 **T1 · Rehearse and adopt.** After the release checkpoint and separate approval, use BMOps to deliver the candidate to the intended K3s environment. Run A and B through the approved client path. Verify the active revision and recovery across a rollout. Rehearse restoration with retained data. Repeat failed cases after fixes. The operator records delivery evidence and the owner accepts or disputes the application outcome.
 
-**Product Release milestone.** Require user acceptance, operating and recovery evidence, disposition of open defects and a support owner. Carry deferred scenarios into the next cycle. No deployment, release or evaluation is implied by this plan.
+**Product Release milestone.** Require user acceptance, operating and recovery evidence, disposition of open defects and a support owner. Carry deferred scenarios into the next cycle. Deployment and release remain future work.
 
 ## Review record
 
 | Review | Evidence so far | Next decision |
 | --- | --- | --- |
-| I1 preparation | Four use cases and eight combinations documented. Current built-ins and the Codex prototype supplied examples. No Astra trial, cost measurement or live platform test. | Architect reviews contract gaps and budget after the week. Use the requested services to guide BMOps work for E1. |
+| I1 preparation | Four use cases and eight combinations documented. The existing built-ins supplied interface examples. The contract review and live platform tests are pending. | Architect reviews contract gaps and workload assumptions before elaboration. Use the requested services to guide BMOps work for E1. |
 
 At each review record the revision, environment, expected and observed result, remaining exposure, responsible person and change to the next iteration. Keep completed observations separate from proposed tests.

@@ -29,8 +29,8 @@ Developers also have offline UML assets and BMOps guidance for infrastructure pl
 - Drafted the [Snake Lab Server use case model](docs/up/README.md) with
   all eight module combinations, a proposed Python contract and isolated
   execution. Clients decide how to evaluate recorded simulation data.
-- Outlined a one-week Astra evaluation to identify requirements gaps and
-  estimate a token budget from measured Codex usage.
+- Scoped Inception to the simulation contract, failure reporting and service
+  requirements. Experiment planning belongs to the calling application.
 - Pinned `bmuml==1.4.0` in `requirements.txt`.
 - Installed the BMOps v0.4.2 skill and verified it with the 0.4.1 workstation client.
 

@@ -38,7 +38,7 @@ The two learning placements use the same immutable runtime revision in separate 
 
 | Placement | Receives and owns | Excludes |
 | --- | --- | --- |
-| Client application, outside Snake Lab | Contract description, request key, run ID and authorized results. Ax3l can call Astra through Codex. | No Codex credential or orchestration state travels with the experiment. |
+| Client application, outside Snake Lab | Contract description, request key, run ID and authorized results. | The client keeps its experiment strategy and private working state. |
 | Trusted K3s service | Client access, selection, durable decisions, game authority, run ownership and private readiness. Scale only after testing competing claims. | Never imports supplied Python. No unrestricted authority to create arbitrary workloads. |
 | Durable storage | Submission decisions, settings, versioned source references, run and episode records. Retain the exact source securely for as long as execution requires it. | No dependency on a pod's writable layer. No direct access for learning modules. |
 | Disposable checker | One selection, contract and fixed runtime. Load and inspect interfaces, return bounded diagnostics, then discard state. | No game steps, model evaluation, replay sampling or training. |

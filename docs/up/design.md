@@ -15,7 +15,7 @@
 | Simulation run and episode | Run and episode entities, durable run store interface | Reserve, accept, claim, append an episode, finish, read a consistent view |
 | Retrieve run and simulation data | Retrieval activity and client interface | Check access, return run metadata and page through the requested episodes |
 
-The store owns atomic updates. The activities own decisions. Entities carry values without credentials or transport logic. Ax3l, Codex and experiment rankings have no role in these operations.
+The store owns atomic updates. The activities own decisions. Entities carry values without credentials or transport logic. The client interprets and ranks the results.
 
 ## Admission
 
