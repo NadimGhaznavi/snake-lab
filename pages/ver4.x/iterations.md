@@ -18,7 +18,7 @@ description: "Snake Lab Server 4.x · Unified Process Inception review"
 
 Ax3l needs to vary one learning algorithm without maintaining a separate Snake Lab fork for each experiment. Today a client can change configured settings. The proposed catalogue extends that ability to learning code. The payoff is a reproducible record of what ran and reuse of already completed work. The principal costs are isolated Python environments, dependency setup, permanent storage and recovery of interrupted work.
 
-Success for the researcher means being able to change only replay memory, recover the precise versions and measurements of both runs from a new connection, and distinguish a failed implementation from an unsuccessful learning strategy. The [worked example]({{ '/ver4.x/' | relative_url }}#a-baseline-and-one-change) and [paper review]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) specify that outcome. Financial return, projected throughput and delivery dates have not been estimated.
+Success for the researcher means being able to change only replay memory, recover the precise versions and measurements of both runs from a new connection, and distinguish a failed implementation from an unsuccessful learning strategy. The [worked example]({{ '/ver4.x/' | relative_url }}#a-baseline-and-one-change) and [paper review]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) specify that outcome. The [initial estimate]({{ '/ver4.x/iterations/' | relative_url }}#project-estimate) uses engineering effort and a measured example. Ax3l research time saved is the intended benefit. No revenue target or delivery date has been agreed.
 
 ### Use case priorities
 
@@ -38,12 +38,12 @@ All entries remain open until their evidence is reviewed. Owners below indicate 
 
 | Risk and priority | Impact | Owner and next observation | If the assumption fails |
 | --- | --- | --- | --- |
-| R1 · Critical · A longer run can give different early measurements | A duplicate can silently answer the wrong experiment. | Ax3l and Snake Lab, T07. Compare independent runs with identical seeds and pinned environments. | Quarantine the comparison and review D-16, D-25 and D-64 before reuse. |
+| R1 · Critical · A longer run can give different early measurements | A duplicate can silently answer the wrong experiment. | Ax3l and Snake Lab, T07. [One local baseline matched]({{ '/ver4.x/tests/' | relative_url }}#observed-prefix-results). Repeat with client modules on the deployment runtime. | Quarantine the comparison and review D-16, D-25 and D-64 before reuse. |
 | R2 · Critical · Uncertain ownership after failure | Two writers or two running workers can corrupt the outcome. | Snake Lab and BMOps, [T06]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures). Lose the commit reply and present a stale writer. | Hold the slot until ownership and commit outcome are established. |
 | R3 · Critical · Dependency execution escapes intended isolation | Supplied code could reach infrastructure or unrelated data. | BMOps, T03. Demonstrate checks and execution without service credentials, uncontrolled access or inherited state. | Block supplied execution when the required boundary is unavailable. |
 | R4 · Significant · Learning code can change the game inside its process | Measurements can misrepresent the experiment. | Ax3l reviews submitted code. Snake Lab documents the trust assumption under D-48. | Exclude unreviewed code from the campaign and reassess process separation if independent scoring is needed. |
 | R5 · Significant · Buffer or commit exceeds available capacity | Lost work, long slot occupancy or repeated failure. | Snake Lab, T07. Measure sidecar peak memory, startup and final transaction costs against the baseline. | Revise resource allocation or the design before accepting the workload. |
-| R6 · Significant · A runtime change alters the same declared experiment | Historical results might no longer be comparable. | Catalogue and runtime owners, T02 and T08. Compare recorded transitive versions and runtime identities across revisions. | Bring cross-runtime matching back to review. No new identity dimension has been approved. |
+| R6 · Significant · A runtime change alters the same declared experiment | Historical results might no longer be comparable. | Catalogue and runtime owners, T02 and T08. [Archived losses differed]({{ '/ver4.x/analysis/' | relative_url }}#evidence-from-identical-configurations). Compare runtime records across revisions. | Bring cross-runtime matching back to review. No new identity dimension has been approved. |
 
 ### Life Cycle Objectives
 
@@ -52,7 +52,7 @@ All entries remain open until their evidence is reviewed. Owners below indicate 
 | Scope and value | The client boundary, desired experiment and explicit deferrals are documented. Operator recovery needs an agreed entry point. |
 | Key requirements | [T01]({{ '/ver4.x/tests/' | relative_url }}#executable-admission-examples) exercises eight selections and the threshold cases in a local decision model. Supplementary requirements still need workload targets. |
 | Candidate architecture | Five [architectural views]({{ '/ver4.x/' | relative_url }}#candidate-architecture) describe one outcome. The proposed services and deployment assumptions require confirmation. |
-| Risks and feasibility | R1–R6 have proposed owners and checks. Obtain a resource envelope and an effort estimate. The [platform availability assumption]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) settles the site outage question. |
+| Risks and feasibility | R1–R6 have proposed owners and checks. Review the [first estimate]({{ '/ver4.x/iterations/' | relative_url }}#project-estimate) and measure target resource use. The [platform availability assumption]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) settles the site outage question. |
 | Concurrence | Ask the architect to assess the objectives and remaining exposure after the evidence review. No milestone approval is inferred from the decision count. |
 
 ### Feasibility review
@@ -68,13 +68,34 @@ Tripling those file sizes gives approximately 323–325 kB of serialized epoch d
 
 For R5, first measure the same configuration and thread allocation on representative hardware with and without sidecar delivery. Separate provisioning time, moves per second, peak memory and the final commit. A team planning N sequential experiments needs the sum of those per-run durations plus recovery time. Concurrency cannot absorb a slow run.
 
+### Project estimate
+
+The [1,500-epoch trial]({{ '/ver4.x/tests/' | relative_url }}#observed-prefix-results) averaged about 2,570 moves per second. Ten distinct trials of the same duration would occupy the single slot for about 23 minutes 20 seconds before provisioning, persistence and retries. A duplicate avoids one such execution when its past result qualifies. This is an illustration for one workload. The earlier examples show why it cannot set the campaign deadline.
+
+For planning, assume one engineer working serially, available platform services under D-73, reuse of the current learning loop and no replay or catalogue search. These are preliminary effort ranges in engineer-days, based on the work items below. They exclude waiting for infrastructure access, review time and Ax3l development.
+
+| Increment | Work to estimate | Initial range |
+| --- | --- | --- |
+| E1 | Prove module identity, isolated checking and a runnable replacement | 4–7 |
+| E2 | Demonstrate admission, ownership, one final commit, recovery and measurement | 6–10 |
+| C1 | Complete catalogue, eight combinations, read contracts and diagnostics | 5–9 |
+| C2 | Integrate control, telemetry, contention and regression checks | 4–7 |
+| T1 | Rehearse deployment, migration, restoration and acceptance | 3–5 |
+| Total | Re-estimate after each Elaboration demonstration | 22–38 |
+
+The largest unknowns are isolation of client code and atomic recovery across process boundaries. If either requires another service or a different execution model, re-estimate before Construction. The 300–310 MiB worker measurements omit several components. They cannot determine the pod memory limit.
+
 ### Open architecture questions
 
 - **R6 · Runtime identity.** [The same declared experiment on a new baseline]({{ '/ver4.x/analysis/' | relative_url }}#runtime-changes) may use different resolved packages. Record the difference and test whether comparisons still hold before changing matching policy.
-- **R2 · Operator boundary.** Exhausting execution retries requires [operator intervention]({{ '/ver4.x/deployment/' | relative_url }}#operator-recovery-scenario). Confirm which service owns the operator interaction and which evidence allows new admission.
-- **R5 · Workload.** Set an acceptable campaign duration and recovery interval against the representative experiment mix. Establish the platform resource offer and an effort estimate before committing to a construction schedule.
+- **R2 · Operator boundary.** Proposed division of work after [exhausted retries]({{ '/ver4.x/deployment/' | relative_url }}#operator-recovery-scenario) gives the operator authority to request recovery and Snake Lab responsibility for checking ownership and recording the outcome. Confirm the management channel in E2.
+- **R5 · Workload.** Set an acceptable campaign duration and recovery interval against the representative experiment mix. Measure the platform resource offer and revise the initial estimate before committing to a construction schedule.
 
 These are inputs to the LCO review. Local checks can inform the decision before the integrated tests below. The Life Cycle Architecture milestone requires observed results.
+
+### I3 recommendation
+
+Proceed to a focused Elaboration iteration once the architect accepts the scope, preliminary estimate and remaining exposure. The [local observations]({{ '/ver4.x/tests/' | relative_url }}#observed-prefix-results) support testing the reviewed duplicate rule unchanged. Keep one reproducible runtime for an Ax3l campaign and preserve the actual environment with each result as a proposed mitigation for R6. Keep all six risks open until their integrated checks. The first Elaboration decision concerns whether a client replacement can run inside the agreed trust boundary.
 
 ## Elaboration
 
@@ -82,6 +103,16 @@ These are inputs to the LCO review. Local checks can inform the decision before 
 | --- | --- | --- |
 | E1 · Register and run | Register one replay replacement in isolation. Compare it with an explicitly selected built-in baseline. Refuse a bad signature, conflicting requirements and a bad configuration. | T02–T03. Verify the exact versions, isolated imports, resource limits and separation of sidecar credentials. |
 | E2 · Recover and read | Join asynchronous admission to a disposable attempt and one durable completion. Recover after lost replies, pod loss and service restart. | T04–T07. Verify one dataset and complete attempt history. Measure startup, throughput, memory and commit latency over 1,500 epochs. |
+
+### First demonstration
+
+Start with [A and B]({{ '/ver4.x/' | relative_url }}#a-baseline-and-one-change). One client registers the replay replacement, gets its version, chooses all three versions explicitly and runs the baseline followed by the substitution. A second client can recover the exact file by role and version.
+
+1. **Identify the source.** T02 compares equivalent Python and exact dependency pins. Repeat registration while the slot is occupied. A changed pin creates a distinct version. A syntax error retains a diagnostic without issuing a version.
+2. **Verify the boundary.** T03 checks that inspection and execution cannot obtain service credentials. Record the image and resolved packages. Test a conflicting combination while preserving both individual registrations.
+3. **Observe one change.** Execute smoke runs with identical seed and settings except replay version. Check that the selected implementation is actually called. Return both validator errors in the negative case. A score improvement is irrelevant to this test.
+
+Preserve the requests, version responses, environment records, validator diagnostics and evidence of the selected calls. If isolation cannot be demonstrated, stop before running supplied code and revisit R3. Carry durable results and lost replies into E2.
 
 The Life Cycle Architecture milestone requires an integrated demonstration on representative hardware. Review whether isolation is enforceable, whether common epochs match under different budgets, and whether sidecar memory and throughput are acceptable. Record the platform assumptions, observations and revised estimate.
 

@@ -16,7 +16,7 @@ These guides describe the planned rewrite. The [current server]({{ '/pages/archi
 
 Follow the domain model from [module registration]({{ '/ver4.x/uc-006/' | relative_url }}#catalogue-model) to [a simulation and its attempts]({{ '/ver4.x/uc-001/' | relative_url }}#domain-model). See the [ranked use cases]({{ '/ver4.x/iterations/' | relative_url }}#use-case-priorities), [supplementary requirements]({{ '/ver4.x/decisions/' | relative_url }}#supplementary-requirements) and [risk list]({{ '/ver4.x/iterations/' | relative_url }}#risk-list). The [T01 review]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
 
-**Can a longer experiment answer a shorter request?** [I3 checks the common epochs]({{ '/ver4.x/tests/' | relative_url }}#local-prefix-experiment) using the current simulator. The [archived runs]({{ '/ver4.x/analysis/' | relative_url }}#evidence-from-identical-configurations) show why comparing scores alone would miss a change.
+**Can a longer experiment answer a shorter request?** In [three independent CPU runs]({{ '/ver4.x/tests/' | relative_url }}#observed-prefix-results), the first 1,000 epochs matched exactly, including loss, for the small Transformer baseline. [The admission prototype]({{ '/ver4.x/tests/' | relative_url }}#executable-admission-examples) checks which ID a client gets. The [archived runs]({{ '/ver4.x/analysis/' | relative_url }}#evidence-from-identical-configurations) show why comparing scores alone would miss a change.
 
 <div class="up-diagram" id="model"></div>
 <div class="up-jump" aria-live="polite">Select an element to follow its links. Use the arrow keys and Enter to navigate by keyboard.</div>

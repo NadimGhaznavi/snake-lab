@@ -1,0 +1,87 @@
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.12.122+deb13-amd64-x86_64-with-glibc2.41",
+  "baseline": {
+    "epochs": 500,
+    "seed": 1970,
+    "game": {
+      "board_width": 20,
+      "board_height": 20,
+      "initial_snake_length": 3,
+      "max_moves_multiplier": 100,
+      "rewards": {
+        "food": 10,
+        "wall": -10,
+        "snake": -10,
+        "max_moves": -10,
+        "empty": 0,
+        "closer_to_food": 1,
+        "further_from_food": -1
+      }
+    },
+    "model": {
+      "type": "transformer",
+      "heads": 4,
+      "hidden_size": 64,
+      "layers": 1,
+      "dropout": 0.0
+    },
+    "training": {
+      "sequence_length": 4,
+      "batch_size": 64,
+      "replay_max_frames": 100000,
+      "learning_rate": 0.001,
+      "gamma": 0.96,
+      "tau": 0.05,
+      "max_gradient_norm": 1.0
+    },
+    "epsilon_nice": {
+      "probability": 0,
+      "steps": 20
+    },
+    "epsilon": {
+      "initial": 0.96,
+      "minimum": 0.0,
+      "decay": 0.97
+    }
+  },
+  "runs": {
+    "short": {
+      "epochs": 1000,
+      "steps": 220134,
+      "seconds": 87.40797640103847,
+      "max_rss_kib_linux": 308680,
+      "torch": "2.8.0+cpu",
+      "threads": 1,
+      "interop_threads": 4
+    },
+    "long": {
+      "epochs": 1500,
+      "steps": 359798,
+      "seconds": 139.98760399897583,
+      "max_rss_kib_linux": 307548,
+      "torch": "2.8.0+cpu",
+      "threads": 1,
+      "interop_threads": 4
+    },
+    "repeat": {
+      "epochs": 1000,
+      "steps": 220134,
+      "seconds": 87.02450635598507,
+      "max_rss_kib_linux": 316848,
+      "torch": "2.8.0+cpu",
+      "threads": 1,
+      "interop_threads": 4
+    }
+  },
+  "long": {
+    "epochs": 1000,
+    "differences": {},
+    "first": null
+  },
+  "repeat": {
+    "epochs": 1000,
+    "differences": {},
+    "first": null
+  }
+}

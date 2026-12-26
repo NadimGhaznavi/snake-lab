@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-The 4.x Inception prototypes check which simulation a request selects and whether a longer run reproduces the shared epochs. The running service is unchanged.
+The 4.x Inception prototypes check duplicate selection and show that the local Transformer baseline reproduced all 1,000 shared epochs in a 1,500-epoch run. The running service is unchanged.
 
 ### Added
 
@@ -20,6 +20,7 @@ The 4.x Inception prototypes check which simulation a request selects and whethe
 - Traced ownership through registration, observation, cancellation and completion. Added recovery procedures for lost replies, retired workers and loss of the in-memory buffer.
 - Assessed Life Cycle Objectives, ranked the use cases and identified six architectural risks. Refined T07 to compare independent executions before checking reuse.
 - Compared two historical 500-epoch artifacts and documented runtime drift.
+- Recorded the three local runs, their resource use and the limits of this evidence. Outlined the first Elaboration increment and the conditions for advancing it.
 - Added an independent CPU comparison for T07. Checks cover a budget-dependent schedule, missing data and differing losses in two archived runs with identical settings.
 - Clarified D-73. Snake Lab assumes Galera, FreeIPA and K3s are available. Recovery covers dropped connections and worker loss. Site outages are outside scope.
 

@@ -8,7 +8,7 @@ These guides describe the planned rewrite. The [current server](../../pages/arch
 
 Follow the domain model from [module registration](UC-006.md#catalogue-model) to [a simulation and its attempts](UC-001.md#domain-model). See the [ranked use cases](iterations.md#use-case-priorities), [supplementary requirements](decisions.md#supplementary-requirements) and [risk list](iterations.md#risk-list). The [T01 review](tests.md#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
 
-**Can a longer experiment answer a shorter request?** [I3 checks the common epochs](tests.md#local-prefix-experiment) using the current simulator. The [archived runs](analysis.md#evidence-from-identical-configurations) show why comparing scores alone would miss a change.
+**Can a longer experiment answer a shorter request?** In [three independent CPU runs](tests.md#observed-prefix-results), the first 1,000 epochs matched exactly, including loss, for the small Transformer baseline. [The admission prototype](tests.md#executable-admission-examples) checks which ID a client gets. The [archived runs](analysis.md#evidence-from-identical-configurations) show why comparing scores alone would miss a change.
 
 ## System boundary
 

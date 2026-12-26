@@ -119,3 +119,17 @@ A mismatch calls for investigation of the environment and client assumptions. On
 | Synthetic schedule based on the fraction of the budget | Can the checker catch a deliberate D-64 violation? | [The test](../../tests/test_epoch_prefix.py) must report the first epoch and both different exploration values. |
 
 The runner checks the full length and numbering of each run, compares exact field values and reports differences per field and the first mismatch. A mismatch returns a nonzero exit status. Timings cover the simulator loop including setup. Peak resident memory on Linux covers the worker process. Neither includes a 4.x sidecar. See [the planned integrated comparison](tests.md#a-comparison-that-can-detect-a-bad-assumption).
+
+## Observed prefix results
+
+**I3 · Local evidence, 26 December 2026.** The [recorded report](../../artifacts/i3-epoch-prefix.json) came from the [runner](../../scripts/check_epoch_prefix.py) as committed in `613b579` against the 4.0.1 simulator. The source example specifies 500 epochs. The three runs below override that value. Each ran alone in a fresh process on the same Linux host with seed 1970, Python 3.13.5, Torch 2.8.0+cpu, one Torch computation thread and four interop threads.
+
+| Run | Epochs | Moves | Simulator time | Peak worker RSS | Exact comparison with first run |
+| --- | --- | --- | --- | --- | --- |
+| Short | 1,000 | 220,134 | 87.41 s | 301.4 MiB | Reference |
+| Long | 1,500 | 359,798 | 139.99 s | 300.3 MiB | 1,000 of 1,000 matched |
+| Repeat | 1,000 | 220,134 | 87.02 s | 309.4 MiB | 1,000 of 1,000 matched |
+
+All ten recorded fields agreed at every compared ordinal. These include the derived seed and nullable training loss. The same-budget control repeated, and the longer run preserved the shared prefix in this sample. The [synthetic schedule and archived data](../../tests/test_epoch_prefix.py) both produced the expected differences. The [admission examples](tests.md#executable-admission-examples) passed separately at `eb9d037`.
+
+**Limits.** The report contains inputs, counts, timings and comparison results. Re-run the experiment for fresh observations. The check uses the existing built-ins and one seed. It does not exercise a 4.x registration, ID, sidecar or commit. D-64 remains the client's obligation. E2 must repeat T07 through the actual service with registered modules, the proposed execution context and a deliberate budget-dependent implementation.
