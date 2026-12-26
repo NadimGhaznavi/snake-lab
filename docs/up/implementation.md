@@ -67,3 +67,9 @@ Two components touch the same completion boundary. Execution management owns who
 The [T07 experiment](../../scripts/check_epoch_prefix.py) calls [Simulator.run](../../snakelab/server/Simulator.py) in separate local processes. The existing simulator derives the game's seed from the master seed, the episode namespace and the ordinal. It uses the total budget to end the loop. The episode callback captures the fields a future sidecar would receive. [Comparison tests](../../tests/test_epoch_prefix.py) include a schedule that depends on the total budget and the [archived counterexample](analysis.md#evidence-from-identical-configurations).
 
 The experiment bypasses admission to guarantee independent computation. E2 still has to demonstrate actual duplicate replies, worker replacement and atomic results with [the target deployment](deployment.md).
+
+## The admission prototype
+
+[Request.resolve and decide](../../prototypes/admission.py) exercise [UC-001](UC-001.md#duplicate-detection) on one supplied snapshot. They take a host-validated configuration, available versions by role, relevant historical records and the current slot. The [examples](../../tests/test_up_admission.py) supply those inputs. The model returns an existing ID or a decision about new work. No ID is allocated and no live service imports this code.
+
+Sorted JSON in this experiment distinguishes booleans from integers and preserves array order. It also distinguishes integer and floating-point spellings after parsing. This is a prototype convention. Before committing a persistent key format, check the accepted numeric types of the client options. [T04](tests.md#inception-and-elaboration) still needs to demonstrate serialization and a lost acknowledgement.

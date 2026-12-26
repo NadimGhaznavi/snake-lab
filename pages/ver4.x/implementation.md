@@ -57,6 +57,12 @@ The [T07 experiment](https://github.com/NadimGhaznavi/snake-lab/blob/main/script
 
 The experiment bypasses admission to guarantee independent computation. E2 still has to demonstrate actual duplicate replies, worker replacement and atomic results with [the target deployment]({{ '/ver4.x/deployment/' | relative_url }}).
 
+## The admission prototype
+
+[Request.resolve and decide](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/admission.py) exercise [UC-001]({{ '/ver4.x/uc-001/' | relative_url }}#duplicate-detection) on one supplied snapshot. They take a host-validated configuration, available versions by role, relevant historical records and the current slot. The [examples](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_up_admission.py) supply those inputs. The model returns an existing ID or a decision about new work. No ID is allocated and no live service imports this code.
+
+Sorted JSON in this experiment distinguishes booleans from integers and preserves array order. It also distinguishes integer and floating-point spellings after parsing. This is a prototype convention. Before committing a persistent key format, check the accepted numeric types of the client options. [T04]({{ '/ver4.x/tests/' | relative_url }}#inception-and-elaboration) still needs to demonstrate serialization and a lost acknowledgement.
+
 
 {% include ver4-viewer.html %}
 

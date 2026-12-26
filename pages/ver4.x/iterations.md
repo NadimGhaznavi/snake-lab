@@ -50,7 +50,7 @@ All entries remain open until their evidence is reviewed. Owners below indicate 
 | Criterion | Current assessment |
 | --- | --- |
 | Scope and value | The client boundary, desired experiment and explicit deferrals are documented. Operator recovery needs an agreed entry point. |
-| Key requirements | [T01]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) accounts for eight selections and the threshold cases on paper. Supplementary requirements still need workload targets. |
+| Key requirements | [T01]({{ '/ver4.x/tests/' | relative_url }}#executable-admission-examples) exercises eight selections and the threshold cases in a local decision model. Supplementary requirements still need workload targets. |
 | Candidate architecture | Five [architectural views]({{ '/ver4.x/' | relative_url }}#candidate-architecture) describe one outcome. The proposed services and deployment assumptions require confirmation. |
 | Risks and feasibility | R1–R6 have proposed owners and checks. Obtain a resource envelope and an effort estimate. The [platform availability assumption]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) settles the site outage question. |
 | Concurrence | Ask the architect to assess the objectives and remaining exposure after the evidence review. No milestone approval is inferred from the decision count. |

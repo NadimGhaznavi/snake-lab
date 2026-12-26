@@ -43,6 +43,12 @@ The service resolves identity before spending a simulation slot. MariaDB records
 
 Validate the request before comparison. Treat the match and slot reservation as one concurrency decision. A losing contender rechecks the winner before replying. An identical request recovers the active run, even after the first reply was lost. Other work receives `BUSY`. No waiting queue or client-generated submission key is needed. [UC-001](UC-001.md#duplicate-detection) defines the comparison order.
 
+### Matching a snapshot
+
+The [I3 decision model](implementation.md#the-admission-prototype) separates three facts. The comparison uses a snapshot of all settings except the top-level epoch budget. A stored result or active run supplies its **configured budget**. A known client execution error supplies the **observed failure epoch**. Validation rejection requires an exact budget. A nested module option named `epochs` remains an ordinary setting.
+
+Use the longest eligible completion first. Then check exact rejection, known client failure and the active owner, in that order. If no match exists, check the halt and slot state before proposing reservation. Only the transaction below can turn that proposal into an acknowledged ID. See [the overlapping cases](UC-001.md#completed-and-active-matches).
+
 ## Interfaces and ordering
 
 The following operations are design responsibilities. Their wire formats are open. Each connects a [collaboration](analysis.md#responsibilities-shared-by-the-use-cases) to a point at which its answer becomes reliable.

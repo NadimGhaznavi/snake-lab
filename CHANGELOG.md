@@ -11,10 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-The 4.x Inception review now includes a local experiment to check whether a longer simulation can answer a shorter request. The running service is unchanged.
+The 4.x Inception prototypes check which simulation a request selects and whether a longer run reproduces the shared epochs. The running service is unchanged.
 
 ### Added
 
+- Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
 - Modelled the module catalogue, requests, attempts and results. Worked through the eight module selections and failure thresholds in T01.
 - Traced ownership through registration, observation, cancellation and completion. Added recovery procedures for lost replies, retired workers and loss of the in-memory buffer.
 - Assessed Life Cycle Objectives, ranked the use cases and identified six architectural risks. Refined T07 to compare independent executions before checking reuse.
