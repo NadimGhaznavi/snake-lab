@@ -7,26 +7,28 @@
   const view = JSON.parse(document.getElementById('up-data').textContent);
   host.dataset.view = view.type;
   const guide = {
-    client: [['Use cases', '#model-client'], ['Design', 'design/#model-client']],
-    admission: [['Analysis', 'analysis/#model-admission'], ['Design', 'design/#model-admission']],
-    storage: [['Design', 'design/#model-storage'], ['Deployment', 'deployment/#model-storage']],
-    checker: [['Design', 'design/#model-checker'], ['Deployment', 'deployment/#model-checker']],
+    client: [['Use cases', '#model-client'], ['Admission', 'design/#model-client']],
+    admission: [['Matching rules', 'uc-001/#duplicate-detection'], ['Analysis', 'analysis/#model-admission'], ['Design', 'design/#model-admission']],
+    storage: [['Commit', 'uc-002/#model-storage'], ['Recovery', 'design/#recovery'], ['Deployment', 'deployment/#model-storage']],
     request: [['Run a simulation', 'uc-001/']],
-    selection: [['Module selection', 'uc-001/#module-selection']],
-    game: [['Run a simulation', 'uc-001/'], ['Execution', 'design/#executing-a-run']],
+    selection: [['Module selection', 'uc-001/#module-selection'], ['D-37', 'decisions/#D-37']],
+    game: [['Learning calls', 'uc-005/#candidate-learning-calls'], ['Execution', 'design/#executing-a-run']],
     run: [['Execution', 'design/#executing-a-run'], ['Retrieve data', 'uc-002/']],
-    episode: [['Retrieve data', 'uc-002/']],
+    attempt: [['Recovery', 'design/#recovery'], ['History', 'design/#ownership-and-history'], ['D-75', 'decisions/#D-75']],
+    episode: [['Measurements', 'uc-002/#reading-a-result']],
     observations: [['Observe a run', 'uc-003/'], ['Retrieve data', 'uc-002/']],
     retrieve: [['Retrieve data', 'uc-002/']],
-    learning: [['Python contract', 'uc-001/#proposed-python-contract']],
-    records: [['Retrieve data', 'uc-002/']],
+    learning: [['Python interface', 'uc-005/#python-interface'], ['Implementation', 'implementation/#model-learning']],
+    memory: [['Select a version', 'uc-001/#module-selection'], ['Registration', 'uc-005/']],
+    events: [['Observe a run', 'uc-003/']],
+    records: [['Committed results', 'uc-002/'], ['Storage', 'deployment/#model-records']],
+    catalogue: [['Register', 'uc-005/'], ['Retrieve source', 'uc-006/']],
+    checker: [['Registration', 'uc-005/#model-checker'], ['Deployment', 'deployment/#model-checker']],
+    loader: [['Python interface', 'uc-005/#python-interface']],
+    sidecar: [['Commit', 'uc-002/#model-sidecar'], ['Result flow', 'deployment/#result-flow'], ['Components', 'implementation/#model-sidecar']],
+    pod: [['Execution', 'design/#executing-a-run'], ['Components', 'implementation/']],
+    service: [['BMOps services', 'deployment/#services-requested-from-bmops'], ['Recovery', 'design/#recovery']],
   };
-  const services = ['BMOps services', 'deployment/#services-requested-from-bmops'];
-  const release = ['Delivery and recovery', 'deployment/#delivery-and-recovery-rehearsal'];
-  for (const id of ['storage', 'checker', 'learning', 'service']) {
-    (guide[id] ??= []).push(services);
-  }
-  for (const id of ['service-image', 'checker-image', 'learning-image']) guide[id] = [release];
 
   if (!window.bmuml) {
     host.hidden = true;

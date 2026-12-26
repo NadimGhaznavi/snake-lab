@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1536 1024" xml:lang="en">
+  <title>4.x design · From a game to a committed result</title>
+  <desc>The simulation sends epoch measurements to the sidecar over a Unix domain socket. The sidecar buffers them in memory, commits the complete dataset once to MariaDB Galera and publishes live telemetry over ZeroMQ.</desc>
+  <rect class="group" x="48" y="190" width="904" height="592" rx="32"/>
+  <text x="92" y="253">Disposable K3s pod</text>
+  <text x="906" y="253" text-anchor="end" class="note">One attempt</text>
+  <path class="divider" d="M76 286H924"/>
+  <g text-anchor="middle" id="execution">
+    <rect class="internal" x="88" y="341" width="286" height="378" rx="26"/>
+    <use xlink:href="#code" x="191" y="385" width="80" height="80"/>
+    <text x="231" y="519">Simulation</text>
+    <text class="note" x="231" y="579">Game engine</text>
+    <text class="note" x="231" y="621">and learning</text>
+    <text class="note" x="231" y="663">in one process</text>
+    <rect class="internal" x="631" y="341" width="280" height="378" rx="26"/>
+    <use xlink:href="#server" x="731" y="385" width="80" height="80"/>
+    <text x="771" y="519">Sidecar</text>
+    <text class="note" x="771" y="579">Buffers results</text>
+    <text class="note" x="771" y="621">in memory</text>
+    <text class="note" x="771" y="663">until the end</text>
+    <path class="link" d="M382 531H621"/>
+    <text x="502" y="503" class="label">Epoch data</text>
+    <text x="502" y="581" class="note">Unix socket</text>
+  </g>
+  <g text-anchor="middle" id="outputs">
+    <rect class="external" x="1198" y="220" width="288" height="226" rx="26"/>
+    <text x="1342" y="296">MariaDB</text>
+    <text class="note" x="1342" y="348">Galera cluster</text>
+    <text class="note" x="1342" y="394">Durable results</text>
+    <path class="link" d="M919 390H1188"/>
+    <text x="1075" y="322" class="label">One final</text>
+    <text x="1075" y="360" class="label">transaction</text>
+    <rect class="external" x="1198" y="538" width="288" height="226" rx="26"/>
+    <text x="1342" y="612">Viewers</text>
+    <text class="note" x="1342" y="664">ZeroMQ</text>
+    <text class="note" x="1342" y="710">Best effort</text>
+    <path class="link" d="M919 659H1188"/>
+    <text x="1075" y="593" class="label">Live</text>
+    <text x="1075" y="631" class="label">telemetry</text>
+  </g>
+</svg>
