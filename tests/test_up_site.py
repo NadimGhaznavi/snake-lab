@@ -1,4 +1,5 @@
 """Check the published UP guides without running a local Pages server."""
+import json
 from pathlib import Path
 import re
 import runpy
@@ -37,3 +38,25 @@ class PublishedGuides(unittest.TestCase):
                 local = SITE['DEST'] / 'viewer' / asset.name
                 self.assertIn('/' + local.relative_to(ROOT).as_posix(), include)
                 self.assertEqual(local.read_bytes(), asset.read_bytes())
+
+    def test_review_decisions_have_stable_targets(self):
+        register = (SITE['DEST'] / 'decisions.md').read_text()
+        self.assertEqual(re.findall(r'id="(D-\d+)"', register),
+                         [f'D-{i:02}' for i in range(1, 76)])
+
+    def test_diagram_routes_resolve_to_published_models(self):
+        models = {}
+        for path in SITE['DEST'].glob('*.md'):
+            data = re.findall(r'<script type="application/json" id="up-data">(.*?)</script>',
+                              path.read_text())
+            if data:
+                self.assertEqual(len(data), 1)
+                models[path.stem] = json.loads(data[0])
+        goals = [goal['modelId'] for goal in models['index']['useCases']]
+        self.assertCountEqual(goals, [key for key in SITE['PAGES'] if key.startswith('UC-')])
+        script = (SITE['DEST'] / 'navigate.js').read_text()
+        for path, key in re.findall(r"'([\w-]*)/?#model-([\w-]+)'", script):
+            with self.subTest(path=path, key=key):
+                ids = [item.get('modelId') for group in models[path or 'index'].values()
+                       if isinstance(group, list) for item in group]
+                self.assertIn(key, ids)

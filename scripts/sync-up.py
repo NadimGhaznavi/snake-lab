@@ -15,7 +15,8 @@ import bmuml
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "pages/ver4.x"
 PAGES = ["README", "UC-001", "UC-002", "UC-003", "UC-004",
-         "iterations", "analysis", "design", "deployment", "tests"]
+         "UC-005", "UC-006", "decisions", "iterations", "analysis",
+         "design", "implementation", "deployment", "tests"]
 PREFIX = "/ver4.x/"
 SOURCE = "https://github.com/NadimGhaznavi/snake-lab/blob/"
 
@@ -29,6 +30,8 @@ def guide(name, source):
         path, anchor = match.groups()
         if path.startswith("../../pages/") and path.endswith(".md"):
             return "]({{ '/pages/" + Path(path).stem + "/' | relative_url }}" + anchor + ")"
+        if path.startswith("../../pages/images/"):
+            return "]({{ '/" + path[6:] + "' | relative_url }})"
         if path.startswith("../../"):
             return "](" + SOURCE + "main/" + path[6:] + anchor + ")"
         key = Path(path).stem
@@ -48,7 +51,6 @@ def guide(name, source):
     title = title.removeprefix("# ")
     if name == "README":
         title = "Snake Lab 4.x · Unified Process"
-        body = body.replace("**Unified Process · Inception · Draft for review**", "")
     # Replace repository navigation with the site's common reading order.
     nav, body = body.lstrip().split("\n", 1)
     if not nav.startswith("[") or " · " not in nav:
@@ -60,6 +62,9 @@ def guide(name, source):
     body = re.sub(r"```json bmuml\n(.*?)\n```", diagram, body, flags=re.S)
     if 'class="up-diagram"' in body:
         body += "\n\n{% include ver4-viewer.html %}\n"
+    if name == "decisions":
+        # Give each decision a stable address for diagrams and design reviews.
+        body = re.sub(r'^\| (D-\d+) \|', r'| <a id="\1" href="#\1">\1</a> |', body, flags=re.M)
     if name == "README":
         # Put the interactive entry point ahead of the text-only use case index.
         start = body.index('<div class="up-diagram"')
@@ -74,7 +79,7 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-{name.lower()}
 permalink: {route(name)}
-description: "Snake Lab Server 4.x · Unified Process draft for review"
+description: "Snake Lab Server 4.x · Unified Process Inception review"
 ---
 {{% include ver4-nav.html %}}
 

@@ -1,33 +1,38 @@
 ---
-title: "Test scenarios · Evidence needed for the rewrite"
+title: "Test model · Evidence for the rewrite"
 layout: single
 lang: en
 locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-tests
 permalink: /ver4.x/tests/
-description: "Snake Lab Server 4.x · Unified Process draft for review"
+description: "Snake Lab Server 4.x · Unified Process Inception review"
 ---
 {% include ver4-nav.html %}
 
-**Planned, unexecuted.** No result below is a claim about the current server. Use synthetic data and an approved isolated target for Python execution. Preserve the test ID when recording the first observation.
+**Acceptance scenarios.** These are planned checks for the proposed implementation. Existing server and publication tests cannot demonstrate the new execution architecture. Use synthetic inputs in an isolated environment.
 
-| ID · iteration | Setup and action | Expected observation |
+## Inception and Elaboration
+
+| Scenario | Exercise | Expected evidence |
 | --- | --- | --- |
-| T01 · I1 | Trace [UC-001]({{ '/ver4.x/uc-001/' | relative_url }}) cases A–H and an invalid replacement through the proposed submission and result contracts. | Every valid example identifies three module origins. The invalid replacement produces a refusal with a role and reason, without creating a run. This is a specification review. |
-| T02 · E1 | Submit A and B with seed 42 and 20 games against unchanged defaults. Then supply an empty role and a replay object missing the transition parameter. | Only B replaces memory. Invalid requests identify the offending role and create no run. No silent fallback. |
-| T03 · E1 | Observe an approved disposable check and a fresh run with synthetic state. Remove isolation availability and repeat. | Same source and runtime identities, no inherited state. No client code loads when isolation is unavailable. No access to unrelated data or service credentials. Confirm bounded resource use and cleanup. |
-| T04 · E2 | Lose the acceptance reply, restart the service and retry the same request concurrently under the original key. Change settings under that key, then deliberately repeat with a fresh key. | The retries recover one ID and one pending or executed run. Changed input conflicts. The new key creates an independent run. |
-| T05 · E2 | Observe a constant three-value model output, a two-value output on a later run, and a trainer returning no loss. Retrieve outcomes with [UC-002]({{ '/ver4.x/uc-002/' | relative_url }}). | Format alone determines compatibility. Only the wrong shape fails. Partial episodes remain visible. A genuine zero score remains distinct from failure. |
-| T06 · E2 | Interrupt a controller after one episode commits. Reconnect and read pages. Simulate a late write from the retired owner. | One copy of each committed episode. No late mutation or silent restart of learning. The affected run has an explicit outcome. |
-| T07 · E2 | Measure cold check, startup, per-move exchange, games per minute, peak memory and data volume on representative K3s hardware. Repeat with concurrent runs. | Record sample counts and ranges against the architect's workload target. Missing thresholds leave capacity unresolved. |
-| T08 · C1 | Run all eight selections and reuse a filename with changed source. Read results in reverse order with an independent client. | Every role maps to its actual revision. A library outside the published set produces a diagnostic. Two readers may rank the same episodes differently. |
-| T09 · C2 | If [UC-003]({{ '/ver4.x/uc-003/' | relative_url }}) and [UC-004]({{ '/ver4.x/uc-004/' | relative_url }}) are retained, disconnect a viewer, try unauthorized control, then race cancellation and completion in both orders. | No viewer dependency or unauthorized change. One terminal result. Completed episodes remain readable. |
-| T10 · T1 | Use the [delivery rehearsal]({{ '/ver4.x/deployment/' | relative_url }}) on a verified candidate, then repeat after a controlled restoration. | The approved client retrieves old and new data. Denied requests stay denied. Record the active image identities, storage compatibility and owner assessment. |
+| T01 · I1 | Trace [A–H]({{ '/ver4.x/uc-001/' | relative_url }}#module-selection) and an unknown version. Compare reordered JSON, a changed seed and a changed option. | Explicit versions for each role. Reject missing references. Reordering alone preserves identity. Changed settings allow new work. |
+| T02 · E1 | [Register]({{ '/ver4.x/uc-005/' | relative_url }}) a replay module while busy. Add a comment, change a pin, omit a signature and try incompatible pins across roles. | Existing version for cosmetic changes. New version for changed pins. Keep rejected source separately. A combination conflict leaves both registrations valid. |
+| T03 · E1 | Inspect registration and run environments. Disable isolation. Supply invalid settings for two roles. Repeat the same failed configuration. | No execution without isolation. No server imports, database credentials in client code or inherited state. Return all validator messages. Reuse the rejection without pod creation. |
+| T04 · E2 | Drop the acknowledgement and resubmit concurrently. At epoch 400 of 1,500 request 1,000, then 2,000. Restart the service with a healthy pod. | One durable ID and attempt. Shorter request returns active progress and a duplicate flag. Larger request gets `BUSY`. Reconnect without a new retry. |
+| T05 · E2 | Return two actions instead of three at epoch 1,200. Request 1,199 and 1,200. Separately test a zero score and absent training loss. | No automatic retry for bad output. Failure blocks the threshold and above. The shorter case remains eligible. Preserve zero and null distinctly. |
+| T06 · E2 | Evict a worker, attempt a late write, drop the Galera commit reply and interrupt database access. Exercise resource limits and both halt paths. | Fresh attempt at epoch 1, complete history, no partial rows or double commit. Persistence retries preserve the buffer. Only an operator can clear a halt. |
+| T07 · E2 | Compare the common prefix of 1,000 and 1,500 epochs at fixed seed. Measure throughput, memory, startup, final commit and socket costs. | Matching common observations for compatible algorithms. No result writes during training. Report sample sizes and ranges to the architecture review. |
 
-## Evidence record
+## Construction and Transition
 
-For each execution record the test ID, application revision, runtime and contract versions, environment, input reference, expected and actual result, and disposition. Attach sanitized observations or a link to the owning record. Mark unavailable checks as blocked, name the missing prerequisite and carry the risk into the next review. Report observations back to the relevant use case before revising a design.
+| Scenario | Exercise | Expected evidence |
+| --- | --- | --- |
+| T08 · C1 | Combine all eight selections. Use [UC-006]({{ '/ver4.x/uc-006/' | relative_url }}) after reconnecting. Request 800 epochs with 1,000 and 1,500 already complete. | Correct original source and pins. Select 1,500, preserve its full configuration and return only epochs 1–800 when requested. |
+| T09 · C2 | Disconnect a [viewer]({{ '/ver4.x/uc-003/' | relative_url }}), miss an event, pause and resume, deny unauthorized control and race cancellation with completion. | Execution survives viewer loss. [Control]({{ '/ver4.x/uc-004/' | relative_url }}) preserves one terminal outcome and no partial dataset. |
+| T10 · T1 | Perform the [delivery rehearsal]({{ '/ver4.x/deployment/' | relative_url }}#delivery-and-recovery-rehearsal), then restore retained records. | Check actual image identities, service access, attempt history, registered versions and results after restoration. |
+
+For each test record revision, runtime, configuration, environment, expected and observed outcome, diagnostics, owner and disposition. Link back to the affected use case. Identify any missing prerequisites before reporting a pass.
 
 ---
 

@@ -31,7 +31,7 @@ How much can a snake learn in 500 games? In [one recorded run]({{ '/pages/sample
 
 ## The 4.x design
 
-What if a client could change the replay memory while keeping the built-in model and trainer? The [Unified Process guides]({{ '/ver4.x/' | relative_url }}) trace this proposed feature from the [Python contract]({{ '/ver4.x/uc-001/' | relative_url }}#proposed-python-contract) to [isolated execution on K3s]({{ '/ver4.x/deployment/' | relative_url }}). The running server still accepts configuration files.
+The [4.x use cases]({{ '/ver4.x/' | relative_url }}) show how Ax3l could [register a replay module]({{ '/ver4.x/uc-005/' | relative_url }}), select it by version and [retrieve a completed experiment]({{ '/ver4.x/uc-002/' | relative_url }}). Explore the [K3s design]({{ '/ver4.x/deployment/' | relative_url }}) and [Inception decisions]({{ '/ver4.x/decisions/' | relative_url }}). These features are still in design.
 
 ## Origins
 

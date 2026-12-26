@@ -1,0 +1,49 @@
+# Implementation · Component responsibilities
+
+[Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
+
+**Candidate component model.** These are intended responsibilities for the rewrite. The deployed server still uses the [current architecture](../../pages/architecture.md). The first executable demonstration belongs to E1.
+
+## Inside the pod
+
+
+```json bmuml
+{
+  "type": "component",
+  "title": "Dependencies during a simulation",
+  "components": [
+    { "id": "game", "modelId": "game", "name": "Game engine" },
+    { "id": "learning", "modelId": "learning", "name": "Model and trainer" },
+    { "id": "memory", "modelId": "memory", "name": "Replay memory" },
+    { "id": "sidecar", "modelId": "sidecar", "name": "Persistence sidecar" },
+    { "id": "storage", "modelId": "storage", "name": "MariaDB" },
+    { "id": "events", "modelId": "events", "name": "ZeroMQ" }
+  ],
+  "relationships": [
+    { "id": "link0", "source": "game", "target": "learning", "type": "dependency" },
+    { "id": "link1", "source": "game", "target": "memory", "type": "dependency" },
+    { "id": "link2", "source": "learning", "target": "memory", "type": "dependency" },
+    { "id": "link3", "source": "game", "target": "sidecar", "type": "dependency" },
+    { "id": "link4", "source": "sidecar", "target": "storage", "type": "dependency" },
+    { "id": "link5", "source": "sidecar", "target": "events", "type": "dependency" }
+  ]
+}
+```
+
+An arrow means that a component uses the target. The engine and all three learning roles share a Python process. The trainer uses the model and replay object. A Unix domain socket carries measurements from the simulation to the sidecar. MariaDB and ZeroMQ serve different purposes. [See where components run](deployment.md).
+
+## From the current code to 4.x
+
+| Existing responsibility | Proposed change | Evidence |
+| --- | --- | --- |
+| [Configuration and submission](../../snakelab/server/SimulationServer.py) | Split registration from execution. Match three explicit versions and reserve one slot instead of queuing work. | [UC-001](UC-001.md), [UC-005](UC-005.md), T01–T04 |
+| [Game and learning loop](../../snakelab/server/Simulator.py) | Keep direct Python calls and numerical measurements. Drop historical game capture for this design. Send epoch results to the sidecar. | [UC-002](UC-002.md), T05, T07 |
+| [Database operations](../../snakelab/database/SnakeDb.py) | Separate execution history from datasets. Replace per-episode result writes with one final transaction. | [Recovery](design.md#recovery), T04, T06 |
+| [Frame telemetry](../../snakelab/zmq/FrameTelemetry.py) | Make viewing optional and keep delivery independent of committing results. | [UC-003](UC-003.md), T09 |
+| Module catalogue | New role-specific version sequences and a separate rejection history. Bind original source and pins to immutable versions. | [UC-006](UC-006.md), T02, T08 |
+
+## Delivery contract
+
+A proposed socket protocol tags records with run ID, attempt and epoch number. Verify the full contiguous set before committing. Bound the in-memory buffer and measure backpressure. Missing required data prevents success. Live updates may be dropped. A pod restart cannot reconstruct a lost in-memory buffer.
+
+The sidecar records what the simulation produced. Sharing a Python process allows supplied code to affect the game and scoring. Client review is necessary for experimental integrity. Isolation from the surrounding infrastructure remains a separate requirement.
