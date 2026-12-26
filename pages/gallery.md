@@ -1,6 +1,9 @@
 ---
 title: Gallery
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-gallery
 layout: single
 ---
 

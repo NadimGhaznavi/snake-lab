@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/NadimGhaznavi/bmops",
+  "source": "skills/bmops",
+  "release": "v0.4.2",
+  "commit": "19667287caaf963f5e4a7772d0f57271ff7b33de49147264b2bb59faeb4e298e",
+  "client": "0.2.x or 0.3.x or 0.4.x",
+  "protocol": 1
+}

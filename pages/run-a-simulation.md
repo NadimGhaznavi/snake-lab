@@ -1,10 +1,13 @@
 ---
 title: Run a Simulation
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-run-a-simulation
 layout: single
 ---
 
-[Homepage](/) · [Sample configuration](/pages/sample-config.html)
+[Homepage]({{ '/' | relative_url }}) · [Sample configuration]({{ '/pages/sample-config/' | relative_url }})
 
 Start the installed client on the server:
 
@@ -21,7 +24,7 @@ lab-client --host wintermute
 Choose **Submit config**, select a JSON file, and submit it. The client displays
 the live game, run progress, score, epsilon, loss, and lifecycle events.
 
-Four [sample configurations](/pages/sample-config.html) are installed in
+Four [sample configurations]({{ '/pages/sample-config/' | relative_url }}) are installed in
 `/opt/prod/snakelab/examples/`, covering RNN and Transformer models with ordinary
 epsilon, each with EpsilonNice enabled or disabled. In **Submit config**, enter
 a full path such as `/opt/prod/snakelab/examples/transformer-epsilon-nice.json`.
@@ -32,7 +35,7 @@ positive whole number, such as `10`, to show one in every ten received frames;
 and does not slow the simulation. The server offers every move while a viewer
 subscribes, but best-effort telemetry may drop messages.
 
-See [Developer Integration](/pages/developer.html) to submit simulations from
+See [Developer Integration]({{ '/pages/developer/' | relative_url }}) to submit simulations from
 another project or service.
 
 Pause, resume, cancel, and move delay are human diagnostic controls. Move delay

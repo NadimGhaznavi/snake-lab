@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1536 1024" xml:lang="en">
+  <title>How a simulation runs</title>
+  <desc>A client submits training settings over ZeroMQ and receives a run ID. The CPU worker plays one run at a time. Snake Lab stores episode results in MariaDB, streams live progress and announces completion after saving the outcome.</desc>
+  <rect class="group" x="550" y="188" width="945" height="598" rx="32"/>
+  <text x="595" y="253">Simulation server</text>
+  <text class="note" text-anchor="end" x="1445" y="253">One run at a time</text>
+  <path class="divider" d="M572 288H1472"/>
+  <g text-anchor="middle" id="submit">
+    <rect class="external" x="44" y="334" width="270" height="254" rx="26"/>
+    <use xlink:href="#code" x="139" y="365" width="80" height="80"/>
+    <text x="179" y="498">Client</text>
+    <text class="note" x="179" y="544">TUI or app</text>
+    <rect class="internal" x="596" y="334" width="305" height="254" rx="26"/>
+    <use xlink:href="#message" x="709" y="365" width="80" height="80"/>
+    <text x="749" y="498">Run queue</text>
+    <text class="note" x="749" y="544">Validate settings</text>
+    <path class="link" d="M320 409H587"/>
+    <text class="label" x="455" y="386">Configuration</text>
+    <path class="return" d="M590 533H323"/>
+    <text class="label" x="455" y="511">Run ID</text>
+    <text class="note" x="455" y="297">ZeroMQ</text>
+  </g>
+  <g text-anchor="middle" id="simulate">
+    <rect class="internal" x="1128" y="334" width="320" height="254" rx="26"/>
+    <use xlink:href="#server" x="1248" y="365" width="80" height="80"/>
+    <text x="1288" y="498">CPU worker</text>
+    <text class="note" x="1288" y="544">Play and train</text>
+    <path class="link" d="M908 470H1119"/>
+    <text class="label" x="1014" y="445">Next run</text>
+  </g>
+  <g id="results">
+    <path class="link" d="M1288 595V690Q1288 712 1266 712H202Q179 712 179 689V597"/>
+    <text class="label" text-anchor="middle" x="860" y="674">Live progress and completion event</text>
+    <text class="note" text-anchor="middle" x="1022" y="761">Snake Lab saves the outcome in MariaDB before announcing it.</text>
+  </g>
+</svg>

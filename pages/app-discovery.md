@@ -1,10 +1,13 @@
 ---
 title: App Discovery Settings
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-app-discovery
 layout: single
 ---
 
-[Documentation index]({{ site.baseurl }}{% link index.md %})
+[Documentation index]({{ '/' | relative_url }})
 
 Snake Lab declares its inventory metadata in
 `snakelab/constants/DSnakeLab.py`. Register **SnakeLab** in CMDB and scan the
@@ -14,7 +17,7 @@ application type, Simulation Server subtype, supplier, release codename, the
 references describe same-host catalogs; database credentials remain separate.
 
 The `control`, `telemetry`, and `events` entries in `CMDB_NETWORK` also supply
-runtime listener defaults. See [Snake Lab network configuration](/pages/install.html#network-configuration)
+runtime listener defaults. See [Snake Lab network configuration]({{ '/pages/install/' | relative_url }}#network-configuration)
 for overrides and restart instructions. CMDB network discovery is still deferred.
 
 These reference guides are adapted from the CMDB project's `pages/cmdb-*.md`
@@ -26,13 +29,13 @@ has a separate reference with its declaration format and behavior.
 | Setting | Purpose | Discovery status |
 | --- | --- | --- |
 | `VERSION` | Required literal application release; see the constants-file convention below. | Implemented |
-| [CMDB_TYPE]({{ site.baseurl }}{% link pages/cmdb-type.md %}) | Broad software classification | Implemented |
-| [CMDB_SUBTYPE]({{ site.baseurl }}{% link pages/cmdb-subtype.md %}) | More specific software classification | Implemented |
-| [CMDB_SUPPLIER]({{ site.baseurl }}{% link pages/cmdb-supplier.md %}) | Software supplier | Implemented |
-| [CMDB_CODENAME]({{ site.baseurl }}{% link pages/cmdb-codename.md %}) | Release codename | Implemented |
-| [CMDB_COMPONENTS]({{ site.baseurl }}{% link pages/cmdb-components.md %}) | Persistent filesystem data components | Implemented |
-| [CMDB_DATABASES]({{ site.baseurl }}{% link pages/cmdb-databases.md %}) | References to same-host MariaDB catalogs | Implemented |
-| [CMDB_NETWORK]({{ site.baseurl }}{% link pages/cmdb-network.md %}) | Default listener declarations and runtime wiring | Application standard available; discovery coming |
+| [CMDB_TYPE]({{ '/pages/cmdb-type/' | relative_url }}) | Broad software classification | Implemented |
+| [CMDB_SUBTYPE]({{ '/pages/cmdb-subtype/' | relative_url }}) | More specific software classification | Implemented |
+| [CMDB_SUPPLIER]({{ '/pages/cmdb-supplier/' | relative_url }}) | Software supplier | Implemented |
+| [CMDB_CODENAME]({{ '/pages/cmdb-codename/' | relative_url }}) | Release codename | Implemented |
+| [CMDB_COMPONENTS]({{ '/pages/cmdb-components/' | relative_url }}) | Persistent filesystem data components | Implemented |
+| [CMDB_DATABASES]({{ '/pages/cmdb-databases/' | relative_url }}) | References to same-host MariaDB catalogs | Implemented |
+| [CMDB_NETWORK]({{ '/pages/cmdb-network/' | relative_url }}) | Default listener declarations and runtime wiring | Application standard available; discovery coming |
 
 ## Registration and constants file
 

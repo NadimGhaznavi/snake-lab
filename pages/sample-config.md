@@ -1,13 +1,16 @@
 ---
 title: Configuration and Results
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-sample-config
 layout: single
 ---
 
-[Homepage](/) · [Run a simulation](/pages/run-a-simulation.html)
+[Homepage]({{ '/' | relative_url }}) · [Run a simulation]({{ '/pages/run-a-simulation/' | relative_url }})
 
-Use [sample-config.json](/examples/sample-config.json) as a starting point. The
-[JSON Schema](/snakelab/schemas/simulation-config-v2.schema.json) defines all
+Use [sample-config.json]({{ '/examples/sample-config.json' | relative_url }}) as a starting point. The
+[JSON Schema]({{ '/snakelab/schemas/simulation-config-v2.schema.json' | relative_url }}) defines all
 fields, defaults, and validation limits. Partial configurations are accepted;
 the server fills in defaults before validation and storage.
 
@@ -19,10 +22,10 @@ and one with it disabled:
 
 | Model and exploration | Configuration |
 | --- | --- |
-| RNN + Epsilon | [rnn-epsilon.json](/examples/rnn-epsilon.json) |
-| RNN + Epsilon + EpsilonNice | [rnn-epsilon-nice.json](/examples/rnn-epsilon-nice.json) |
-| Transformer + Epsilon | [transformer-epsilon.json](/examples/transformer-epsilon.json) |
-| Transformer + Epsilon + EpsilonNice | [transformer-epsilon-nice.json](/examples/transformer-epsilon-nice.json) |
+| RNN + Epsilon | [rnn-epsilon.json]({{ '/examples/rnn-epsilon.json' | relative_url }}) |
+| RNN + Epsilon + EpsilonNice | [rnn-epsilon-nice.json]({{ '/examples/rnn-epsilon-nice.json' | relative_url }}) |
+| Transformer + Epsilon | [transformer-epsilon.json]({{ '/examples/transformer-epsilon.json' | relative_url }}) |
+| Transformer + Epsilon + EpsilonNice | [transformer-epsilon-nice.json]({{ '/examples/transformer-epsilon-nice.json' | relative_url }}) |
 
 Installation copies the examples to `/opt/prod/snakelab/examples/`. Start
 `lab-client`, choose **Submit config**, enter a sample's full path, and choose
@@ -61,21 +64,21 @@ The smaller epsilon-only example reached score 10 at episode 106 and a high
 score of 39 in a complete 500-episode run with seed 1970, PyTorch 2.8.0 CPU,
 and the server's five Torch threads. It scored at least 10 in 302 episodes
 and averaged 19.78 over the final 100. See the
-[run summary](/artifacts/transformer-epsilon-500-small/summary.json) and
-[episode results](/artifacts/transformer-epsilon-500-small/episodes.jsonl).
+[run summary]({{ '/artifacts/transformer-epsilon-500-small/summary.json' | relative_url }}) and
+[episode results]({{ '/artifacts/transformer-epsilon-500-small/episodes.jsonl' | relative_url }}).
 Reproduce it from the repository root with
 `venv/bin/python artifacts/transformer-epsilon-500-small/run.py`.
 Scores can vary with the seed, Torch version, and thread count.
 
 The RNN remains the default. To use the Transformer with the shared 24-feature
-state, submit [transformer-config.json](/examples/transformer-config.json), or
+state, submit [transformer-config.json]({{ '/examples/transformer-config.json' | relative_url }}), or
 add `"type": "transformer"` and `"heads": 4` to the `model` settings. Attention
 heads may be 1, 2, 4, or 8 and must divide the hidden width.
 
 Both models support EpsilonNice safe exploration after ordinary epsilon
 expires. Its defaults are `"epsilon_nice": {"probability": 0.005, "steps": 20}`.
 Set the probability to zero to disable detours. See the
-[feature layout and exploration behavior](/pages/architecture.html#observations-models-and-exploration).
+[feature layout and exploration behavior]({{ '/pages/architecture/' | relative_url }}#observations-models-and-exploration).
 
 `epochs` must be a positive integer; its default is 500. With the default
 ordinary epsilon schedule, EpsilonNice becomes eligible at episode 227.
@@ -102,4 +105,4 @@ MariaDB stores runs in `simulation_runs` and episode measurements in
 `simulation_episodes`, including total reward, termination outcome, and separate
 ordinary epsilon and EpsilonNice injection counts.
 
-For more information see the [Developer page](/pages/developer.html).
+For more information see the [Developer page]({{ '/pages/developer/' | relative_url }}).

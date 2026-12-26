@@ -1,10 +1,13 @@
 ---
 title: CMDB_DATABASES App Developer Guide
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-cmdb-databases
 layout: single
 ---
 
-[App discovery settings]({{ site.baseurl }}{% link pages/app-discovery.md %})
+[App discovery settings]({{ '/pages/app-discovery/' | relative_url }})
 
 ## Declare database references
 
@@ -54,3 +57,5 @@ CMDB_DATABASES = (("CMDB", "cmdb"),)
 Confirm each catalog name matches the actual database, including case. Re-scan a
 registered application on a host where that catalog exists and verify its database
 connection appears. A declaration alone does not create a database.
+
+[Snake Lab home]({{ '/' | relative_url }})
