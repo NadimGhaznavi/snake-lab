@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-The second 4.x Inception iteration traces the client’s experiment through the proposed models. The current application is unchanged.
+The 4.x Inception review now includes a local experiment to check whether a longer simulation can answer a shorter request. The running service is unchanged.
 
 ### Added
 
@@ -19,6 +19,7 @@ The second 4.x Inception iteration traces the client’s experiment through the 
 - Traced ownership through registration, observation, cancellation and completion. Added recovery procedures for lost replies, retired workers and loss of the in-memory buffer.
 - Assessed Life Cycle Objectives, ranked the use cases and identified six architectural risks. Refined T07 to compare independent executions before checking reuse.
 - Compared two historical 500-epoch artifacts and documented runtime drift.
+- Added an independent CPU comparison for T07. Checks cover a budget-dependent schedule, missing data and differing losses in two archived runs with identical settings.
 - Clarified D-73. Snake Lab assumes Galera, FreeIPA and K3s are available. Recovery covers dropped connections and worker loss. Site outages are outside scope.
 
 ## [4.0.1] - 2026-12-26 @ 17:43

@@ -102,6 +102,18 @@ For each test record revision, runtime, configuration, environment, expected and
 
 A mismatch calls for investigation of the environment and client assumptions. One passing pair does not demonstrate independence for arbitrary Python. Review [R1 and R6]({{ '/ver4.x/iterations/' | relative_url }}#risk-list) before claiming cross-runtime equivalence.
 
+## Local prefix experiment
+
+**I3 · T07, R1 and R6.** From the checkout run `venv/bin/python -B scripts/check_epoch_prefix.py`. The [runner](https://github.com/NadimGhaznavi/snake-lab/blob/main/scripts/check_epoch_prefix.py) loads the [small Transformer example](https://github.com/NadimGhaznavi/snake-lab/blob/main/examples/transformer-epsilon.json) and changes only the budget between independent processes. Use `--short 2 --long 3` for a quick check. No database, deployment or client session is required.
+
+| Comparison | Question | What invalidates a conclusion |
+| --- | --- | --- |
+| 1,000 against a repeat of 1,000 | Does this baseline repeat under the same conditions? | Any difference prevents attributing a change solely to the budget. |
+| 1,000 against the first 1,000 of 1,500 | Did changing the budget affect any field? | A single different measurement warrants investigation, even when scores agree. |
+| Synthetic schedule based on the fraction of the budget | Can the checker catch a deliberate D-64 violation? | [The test](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_epoch_prefix.py) must report the first epoch and both different exploration values. |
+
+The runner checks the full length and numbering of each run, compares exact field values and reports differences per field and the first mismatch. A mismatch returns a nonzero exit status. Timings cover the simulator loop including setup. Peak resident memory on Linux covers the worker process. Neither includes a 4.x sidecar. See [the planned integrated comparison]({{ '/ver4.x/tests/' | relative_url }}#a-comparison-that-can-detect-a-bad-assumption).
+
 ---
 
 [Snake Lab home]({{ '/' | relative_url }}) · [UP overview]({{ '/ver4.x/' | relative_url }}) · [Source](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/up/tests.md)

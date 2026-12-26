@@ -2,7 +2,7 @@
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
-**Inception I2 · Model review.** I1 established [75 decisions](decisions.md). I2 follows the most consequential ones through the domain, use cases, collaborations, candidate architecture and test design. The Life Cycle Objectives milestone is open. No execution or deployment of the rewrite is claimed.
+**Inception I3 · Feasibility review.** I1 established [75 decisions](decisions.md). I2 traced them through the models. I3 tests the assumptions behind matching and measurement with [local experiments](tests.md#local-prefix-experiment). The Life Cycle Objectives milestone is open. The 4.x deployment remains proposed.
 
 ## Inception
 
@@ -39,7 +39,7 @@ All entries remain open until their evidence is reviewed. Owners below indicate 
 
 ### Life Cycle Objectives
 
-| Criterion | I2 assessment |
+| Criterion | Current assessment |
 | --- | --- |
 | Scope and value | The client boundary, desired experiment and explicit deferrals are documented. Operator recovery needs an agreed entry point. |
 | Key requirements | [T01](tests.md#t01-paper-review) accounts for eight selections and the threshold cases on paper. Supplementary requirements still need workload targets. |
@@ -66,7 +66,7 @@ For R5, first measure the same configuration and thread allocation on representa
 - **R2 · Operator boundary.** Exhausting execution retries requires [operator intervention](deployment.md#operator-recovery-scenario). Confirm which service owns the operator interaction and which evidence allows new admission.
 - **R5 · Workload.** Set an acceptable campaign duration and recovery interval against the representative experiment mix. Establish the platform resource offer and an effort estimate before committing to a construction schedule.
 
-These are inputs to the LCO review. Executable tests below belong to later authorized work. The Life Cycle Architecture milestone requires observed results.
+These are inputs to the LCO review. Local checks can inform the decision before the integrated tests below. The Life Cycle Architecture milestone requires observed results.
 
 ## Elaboration
 

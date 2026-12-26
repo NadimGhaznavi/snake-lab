@@ -2,7 +2,7 @@
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
-**Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The release publishes documentation only. [D-42–D-48 and D-70–D-75](decisions.md) define the execution and persistence boundaries.
+**Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The [local experiment](implementation.md#checking-the-current-simulator) exercises the existing CPU runtime outside this environment. [D-42–D-48 and D-70–D-75](decisions.md) define the execution and persistence boundaries.
 
 ## Runtime placement
 

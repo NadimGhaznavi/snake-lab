@@ -10,7 +10,7 @@ description: "Snake Lab Server 4.x · Unified Process Inception review"
 ---
 {% include ver4-nav.html %}
 
-**Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The release publishes documentation only. [D-42–D-48 and D-70–D-75]({{ '/ver4.x/decisions/' | relative_url }}) define the execution and persistence boundaries.
+**Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The [local experiment]({{ '/ver4.x/implementation/' | relative_url }}#checking-the-current-simulator) exercises the existing CPU runtime outside this environment. [D-42–D-48 and D-70–D-75]({{ '/ver4.x/decisions/' | relative_url }}) define the execution and persistence boundaries.
 
 ## Runtime placement
 

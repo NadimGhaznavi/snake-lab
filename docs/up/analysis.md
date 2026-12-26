@@ -91,3 +91,17 @@ Consider two experiments with the same three registered versions, master seed, o
 | What happens to an interrupted run? | Environment identity saved for the attempt and the available runtime | Replacing a lost worker should preserve the original dependencies. An unavailable pinned environment is an operational risk. |
 
 **Proposal for R6.** Keep the current duplicate rules. Maintain a reproducible baseline for the duration of a campaign. Record a change in runtime explicitly and review equivalence before adopting the change. If a campaign needs to compare baselines as an experimental variable, revisit the configuration identity rule with the architect. Do not silently introduce a fourth module version or reinterpret an old score. See [the T07 comparison](tests.md#a-comparison-that-can-detect-a-bad-assumption).
+
+## Evidence from identical configurations
+
+Two archived Transformer runs have [the same settings](../../artifacts/transformer-epsilon-nice-500-baseline/config.json) down to [the seed and 500-epoch budget](../../artifacts/transformer-epsilon-nice-five-thread-partial/config.json). Only 24 records survive from the [partial run](../../artifacts/transformer-epsilon-nice-five-thread-partial/episodes.jsonl). Comparing those with the first 24 of the [completed run](../../artifacts/transformer-epsilon-nice-500-baseline/episodes.jsonl) gives a useful counterexample.
+
+| Observation | Shared epochs |
+| --- | --- |
+| Same derived seed, score, reward, steps, termination and exploration fields | 24 of 24 |
+| Same training loss | 4 of 24 |
+| First different loss | Epoch 4, 2.378931760787964 in the partial run and 2.3789327144622803 in the completed run |
+
+The [completed run](../../artifacts/transformer-epsilon-nice-500-baseline/summary.json) used one Torch thread. The partial run's local log reports five. Other environmental differences are unknown. The comparison cannot isolate the cause or test the effect of changing the budget. The partial file is diagnostic evidence only under D-19.
+
+For [UC-002](UC-002.md#reading-a-result), keep the actual execution context with the winning attempt. For [UC-001](UC-001.md#duplicate-detection), retain the reviewed identity rules. A repeat resolves to the original result even after a runtime upgrade. [T07](tests.md#local-prefix-experiment) varies the budget with the thread count held fixed.

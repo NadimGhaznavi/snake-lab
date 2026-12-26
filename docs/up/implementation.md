@@ -61,3 +61,9 @@ The component diagram focuses on the pod. The service also has responsibilities 
 | Retrieval | Fetch immutable data, diagnostics and attempt history | Committed result and operational records | Re-running selection or importing historical Python |
 
 Two components touch the same completion boundary. Execution management owns who may finish. The sidecar submits the measurements under that authority. [The transaction](design.md#interfaces-and-ordering) must check both in one operation. [T06](tests.md#recovery-test-procedures) tests this boundary across components.
+
+## Checking the current simulator
+
+The [T07 experiment](../../scripts/check_epoch_prefix.py) calls [Simulator.run](../../snakelab/server/Simulator.py) in separate local processes. The existing simulator derives the game's seed from the master seed, the episode namespace and the ordinal. It uses the total budget to end the loop. The episode callback captures the fields a future sidecar would receive. [Comparison tests](../../tests/test_epoch_prefix.py) include a schedule that depends on the total budget and the [archived counterexample](analysis.md#evidence-from-identical-configurations).
+
+The experiment bypasses admission to guarantee independent computation. E2 still has to demonstrate actual duplicate replies, worker replacement and atomic results with [the target deployment](deployment.md).
