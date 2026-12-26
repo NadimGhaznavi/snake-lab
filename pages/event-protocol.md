@@ -1,10 +1,13 @@
 ---
 title: Event Protocol
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-event-protocol
 layout: single
 ---
 
-[Developer overview](/pages/developer.html) · [Control protocol](/pages/control-protocol.html)
+[Developer overview]({{ '/pages/developer/' | relative_url }}) · [Control protocol]({{ '/pages/control-protocol/' | relative_url }})
 
 ## Transport and Envelope
 
@@ -117,3 +120,5 @@ Control and telemetry remain at version 1.
 Server integrations should replace `offer_simulation_ended(run_id, state, error)`
 with `publish_event(EVENT_SIMULATION_ENDED, payload)`, including `run_id` and `state`
 and adding `error` only when it is a string.
+
+[Snake Lab home]({{ '/' | relative_url }})

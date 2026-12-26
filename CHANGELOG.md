@@ -11,14 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-The draft use case model describes how any client can run Snake experiments
-with any mix of built-in and supplied Python modules. It separates interface
-checks from the client’s evaluation of the algorithms.
-The deployment model defines the BMOps services needed to run each experiment.
-Developers also have offline UML assets and BMOps guidance for infrastructure planning.
+The refreshed Snake Lab site keeps the current server guides alongside the [Unified Process guides](https://snakelabserver.osoyalce.com/ver4.x/)
+and interactive BMUml diagrams for the planned rewrite. The current server
+continues to run configuration-based simulations. Client-supplied Python
+and K3s execution are design proposals.
 
 ### Added
 
+- Moved the guides, viewer and navigation into Snake Lab. Regenerate the
+  site pages from the local model with `venv/bin/python scripts/sync-up.py`.
 - Described the BMOps services Snake Lab assumes for design, including the
   lifecycle of isolated checks and runs. Added model IDs for BMUml navigation.
 - Proposed a [design](docs/up/design.md) for recovering lost submission replies,
@@ -33,6 +34,12 @@ Developers also have offline UML assets and BMOps guidance for infrastructure pl
   requirements. Experiment planning belongs to the calling application.
 - Pinned `bmuml==1.4.0` in `requirements.txt`.
 - Installed the BMOps v0.4.2 skill and verified it with the 0.4.1 workstation client.
+
+### Changed
+
+- Applied the Bear & Moose theme and the project logo across the site.
+  Added a simulation flow diagram with the pinned BMForge Graphics skill.
+  Kept the existing guides, gallery and downloads and repaired guide links.
 
 ## [3.3.2] - 2026-11-28 @ 23:23
 

@@ -1,10 +1,13 @@
 ---
 title: CMDB_SUPPLIER App Developer Guide
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-cmdb-supplier
 layout: single
 ---
 
-[App discovery settings]({{ site.baseurl }}{% link pages/app-discovery.md %})
+[App discovery settings]({{ '/pages/app-discovery/' | relative_url }})
 
 ## Declare the software supplier
 
@@ -25,6 +28,8 @@ nonempty strings of at most 255 characters, without control characters.
 Missing, computed, or invalid values are ignored and do not erase metadata
 already stored for a matching release.
 
-See [shared metadata rules]({{ site.baseurl }}{% link pages/app-discovery.md %}#shared-metadata-rules)
+See [shared metadata rules]({{ '/pages/app-discovery/' | relative_url }}#shared-metadata-rules)
 for constants-file placement, registration, and how discovery handles omitted or
 conflicting metadata across releases and hosts.
+
+[Snake Lab home]({{ '/' | relative_url }})

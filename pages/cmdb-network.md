@@ -1,10 +1,13 @@
 ---
 title: CMDB_NETWORK App Developer Guide
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-cmdb-network
 layout: single
 ---
 
-[App discovery settings]({{ site.baseurl }}{% link pages/app-discovery.md %})
+[App discovery settings]({{ '/pages/app-discovery/' | relative_url }})
 
 ## Status and purpose
 
@@ -25,7 +28,7 @@ Put `CMDB_NETWORK` in the app's existing constants file beside its literal
 `VERSION` and other `CMDB_*` metadata. The application discovery convention is
 `/opt/prod/<lowercase-name>/<lowercase-name>/constants/D<Name>.py`; for example,
 CMDB uses `/opt/prod/cmdb/cmdb/constants/DCMDB.py`. See
-[App discovery settings]({{ site.baseurl }}{% link pages/app-discovery.md %}#registration-and-constants-file)
+[App discovery settings]({{ '/pages/app-discovery/' | relative_url }}#registration-and-constants-file)
 for the existing registration and constants-file convention.
 
 This fictional Example app declares two listeners:
@@ -63,7 +66,7 @@ sockets, and transport-specific extensions are outside this documented pattern.
 Outbound dependencies such as MariaDB and GeoIP retain their own connection
 settings. Declare database references separately with `CMDB_DATABASES`, as
 described in the
-[CMDB_DATABASES guide]({{ site.baseurl }}{% link pages/cmdb-databases.md %}).
+[CMDB_DATABASES guide]({{ '/pages/cmdb-databases/' | relative_url }}).
 Never place credentials in `CMDB_NETWORK` or the network JSON file.
 
 ## Wire the app to the declaration
@@ -140,3 +143,5 @@ validation rules, persistence, and display remain deferred.
   new settings.
 - Document the app's uses, production config path, and restart procedure, and
   remove replaced listener constants and hardcoded values from runtime consumers.
+
+[Snake Lab home]({{ '/' | relative_url }})

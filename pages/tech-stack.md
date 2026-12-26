@@ -1,6 +1,9 @@
 ---
 title: Tech Stack / Credits
-author_profile: true
+lang: en
+locale: en-US
+language_name: English
+translation_key: snake-lab-tech-stack
 layout: single
 ---
 
@@ -15,3 +18,5 @@ The top level tech stack:
 - [GitHub Pages](https://docs.github.com/en/pages), [Tom Preston-Werner](https://x.com/mojombo)'s brainchild
 
 This project was created by Nadim-Daniel Ghaznavi and is hosted on [GitHub](https://github.com/NadimGhaznavi/snake-lab). It was inspired by [Patrick Löber's](https://www.linkedin.com/in/patrick-l%C3%B6ber-403022137/) [Train an AI to Play Snake](https://www.youtube.com/watch?v=L8ypSXwyBds&t=4s) tutorial.
+
+[Snake Lab home]({{ '/' | relative_url }})
