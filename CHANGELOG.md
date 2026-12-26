@@ -11,11 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-Developers can access offline UML diagram assets from Snake Lab's Python environment.
+The draft use case model describes how any client can run Snake experiments
+with any mix of built-in and supplied Python modules. It separates interface
+checks from the client’s evaluation of the algorithms.
+Developers also have offline UML assets and BMOps guidance for infrastructure planning.
 
 ### Added
 
+- Drafted the [Snake Lab Server use case model](docs/up/README.md) with
+  all eight module combinations, a proposed Python contract and isolated
+  execution. Clients decide how to evaluate recorded simulation data.
+- Outlined a one-week Astra evaluation to identify requirements gaps and
+  estimate a token budget from measured Codex usage.
 - Pinned `bmuml==1.4.0` in `requirements.txt`.
+- Installed the BMOps v0.4.2 skill and verified it with the 0.4.1 workstation client.
 
 ## [3.3.2] - 2026-11-28 @ 23:23
 
