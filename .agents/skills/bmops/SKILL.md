@@ -14,7 +14,7 @@ Never replace it or fall back to it. Read these files offline without a ticket.
 ## Before live BMOps work
 
 Identify the application goal, environment, endpoint and authorized role.
-Check `bmops --version` offline. Maple requires a stable 0.5.x client
+Check `bmops --version` offline. Pine requires a stable 0.6.x client
 and catalog protocol 1. Stop on an incompatible or missing client and report
 the required version. Skill adoption grants no permission to contact a service.
 
@@ -211,3 +211,21 @@ Check the returned scope, state and recorded digest. A requested or failed
 event is never proof of deployment. Escalate uncertainty to the operator.
 Keep publisher access, replication, cluster changes and delivery attestations
 with BMOps. Never run a direct push or sync as a client.
+
+## Run a disposable Snake Lab 4.x attempt
+
+Only the authorized `snakelab4/dev` owner may use these operations. Require
+the `attempt` catalog offer and the specific operation before each call.
+Compare the approved template, repository, tag and digest with the verified
+publication. Keep placement, database grants and credential delivery with
+the operator. Never submit pod specifications or credentials.
+
+Use `--lab --json` with the 4.x manifest and the controller's durable
+`--simulation` and `--attempt` values. For `start-attempt` also supply the
+approved `--template`, `--tag` and `--digest`. After a lost reply use
+`observe-attempt` with the original key or replay the exact start. Bind
+the namespace and UID once. Preserve healthy or draining work and hold
+uncertain outcomes for reconciliation. A missing observation cannot establish
+eviction. Snake Lab owns result verification and retries. After a terminal
+observation and database reconciliation, use `retire-attempt` with the
+original key and `--uid`. Require `retired` before the next attempt.
