@@ -106,6 +106,9 @@ class Sidecar:
         attempt = self.store.claim(owner or uuid4().hex)
         if attempt is None:
             return None
+        return self._execute(attempt)
+
+    def _execute(self, attempt):
         config = self.store.read(attempt.simulation_id)["config"]
         modules = [self.catalogue.read(role, config[field]) for role, field in VERSIONS.items()]
         try:

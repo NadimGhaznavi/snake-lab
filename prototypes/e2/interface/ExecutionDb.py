@@ -125,16 +125,31 @@ class ExecutionDb:
     def active_pod(self):
         """Read the controller's restart target. Absence never proves pod loss."""
         with self.db.transaction(read_only=True):
-            slot = self.db.select("e2_slot", ("simulation_id", "owner"), where=SLOT, one=True)
-            if not slot["owner"]:
+            binding, _ = self._binding()
+            return binding
+
+    def pod_attempt(self, simulation_id, number, namespace, uid):
+        """Resolve the existing attempt without ever claiming an unbound slot."""
+        with self.db.transaction(read_only=True):
+            binding, owner = self._binding()
+            if binding is None:
                 return None
-            run = self._run(slot["simulation_id"])
-            key = {"simulation_id": run["simulation_id"], "attempt": run["attempt"]}
-            binding = self.db.select("e2_pods", ("namespace", "pod_uid"), where=key, one=True)
-            if not binding:
-                return None
-            return key | {"namespace": binding["namespace"].decode(),
-                          "pod_uid": binding["pod_uid"].decode()}
+            if binding != dict(simulation_id=simulation_id, attempt=number,
+                               namespace=namespace, pod_uid=uid):
+                raise RetiredAttempt(simulation_id)
+            return Attempt(simulation_id, number, owner)
+
+    def _binding(self):
+        slot = self.db.select("e2_slot", ("simulation_id", "owner"), where=SLOT, one=True)
+        if not slot["owner"]:
+            return None, None
+        run = self._run(slot["simulation_id"])
+        key = {"simulation_id": run["simulation_id"], "attempt": run["attempt"]}
+        binding = self.db.select("e2_pods", ("namespace", "pod_uid"), where=key, one=True)
+        if not binding:
+            return None, None
+        return key | {"namespace": binding["namespace"].decode(),
+                      "pod_uid": binding["pod_uid"].decode()}, slot["owner"]
 
     def lost(self, attempt, cause, retries=3):
         """Only call after the workload supervisor positively confirms loss."""

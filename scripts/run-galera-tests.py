@@ -103,6 +103,7 @@ wsrep_sync_wait=1
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--pod", action="store_true", help="Run the independent learner and sidecar rehearsal")
     suite.add_argument("--storage-only", action="store_true", help="Skip CPU workloads")
     suite.add_argument("--long", action="store_true", help="Include the E2 full CPU budgets")
     args = parser.parse_args()
@@ -127,7 +128,9 @@ def main():
                 env["SNAKELAB_E2_LONG"] = "1"
             selection = ["tests.test_e2_execution", "tests.test_e2_recovery"]
             if not args.storage_only:
-                selection.append("tests.test_e2_live")
+                selection.extend(["tests.test_e2_live", "tests.test_pod_attempt"])
+            if args.pod:
+                selection = ["tests.test_pod_attempt"]
             return subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", *selection],
                                   cwd=ROOT, env=env).returncode
         except Exception:

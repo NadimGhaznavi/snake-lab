@@ -21,6 +21,7 @@ E2 passed on three local Galera members. Snake Lab 4.x now has a dedicated BMOps
 ### Added
 
 - Added the 4.x development manifest and recorded the verified Galera login and remaining workload checks in [BMOps #12](https://github.com/NadimGhaznavi/bmops/issues/12).
+- Added an independent learner and persistence sidecar rehearsal with an isolated nine-table schema and a restricted database user.
 - Bound an attempt to a namespace and immutable pod UID. Tested controller restart and same-name replacement with fixture metadata and actual Galera reads.
 - Recheck admission once after a Galera certification conflict so concurrent submissions to two writers can resolve to the same simulation ID.
 - Exercise lost commit replies and rollback across separate Galera members, comparing all 1,500 epoch records after reconnection.

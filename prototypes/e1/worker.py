@@ -1,4 +1,4 @@
-"""Entry point mounted inside the local E1 sandbox. No database connection."""
+"""Isolated learning process. The pod mode receives its inputs on a private socket."""
 
 import ast
 from contextlib import redirect_stdout
@@ -51,7 +51,48 @@ def load(role, source):
     return module
 
 
-def handle(request):
+def run_stream(request, stream):
+    from prototypes.e1.runtime import execute
+
+    sent = 0.0
+
+    def emit(row):
+        nonlocal sent
+        start = time.monotonic()
+        stream.sendall((json.dumps(row, allow_nan=False) + "\n").encode())
+        sent += time.monotonic() - start
+
+    started = time.monotonic()
+    result = execute(request["config"], request["sources"], load, emit)
+    if result["status"] == "completed":
+        result.pop("epochs")
+        result["metrics"] = dict(simulator_s=time.monotonic() - started,
+                                 send_s=sent, worker_peak_kib=resource.getrusage(
+                                     resource.RUSAGE_SELF).ru_maxrss)
+    return result
+
+
+def pod_learner():
+    """Start independently of the sidecar. Receive only this run's inputs."""
+    deadline = time.monotonic() + 60
+    with socket.socket(socket.AF_UNIX) as stream:
+        stream.settimeout(30)
+        while True:
+            try:
+                stream.connect("/feed/attempt.sock")
+                break
+            except (FileNotFoundError, ConnectionRefusedError):
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.1)
+        with stream.makefile("rb") as source:
+            request = json.load(source)
+        report = handle({"operation": "run", "pins": request["pins"],
+                         "config": request["config"], "sources": request["sources"]}, stream)
+        stream.sendall((json.dumps({"report": report}, allow_nan=False) + "\n").encode())
+
+
+def handle(request, channel=None):
     operation = request["operation"]
     if operation == "parse":
         try:
@@ -71,25 +112,13 @@ def handle(request):
         environment = {}
         for dist in importlib.metadata.distributions():
             environment.setdefault(dist.metadata["Name"], dist.version)
-        if Path("/feed/epochs.sock").exists():
+        if channel is not None:
+            result = run_stream(request, channel)
+        elif Path("/feed/epochs.sock").exists():
             with socket.socket(socket.AF_UNIX) as stream:
                 stream.connect("/feed/epochs.sock")
                 stream.settimeout(30)
-                sent = 0.0
-
-                def emit(row):
-                    nonlocal sent
-                    start = time.monotonic()
-                    stream.sendall((json.dumps(row, allow_nan=False) + "\n").encode())
-                    sent += time.monotonic() - start
-
-                started = time.monotonic()
-                result = execute(request["config"], request["sources"], load, emit)
-                if result["status"] == "completed":
-                    result.pop("epochs")
-                    result["metrics"] = dict(simulator_s=time.monotonic() - started,
-                                             send_s=sent, worker_peak_kib=resource.getrusage(
-                                                 resource.RUSAGE_SELF).ru_maxrss)
+                result = run_stream(request, stream)
         else:
             result = execute(request["config"], request["sources"], load)
         return result | {"packages": environment, "python": sys.version.split()[0]}
@@ -98,5 +127,8 @@ def handle(request):
 
 if __name__ == "__main__":
     with redirect_stdout(sys.stderr):
+        if sys.argv[1:] == ["--pod"]:
+            pod_learner()
+            sys.exit(0)
         response = handle(json.load(sys.stdin))
     print(json.dumps({"ok": True, **response}, allow_nan=False))

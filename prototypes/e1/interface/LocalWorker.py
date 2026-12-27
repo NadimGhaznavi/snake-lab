@@ -23,7 +23,7 @@ class LocalWorker:
     def __init__(self, wheels: Path | None = None):
         self.wheels = wheels
 
-    def call(self, operation: str, *, feed: Path | None = None, timeout=TIMEOUT_SECONDS, **inputs) -> dict:
+    def command(self, feed=None):
         command = [
             "/usr/bin/prlimit", f"--fsize={OUTPUT_LIMIT}", "--core=0", "--",
             "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--disable-userns",
@@ -42,6 +42,10 @@ class LocalWorker:
         if self.wheels:
             command.extend(["--ro-bind", str(self.wheels.resolve()), "/wheels"])
         command.extend(["--", "/venv/bin/python", "-IB", "/app/prototypes/e1/worker.py"])
+        return command
+
+    def call(self, operation: str, *, feed: Path | None = None, timeout=TIMEOUT_SECONDS, **inputs) -> dict:
+        command = self.command(feed)
         data = json.dumps({"operation": operation, **inputs}, allow_nan=False).encode()
         try:
             with TemporaryFile() as output, TemporaryFile() as errors:

@@ -47,14 +47,18 @@ class E2Fixture(unittest.TestCase):
             cursor.execute(f"CREATE DATABASE {self.database}")
             self.addCleanup(admin.query, f"DROP DATABASE {self.database}")
             admin.select_db(self.database)
-            for file in (HERE / "catalogue.sql", HERE.parent / "e2/execution.sql"):
-                for statement in file.read_text().split(";"):
-                    if statement.strip():
-                        cursor.execute(statement)
+            self.migrate(admin)
         self.store = self.connection()
         self.catalogue = CatalogueDb(self.store.db)
         self.client = Admission(self.catalogue, self.store)
         self.config = baseline() | dict.fromkeys(VERSIONS.values(), 1)
+
+    def migrate(self, admin):
+        with admin.cursor() as cursor:
+            for file in (HERE / "catalogue.sql", HERE.parent / "e2/execution.sql"):
+                for statement in file.read_text().split(";"):
+                    if statement.strip():
+                        cursor.execute(statement)
 
     def connection(self, member=0):
         db = connect(self.database, member)
