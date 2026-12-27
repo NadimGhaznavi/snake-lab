@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import unittest
 from unittest.mock import Mock, patch
@@ -112,6 +113,13 @@ class ImageTests(unittest.TestCase):
             original = ROOT / ".agents/skills/bmforge-containerization/assets" / target
             self.assertEqual(original.read_bytes(), (ROOT / target).read_bytes())
         self.assertTrue((ROOT / "scripts/publish-container.sh").stat().st_mode & 0o111)
+
+    @patch("subprocess.check_output", return_value='{"digest":"wrong"}')
+    def test_full_image_rejects_changed_epochs(self, command):
+        script = str(ROOT / "scripts/check-attempt-image.py")
+        with patch("sys.argv", [script, "--pine", ".", "--epochs", "1500"]):
+            with self.assertRaisesRegex(ValueError, "differ from the E2 baseline"):
+                runpy.run_path(script, run_name="__main__")
 
     def test_pinned_migration(self):
         entries = (ROOT / "deploy/e3/migration.sha256").read_text().splitlines()

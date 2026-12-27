@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+ROOT = Path(__file__).resolve().parents[1]
 PEER = """
 import hashlib, json, sys, os
 from pathlib import Path
@@ -40,7 +41,8 @@ def main():
     parser.add_argument("--image", default="localhost/snakelab4:e3-review")
     parser.add_argument("--epochs", type=int, choices=(4, 1500), default=4)
     args = parser.parse_args()
-    bootstrap = (args.pine / "bmops/interface/AttemptBootstrap.py").read_text()
+    bootstrap = subprocess.check_output(
+        ["git", "-C", args.pine, "show", "HEAD:bmops/interface/AttemptBootstrap.py"], text=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         for name in ("feed", "private", "projection"):
