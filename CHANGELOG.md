@@ -19,6 +19,7 @@ Elaboration E2 connects the versioned catalogue to durable simulation admission 
 
 ### Added
 
+- Verified the 1,000-epoch prefix across three independent simulations and detected the deliberately budget-dependent trainer. Added optional dataset export to the E2 harness.
 - Distinguished trial timeouts from worker loss. Measure the local sidecar's own memory high-water mark after process startup.
 - Added a controlled trainer exception at epoch 1,200 to check that buffered data stays private and a 1,199-epoch request remains eligible.
 - Added workload supervision, operator-authorized retry after a halt and tests that interrupt the final transaction on either side of commit.

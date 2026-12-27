@@ -83,6 +83,8 @@ For planning, assume one engineer working serially, available platform services 
 | T1 | Rehearse deployment, migration, restoration and acceptance | 3–5 |
 | Total | Re-estimate after each Elaboration demonstration | 22–38 |
 
+**E2 planning update.** The [local verification]({{ '/ver4.x/tests/' | relative_url }}#local-measurements) took 183.6 seconds from sidecar launch to reading the 1,500-epoch result. Ten distinct runs at that pace would use about 30 minutes 36 seconds of serial execution. This excludes pod scheduling and image pulls. Differences in host load prevent attributing the change from I3 to the sidecar. The original ranges for C1, C2 and T1 total 12–21 engineer-days beyond Elaboration. Revisit those ranges after the target demonstration establishes the work still needed for isolation and recovery.
+
 The largest unknowns are isolation of client code and atomic recovery across process boundaries. If either requires another service or a different execution model, re-estimate before Construction. The 300–310 MiB worker measurements omit several components. They cannot determine the pod memory limit.
 
 ### Open architecture questions
@@ -109,6 +111,8 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 **What the local demonstration establishes.** The same durable ID survives a lost reservation reply and worker replacement. The sidecar streams measurements into memory. A historical read can return measurements only after the final transaction. The [trial results]({{ '/ver4.x/tests/' | relative_url }}#e2-results) cover two independent CPU budgets. [Recovery exercises]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures) cover a lost commit acknowledgement, an interrupted transaction, retired writers and exhaustion of automatic retries.
 
 **What remains for Life Cycle Architecture.** R1 has evidence for one fixed baseline. R2 has local ownership and recovery evidence. Confirm pod identity and authoritative Galera reads in the target environment. R3 still needs enforced credential, resource and network isolation there. R4 still relies on reviewed client implementations. R5 needs measurements on the proposed hardware against a campaign duration. R6 requires a repeatable runtime across upgrades. The site outage exclusion under D-73 stands.
+
+**T04–T07 decision.** Retain versioned registration, conditional ownership, the in-memory buffer and a single transaction for the next demonstration. Keep budget independence as a client responsibility under D-64. The test caught a trainer that changed loss with the requested budget even when all other fields agreed.
 
 **Recommended next demonstration.** Keep the same workload and seed. Run the same admission, loss, replacement and commit checks on the target deployment. Compare actual image, effective packages, CPU allocation, memory limits and completion times with the local record. Require evidence of one live owner, one durable dataset and no access to service credentials from the learning container. Review the results before committing to Construction.
 

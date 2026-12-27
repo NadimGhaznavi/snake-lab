@@ -12,18 +12,21 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 
 ## E2 results
 
-**T04–T07 · Local architecture evidence.** Two different IDs ran the original small Transformer with built-in model, replay and training versions 1. Both requests specify seed 1970, with budgets of 1,000 then 1,500 epochs. The worker uses one Torch computation thread. All ten fields matched for every common epoch in the first pair. The repeat request for 1,000 returned the 1,500 ID. The original shorter ID still returned its own dataset.
+**T04–T07 · Local architecture evidence.** Two different IDs ran the original small Transformer with built-in model, replay and training versions 1. Both requests specify seed 1970, with budgets of 1,000 then 1,500 epochs. The worker uses one Torch computation thread. A third execution repeated 1,000 epochs in a fresh database. All ten fields matched for each of the 1,000 common epochs across the three simulations. The resolved packages, Python version and Torch thread settings also agreed. The repeat request for 1,000 returned the 1,500 ID. The original shorter ID still returned its own dataset.
 
 ### Local measurements
 
-The [trial report](https://github.com/NadimGhaznavi/snake-lab/blob/main/artifacts/e2-execution.json) records two independent executions. Both completed on their first attempts and both accepted a new reader during the run. Each reader saw the running status with no partial results.
+The [trial report](https://github.com/NadimGhaznavi/snake-lab/blob/main/artifacts/e2-execution.json) includes the initial pair and the verification runs below. Each of the three verification runs completed in one attempt and accepted a new reader during execution. Each reader saw the running status with no partial results.
 
 | Epochs | Moves | Moves/s | Startup s | Worker MiB | Sidecar MiB | Socket bytes | Send ms | Commit ms | Total s |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1000 | 220134 | 1714.0 | 1.56 | 296.3 | 36.8 | 211824 | 71.4 | 16.2 | 130.9 |
-| 1500 | 359798 | 1898.2 | 1.35 | 297.2 | 37.6 | 316659 | 103.4 | 30.5 | 192.0 |
+| 1000 | 220134 | 1832.3 | 1.26 | 306.1 | 36.5 | 211824 | 66.3 | 18.6 | 122.4 |
+| 1500 | 359798 | 1984.4 | 1.34 | 307.4 | 37.7 | 316659 | 94.0 | 20.3 | 183.6 |
+| 1000 repeat | 220134 | 1992.1 | 1.26 | 296.6 | 36.8 | 211824 | 65.1 | 12.9 | 112.7 |
 
-Startup ends when the worker connects to the measurement socket. Throughput divides game moves by simulator time, including model setup. Memory columns give each process's peak resident memory. Send time includes serialization and socket writes across all epochs. Commit time includes validation, serialization and acknowledgement. Total time runs from sidecar launch through the independent database read. Other tests shared the CPU. Use these observations to plan the deployment trial. They do not establish a capacity limit.
+Startup ends when the worker connects to the measurement socket. Throughput divides game moves by simulator time, including model setup. Memory columns give each process's peak resident memory. Send time includes serialization and socket writes across all epochs. Commit time includes validation, serialization and acknowledgement. Total time runs from sidecar launch through the independent database read. Host load can vary between trials. Use these observations to plan the deployment trial. They do not establish a capacity limit.
+
+**Verification.** At `85082e7`, full discovery passed all 327 tests with E1, E2 and the long comparison enabled. No tests were skipped. The deployment checks require a separate environment.
 
 ### Reproduce E2
 
