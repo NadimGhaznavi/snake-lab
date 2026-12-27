@@ -1,0 +1,17 @@
+{
+  "project": "NadimGhaznavi/snake-lab",
+  "repository": "snake-lab",
+  "platform": "linux/amd64",
+  "test": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "tests.test_e3_contract"
+  ],
+  "smoke": [
+    "-B",
+    "-m",
+    "prototypes.e3.smoke"
+  ]
+}
