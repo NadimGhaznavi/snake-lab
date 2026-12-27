@@ -104,8 +104,14 @@ The [E2 activity diagram](iterations.md#after-a-lost-commit-reply) and [tests](t
 
 A lost reply leaves the transaction outcome uncertain. The simulation remains pending until the outcome is known. See [deployment assumptions](deployment.md#failure-boundaries) and [T06](tests.md#recovery-test-procedures).
 
+## Admission across database members
+
+A row lock on one writer did not serialize a second writer on another member in the [Galera experiment](tests.md#galera-demonstration). For a confirmed transaction abort with MariaDB error 1213, repeat lookup, comparison and reservation together in a fresh transaction. Limit that retry to one. A second conflict, an unknown commit result or a refusal propagates to the caller. A lost reply is resolved by resubmitting the original request under the [duplicate rules](UC-001.md). This does not consume an execution attempt.
+
 ## Ownership and history
 
-In the [local schema](../../prototypes/e2/execution.sql), `e2_slot` stores the reserved simulation and its current owner. The run retains its configuration and attempt number. A separate row per attempt records the simulation ID, attempt number, pod identity, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
+In the [local schema](../../prototypes/e2/execution.sql), `e2_slot` stores the reserved simulation and its current owner. The run retains its configuration and attempt number. A separate row per attempt records the simulation ID, attempt number, owner token, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
+
+The controller records the provider's namespace and immutable UID in a separate binding for the attempt. A repeated identical binding is idempotent. Reject an attempt to repoint the binding or reuse the UID for another attempt. A restarted controller reads the binding without claiming work. Identity alone establishes neither health nor loss. The [deployment check](deployment.md#target-demonstration) requires both database and provider evidence.
 
 Three execution retries is a working default for review. Resource budgets need operational measurements. See [implementation responsibilities](implementation.md), [deployment](deployment.md) and [T04–T07](tests.md).

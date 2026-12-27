@@ -12,6 +12,18 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 
 **Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The [local experiment]({{ '/ver4.x/implementation/' | relative_url }}#checking-the-current-simulator) exercises the existing CPU runtime outside this environment. [D-42–D-48 and D-70–D-75]({{ '/ver4.x/decisions/' | relative_url }}) define the execution and persistence boundaries.
 
+## Target demonstration
+
+**Access check.** BMOps Maple 0.5.0 denied the development catalog lookup. An authorization denial leaves the service offer unknown. Resolve the application scope and owner with BMOps before submitting requests. Keep the running service and existing databases outside this exercise.
+
+1. **Establish scope.** With the assigned role, verify protocol 1, application, environment and operations in the catalog. Reconcile inventory, existing enrollment and the approved workload path. Confirm an isolated database, migration owner, verified image digests and an authorized management channel.
+2. **T03 · Inspect the running boundary.** Record the pod namespace, UID, container image identities and effective limits. Verify the learner can use the shared Unix socket and cannot access the sidecar's credential mount, workload tokens or unauthorized destinations. Test with reviewed modules. Distinguish an assigned resource limit from infrastructure loss.
+3. **T04 and T06a · Reconnect.** Use the trusted provider's namespace and UID when binding a disposable attempt. Restart the controller at epoch 400. Reconcile the current binding and committed state before taking any action. A missing observation, changed UID or unknown health keeps recovery pending. An independent reader must see no partial dataset.
+4. **T05 and T06b–f · Recover.** Exercise a known client error, then confirmed eviction in a separate run. Observe a new UID and a restart at epoch one under the original simulation ID. Reject late writes. Interrupt only the demonstration connection on each side of commit. Confirm the sidecar survives normal learner exit, and independently verify the result through the assigned Galera endpoint. Exercise the operator-only recovery path.
+5. **T07 · Measure.** Repeat the 1,000, 1,500 and fresh 1,000 runs. Preserve all ten fields, runtime versions, actual CPU and memory limits, worker and sidecar peaks, startup and final commit timings. Compare against [local observations]({{ '/ver4.x/tests/' | relative_url }}#galera-demonstration). Retain diagnostics before managed cleanup of the test resources.
+
+**Delivery gap.** The current harness launches local processes. The target still needs managed images, a controller that reads trusted lifecycle observations, a shared socket volume for two containers and authenticated, verified TLS database access. The workstation fixture does not establish these properties.
+
 ## Local E2 boundary
 
 The [client harness](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e2_live.py) submits to an independent database connection. A separate [sidecar process](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/e2_sidecar.py) opens its own connection to the disposable MariaDB instance. The worker receives a read-only mount of a temporary directory containing one Unix socket. Its private network, package installation area and cleared environment follow the E1 setup. The worker never receives the database socket. The sidecar observes the worker exit before committing success and publishes completion only after confirmation.

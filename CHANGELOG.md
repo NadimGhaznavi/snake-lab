@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-Elaboration E2 connects the versioned catalogue to durable simulation admission and recovery. The running service is unchanged.
+The Life Cycle Architecture demonstration exercises E2 on three local Galera members. Managed K3s and Galera verification remains open. The running service is unchanged.
 
 ### Changed
 

@@ -98,6 +98,20 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 | E1 · Register and run | Register one replay replacement in isolation. Compare it with an explicitly selected built-in baseline. Refuse a bad signature, conflicting requirements and a bad configuration. | T02–T03. Verify the exact versions, isolated imports, resource limits and separation of sidecar credentials. |
 | E2 · Recover and read | Join asynchronous admission to a disposable attempt and one durable completion. Recover after lost replies, pod loss and service restart. | T04–T07. Verify one dataset and complete attempt history. Measure startup, throughput, memory and commit latency over 1,500 epochs. |
 
+### Life Cycle Architecture
+
+**Disposition · Open.** The architect authorized the target demonstration. A valid workstation ticket reached the BMOps lab endpoint, but development catalog discovery returned `authorization.denied`. The application has no confirmed scoped offer. There was no enrollment, publication, cluster change or use of an existing application database.
+
+| Question | Observed in the [private Galera cluster](tests.md#galera-demonstration) | Still required on the [target](deployment.md#target-demonstration) |
+| --- | --- | --- |
+| R2 · Can two writers assign two IDs? | The first concurrent trial exposed a transaction conflict. Repeating the entire admission decision once after the confirmed abort returned a single ID and one duplicate. | Confirm the routing policy and consistency guarantees of the managed endpoint. |
+| R2 · Can the controller recover ownership? | A new reader recovered the attempt binding. A changed UID under the old pod name failed the identity check. The test supplied the pod metadata. | Restart the controller with a live attempt. Verify effective pod identity, health, eviction and enforcement of the retry limit. |
+| R2 · Can we resolve an uncertain commit? | Reconnecting on a second member distinguished a committed result from an interrupted write. A third member confirmed all 1,500 synthetic records. | Demonstrate the same cases through the assigned endpoint and credential path. |
+| R3 and R4 · Is the execution boundary acceptable? | The local worker runs reviewed code inside Bubblewrap. The game and client logic still share a process. | Demonstrate effective pod, package, resource, network and credential boundaries. Ax3l still reviews client logic. |
+| R1, R5 and R6 · Can the campaign rely on the results? | The CPU comparison and measurements cover one workstation runtime. | Compare the registered baseline and replacement on the assigned images and hardware. Review the acceptable campaign duration with Ax3l. |
+
+Continue Elaboration until the live evidence is reviewed. The architecture decision covers normal service availability under D-73. It excludes a site outage.
+
 ### E2 assessment
 
 **What the local demonstration establishes.** The same durable ID survives a lost reservation reply and worker replacement. The sidecar streams measurements into memory. A historical read can return measurements only after the final transaction. The [trial results](tests.md#e2-results) cover two independent CPU budgets. [Recovery exercises](tests.md#recovery-test-procedures) cover a lost commit acknowledgement, an interrupted transaction, retired writers and exhaustion of automatic retries.

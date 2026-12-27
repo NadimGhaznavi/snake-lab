@@ -10,6 +10,33 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
+## Galera demonstration
+
+**Life Cycle Architecture · Partial evidence.** The [fixture](https://github.com/NadimGhaznavi/snake-lab/blob/main/scripts/run-galera-tests.py) started three MariaDB 11.8.9 processes with Galera 4.23 on one Linux host. Each reported the same cluster identifier, size three, Primary status, Synced state and readiness. The fixture uses a private network, Unix sockets for SQL and `wsrep_sync_wait=1`. The [measured record](https://github.com/NadimGhaznavi/snake-lab/blob/main/artifacts/lca-galera.json) covers this setup only. [Managed K3s and database checks]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration) remain outstanding.
+
+| Check | Observed outcome |
+| --- | --- |
+| [T04 · Admission](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e2_execution.py) | Synchronize two members after each has locked its own slot row. The initial trial returned MariaDB error 1213 to one client. After the [bounded retry]({{ '/ver4.x/design/' | relative_url }}#admission-across-database-members), both clients received one ID. A third member saw one reservation. Permanent or uncertain errors were not retried. |
+| [T06a · Identity](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e2_execution.py) | A separate controller connection recovered a binding from another member. A missing observation, different namespace and same-name pod with a new UID all failed to match. Only the metadata was simulated. |
+| [T06c and T06d · Recovery](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e2_recovery.py) | Inject a driver error and close the first connection before or after commit with a 1,500-row synthetic buffer. Reconnect to member two. An acknowledged database commit with its reply discarded required one finish call. A rollback required two. Member three confirmed one complete dataset under attempt one. |
+| [T07 · Independent runs](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e2_live.py) | All three members returned identical datasets and attempt histories for each run. At 400 observed events, an independent reader saw no partial result. Both comparisons matched all ten fields through epoch 1,000. Resubmission selected the longer result. |
+
+| Budget | Moves | Total s | Final transaction ms | Worker MiB | Sidecar MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 220134 | 173.5 | 26.1 | 298.3 | 36.8 |
+| 1,500 | 359798 | 336.9 | 37.8 | 296.9 | 37.5 |
+| 1,000 repeat | 220134 | 170.5 | 35.2 | 296.0 | 36.6 |
+
+The total includes fresh reads of the completed result from all members. Other tests shared the host. The difference from [single-server E2]({{ '/ver4.x/tests/' | relative_url }}#local-measurements) cannot be attributed to replication alone. Measure on representative hardware before sizing the workload.
+
+### Reproduce Galera
+
+Use a Linux host with user and network namespaces, iproute2, util-linux, MariaDB, Galera, rsync and the [E1 worker prerequisites]({{ '/ver4.x/tests/' | relative_url }}#reproduce-e1). The harness starts each member with a fresh data directory, drops network setup capabilities before running the workload and stops its own processes on exit. It needs no installed database configuration or lab ticket.
+
+- `venv/bin/python -B scripts/run-galera-tests.py --storage-only` passed 20 checks on the committed storage and pod binding changes.
+- `venv/bin/python -B scripts/run-galera-tests.py --long` passed 22 checks, including the three independent CPU runs. Discovery preceded the additional race and binding checks above.
+- `venv/bin/python -B scripts/run-database-tests.py --all --e1 --e2` passed 328 checks. The four skips cover the three multi-member cases and the long comparison, exercised separately.
+
 ## E2 results
 
 **T04–T07 · Local architecture evidence.** Two different IDs ran the original small Transformer with built-in model, replay and training versions 1. Both requests specify seed 1970, with budgets of 1,000 then 1,500 epochs. The worker uses one Torch computation thread. A third execution repeated 1,000 epochs in a fresh database. All ten fields matched for each of the 1,000 common epochs across the three simulations. The resolved packages, Python version and Torch thread settings also agreed. The repeat request for 1,000 returned the 1,500 ID. The original shorter ID still returned its own dataset.
