@@ -165,9 +165,9 @@ def main():
                 env["SNAKELAB_POD_LONG" if args.pod or args.pod_tls else "SNAKELAB_E2_LONG"] = "1"
             selection = ["tests.test_e2_execution", "tests.test_e2_recovery", "tests.test_e3_controller"]
             if not args.storage_only:
-                selection.extend(["tests.test_e2_live", "tests.test_pod_attempt"])
+                selection.extend(["tests.test_e2_live", "tests.test_pod_attempt", "tests.test_e3_migration"])
             if args.pod or args.pod_tls:
-                selection = ["tests.test_pod_attempt"]
+                selection = ["tests.test_pod_attempt", "tests.test_e3_migration"]
             return subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", *selection],
                                   cwd=ROOT, env=env).returncode
         except Exception:

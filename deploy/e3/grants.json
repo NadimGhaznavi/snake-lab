@@ -1,0 +1,26 @@
+{
+  "migration": {
+    "*": "CREATE, INSERT, REFERENCES"
+  },
+  "registration": {
+    "e1_sequences": "SELECT, UPDATE",
+    "e1_modules": "SELECT, INSERT",
+    "e1_rejections": "SELECT, INSERT"
+  },
+  "controller": {
+    "e1_modules": "SELECT",
+    "e2_runs": "SELECT, INSERT, UPDATE",
+    "e2_slot": "SELECT, UPDATE",
+    "e2_attempts": "SELECT, INSERT, UPDATE",
+    "e2_pods": "SELECT, INSERT",
+    "e2_results": "SELECT"
+  },
+  "sidecar": {
+    "e1_modules": "SELECT",
+    "e2_pods": "SELECT",
+    "e2_slot": "SELECT, UPDATE",
+    "e2_runs": "SELECT, UPDATE",
+    "e2_attempts": "SELECT, UPDATE",
+    "e2_results": "SELECT, INSERT"
+  }
+}

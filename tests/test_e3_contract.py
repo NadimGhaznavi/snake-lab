@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import unittest
+import hashlib
 
 from scripts.container_tool import recipe
 from prototypes.e3.interface.Pine import Pine, SCOPE, TEMPLATE, NAMESPACE, Unconfirmed, OPERATIONS
@@ -66,6 +67,13 @@ class ImageTests(unittest.TestCase):
             original = ROOT / ".agents/skills/bmforge-containerization/assets" / target
             self.assertEqual(original.read_bytes(), (ROOT / target).read_bytes())
         self.assertTrue((ROOT / "scripts/publish-container.sh").stat().st_mode & 0o111)
+
+    def test_pinned_migration(self):
+        entries = (ROOT / "deploy/e3/migration.sha256").read_text().splitlines()
+        self.assertEqual(len(entries), 8)
+        for row in entries:
+            digest, name = row.split("  ")
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), digest, name)
 
     def test_locked_inputs(self):
         build = (ROOT / "Containerfile").read_text()
