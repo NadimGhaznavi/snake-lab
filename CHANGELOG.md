@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-12-27 @ 01:55
+
 ### Summary
 
 The independent learner and sidecar reproduced all 1,500 E2 epochs on three local Galera members. BMOps verified the 4.x development database login. The managed K3s demonstration remains open.
