@@ -125,7 +125,7 @@ The recovery activity now handles confirmed eviction, an assigned limit and a co
 
 **Local result.** The [history checks]({{ '/ver4.x/tests/' | relative_url }}#quince-control-review) preserve both originals, admit an independent control and recover a lost start without another creation. The [decision]({{ '/ver4.x/design/' | relative_url }}#independent-control-history) binds every consumer before its first write.
 
-**Next operation.** After the coordinated [handoff](https://github.com/NadimGhaznavi/snake-lab/blob/main/deploy/e3/README.md), run [owner preflight](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/e3.md#owner-operation). The [target demonstration]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration) still requires actual placement, delivery, recovery, comparison and retirement on assigned hardware. Life Cycle Architecture remains open.
+**Next operation.** Use the [split owner and database roles]({{ '/ver4.x/design/' | relative_url }}#owner-and-database-authority) for T07. After the coordinated [handoff](https://github.com/NadimGhaznavi/snake-lab/blob/main/deploy/e3/README.md), run [owner preflight](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/e3.md#owner-operation). The [target demonstration]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration) still requires actual placement, delivery, recovery, comparison and retirement on assigned hardware. Life Cycle Architecture remains open.
 
 ### E2 assessment
 

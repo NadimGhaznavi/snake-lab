@@ -86,7 +86,7 @@ class ExecutionDb:
             db.execute("UPDATE e2_slot SET simulation_id=%s WHERE slot_id=1", (run_id,))
             return self._status(self._run(run_id)) | {"duplicate": False}
 
-    def claim(self, owner: str, *, simulation_id=None) -> Attempt | None:
+    def claim(self, owner: str, *, simulation_id=None, previous=None) -> Attempt | None:
         """A retry by the same worker can recover a lost claim reply."""
         if not owner or len(owner) != 32:
             raise ValueError("Expected a unique worker identity")
@@ -98,6 +98,10 @@ class ExecutionDb:
             if not run_id or slot["halted"] or slot["owner"] not in (None, owner):
                 return None
             row = self._run(run_id)
+            if previous is not None and (
+                    row["attempt"] != previous or row["status"] != "reserved"
+                    or db.query("SELECT 1 FROM e2_pods WHERE retired=0 LIMIT 1")):
+                return None
             if slot["owner"]:
                 return Attempt(run_id, row["attempt"], owner)
             number = row["attempt"] + 1
@@ -206,8 +210,11 @@ class ExecutionDb:
                 diagnostic = encode(report)
             db.execute("UPDATE e2_attempts SET status=%s,diagnostic=%s,ended_at=CURRENT_TIMESTAMP(6) "
                        "WHERE owner=%s", (status, diagnostic, attempt.owner))
-            db.execute("UPDATE e2_runs SET status=%s,diagnostic=%s,ended_at=CURRENT_TIMESTAMP(6),"
-                       "failed_at=%s WHERE simulation_id=%s", (status, diagnostic, report.get("epoch"), run_id))
+            # Only the sidecar records an epoch for a client failure. A limit has none.
+            if report.get("epoch") is not None:
+                db.execute("UPDATE e2_runs SET failed_at=%s WHERE simulation_id=%s", (report["epoch"], run_id))
+            db.execute("UPDATE e2_runs SET status=%s,diagnostic=%s,ended_at=CURRENT_TIMESTAMP(6) "
+                       "WHERE simulation_id=%s", (status, diagnostic, run_id))
             db.execute("UPDATE e2_slot SET simulation_id=NULL,owner=NULL WHERE slot_id=1")
 
     def read(self, run_id, bounds=None):
