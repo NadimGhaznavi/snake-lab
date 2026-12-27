@@ -47,6 +47,12 @@ The worker provisions the combined pins, loads the selected sources and passes d
 
 The E1 driver keeps a single slot and exact rejections in process memory to test the [factory boundary]({{ '/ver4.x/implementation/' | relative_url }}#e1-component-interfaces). [E2]({{ '/ver4.x/implementation/' | relative_url }}#e2-execution-path) moves the reservation, attempt identity, diagnostics and completion into MariaDB.
 
+## Owner and database authority
+
+The owner needs to complete one attempt without exposing a wider Kerberos grant to a database process. Keep [BMOps calls](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e3/interface/Pine.py) on Sally. A dedicated [SSH transport](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e3/interface/Runner.py) carries the operation and approved identity to Wintermute. The [receiver](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e3/runner.py) chooses its own private delivery. No host, database, SQL, worker token or executable comes from the request. A shared ticket would expand both roles. A separate manual exchange would leave recovery dependent on copied receipts.
+
+Only a confirmed claim can lead to start. After a lost reply the owner reads the simulation and observes its saved key. The runner checks the number and UID before reconciling. An uncertain commit blocks retirement. A replacement requires the previous UID retired and the expected attempt number inside the claim transaction. See the [failure observations]({{ '/ver4.x/tests/' | relative_url }}#owner-isolation).
+
 ## Executing a run
 
 | Phase | State owner and evidence |

@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.4] - 2026-12-27 @ 08:52
+
+### Summary
+
+The Snake Lab owner can manage a development attempt from Sally while two restricted processes on Wintermute handle registration and execution records. Managed trial evidence is still pending.
+
+### Changed
+
+- Keep Kerberos and BMOps operations with the owner. Send one validated request to a fixed SSH alias for each database operation. Check the approved history, release checkout and private role before use.
+- Recover from a lost reply by reading the original attempt. Refuse a delayed claim after the attempt changes or while a pod awaits retirement.
+
+### Fixed
+
+- Record a pod resource limit with the controller's existing grants. Only a failure with an epoch writes the sidecar's failure column.
+
 ## [4.0.3] - 2026-12-27 @ 06:32
 
 ### Summary

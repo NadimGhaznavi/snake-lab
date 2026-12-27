@@ -10,8 +10,8 @@ import pymysql
 from prototypes.e2.entity import RetiredAttempt
 from prototypes.e2.interface.PodDb import BindingError
 from prototypes.e3.activity.Controller import Controller
-from prototypes.e3.interface.AttemptDb import AttemptDb
-from prototypes.e3 import owner
+from prototypes.e3.interface.Runner import Runner
+from prototypes.e3 import owner, runner
 from prototypes.e3.interface.Pine import NAMESPACE, OPERATIONS, Pine, SCOPE, TEMPLATE, Unconfirmed, Unrecorded
 from tests.e2_support import LOCAL, E2Fixture, member_sockets, report
 
@@ -25,13 +25,30 @@ class ControllerTests(E2Fixture):
         self.pine = Mock()
         self.uid = str(uuid4())
 
+        self.remote = Runner(dict(tag="v4.0.4", commit="c"*40, digest="sha256:"+"a"*64), LOCAL)
+        self.drop = None
+        self.enterContext(patch("prototypes.e3.interface.Runner.exchange", self.exchange))
+        self.enterContext(patch.object(runner, "verify_release"))
+        self.enterContext(patch.object(runner, "connect", self.connect_runner))
+
+    def connect_runner(self, role, approval):
+        self.assertEqual((role, approval), ("controller", LOCAL))
+        return self.connection(member=-1).db
+
+    def exchange(self, role, raw):
+        reply = runner.respond(role, raw)
+        if json.loads(raw)["action"] == self.drop:
+            self.drop = None
+            raise ConnectionError("Lost after commit")
+        return reply
+
     def event(self, state):
         obs = dict(uid=self.uid, namespace=NAMESPACE, state=state)
         return dict(state=state, attempt=dict(uid=self.uid, observation=obs))
 
     def step(self, *events):
         self.pine.request.side_effect = events
-        return Controller(AttemptDb(self.connection(member=-1).db), self.pine).step(self.run_id)
+        return Controller(self.remote, self.pine).step(self.run_id)
 
     def test_resume_reconcile_and_retire(self):
         with self.assertRaises(Unconfirmed):
@@ -78,13 +95,7 @@ class ControllerTests(E2Fixture):
             args.release.read_text.return_value = json.dumps(release)
             args.config.read_text.return_value = json.dumps(self.config | {"epochs": epochs})
             pine.call.side_effect = [catalog, inventory]
-            identity = Mock()
-            identity.read_text.return_value = json.dumps(
-                dict(history="primary", role="controller", approval_revision=LOCAL.approval_revision,
-                     database="bmdevsnakelab4", user="controller"))
-            with (patch.object(owner, "private_file", return_value=identity),
-                  patch.object(owner, "verify_checkout"), patch.object(owner, "Pine", return_value=pine),
-                  patch.object(owner, "connect_galera", return_value=self.connection(member=-1).db)):
+            with (patch.object(owner, "verify_checkout"), patch.object(owner, "Pine", return_value=pine)):
                 return owner.execute(args)
 
         for expected in ("running", "completed"):
@@ -182,7 +193,7 @@ class ControllerTests(E2Fixture):
             args.release.read_text.return_value = json.dumps(release)
             pine.call.side_effect = [catalog, inventory]
             with (self.subTest(action=action), patch.object(owner, "verify_checkout"),
-                  patch.object(owner, "Pine", return_value=pine), patch.object(owner, "connect_galera") as dial):
+                  patch.object(owner, "Pine", return_value=pine), patch.object(owner, "Runner") as dial):
                 with self.assertRaisesRegex(Unconfirmed, "approval change"):
                     owner.execute(args)
                 dial.assert_not_called()
@@ -211,3 +222,48 @@ class ControllerTests(E2Fixture):
         self.assertIsNone(self.store.claim(uuid4().hex, simulation_id=uuid4().hex))
         self.assertEqual(self.store.read(self.run_id)["attempt"], 0)
         self.pine.request.assert_not_called()
+
+    def test_lost_claim_reply_never_issues_speculative_start(self):
+        self.drop = "claim"
+        with self.assertRaises(Unconfirmed):
+            self.step()
+        self.pine.request.assert_not_called()
+        self.assertEqual(self.store.read(self.run_id)["attempt"], 1)
+        self.drain()
+        self.assertEqual(self.step(Unrecorded()), "unrecorded")
+        self.pine.request.assert_called_once_with("observe-attempt", self.run_id, 1)
+
+    def test_lost_binding_and_retirement_replies_preserve_result(self):
+        self.drop = "bind"
+        with self.assertRaises(Unconfirmed):
+            self.step(self.event("pending"))
+        self.assertEqual(self.step(self.event("healthy")), "healthy")
+        self.pine.request.assert_called_with("observe-attempt", self.run_id, 1, self.uid)
+        attempt = self.store.pod_attempt(self.run_id, 1, NAMESPACE, self.uid)
+        self.store.finish(attempt, report(4))
+        self.drop = "retired"
+        with self.assertRaises(Unconfirmed):
+            self.step(self.event("completed"), self.event("retired"))
+        self.assertEqual(self.step(self.event("retired")), "completed")
+        self.assertEqual(self.remote("read", simulation=self.run_id)["result"], report(4))
+        self.drop = "submit"
+        config = self.config | {"epochs": 5}
+        with self.assertRaises(Unconfirmed):
+            self.remote("submit", config=config, allow_new=True)
+        again = self.remote("submit", config=config, allow_new=True)
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(again["attempt"], 0)
+
+    def test_wrong_uid_and_replayed_claim_after_eviction(self):
+        self.assertEqual(self.step(self.event("healthy")), "bound")
+        key = dict(simulation=self.run_id, number=1, uid=self.uid)
+        with self.assertRaises(Unconfirmed):
+            self.remote("reconcile", **(key | dict(uid=str(uuid4()))), state="evicted")
+        self.assertEqual(self.store.read(self.run_id)["status"], "running")
+        self.assertEqual(self.remote("reconcile", **key, state="evicted"), "reserved")
+        with self.assertRaises(Unconfirmed):
+            self.remote("claim", simulation=self.run_id, number=1)
+        self.remote("retired", **key)
+        with self.assertRaises(Unconfirmed):
+            self.remote("claim", simulation=self.run_id, number=0)
+        self.assertEqual(self.store.read(self.run_id)["attempt"], 1)

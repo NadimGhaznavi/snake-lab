@@ -1,32 +1,20 @@
 """Owner-only BMOps CLI adapter for the isolated Snake Lab development scope."""
 
 import json
-from pathlib import Path
 import re
 import subprocess
 from uuid import UUID
 
 from prototypes.e2.entity import Approval
+from prototypes.e3.protocol import NAMESPACE, ROOT, TERMINAL, Unconfirmed, check_release, require
 
-ROOT = Path(__file__).resolve().parents[3]
 SCOPE = dict(application="snakelab4", environment="dev")
 TEMPLATE = "snakelab4-v1"
-NAMESPACE = "snakelab4-dev"
 OPERATIONS = ("start-attempt", "observe-attempt", "retire-attempt")
-TERMINAL = {"completed", "failed", "evicted", "limit_exceeded"}
-
-
-class Unconfirmed(RuntimeError):
-    """Preserve the recorded key and ownership until an authoritative reply."""
 
 
 class Unrecorded(Unconfirmed):
     """The writer proved that the consumed revision has no intent for this key."""
-
-
-def require(condition, message):
-    if not condition:
-        raise Unconfirmed(message)
 
 
 def command(action, **options):
@@ -52,10 +40,7 @@ def scoped(data):
 class Pine:
     def __init__(self, tag, commit, digest, call=command):
         self.approval = None
-        if not (re.fullmatch(r"v4\.\d+\.\d+", tag)
-                and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit)
-                and re.fullmatch(r"sha256:[0-9a-f]{64}", digest)):
-            raise ValueError("Expected a reviewed v4 release, full commit and image digest")
+        check_release(tag, commit, digest)
         self.image = dict(project="NadimGhaznavi/snake-lab", repository="snake-lab",
                           git_commit=commit, tag=tag, digest=digest)
         self.call = call

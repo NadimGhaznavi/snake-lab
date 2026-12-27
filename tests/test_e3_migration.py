@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import secrets
+from unittest.mock import patch
 from uuid import uuid4
 
 import pymysql
@@ -10,7 +11,8 @@ import pymysql
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
 from prototypes.e3.interface.AttemptDb import AttemptDb
-from prototypes.e3.owner import register
+from prototypes.e3 import runner
+from prototypes.e3.interface.Runner import Runner
 from prototypes.e2.entity import Approval
 from prototypes.e2.interface.PodDb import BindingError
 from tests.e2_support import LOCAL, connect, E2Fixture, member_sockets, report
@@ -95,9 +97,32 @@ class MigrationTests(E2Fixture):
         self.addCleanup(db.close)
         return db
 
+    def transport(self):
+        def exchange(role, raw):
+            def connect_role(name, approval):
+                self.assertEqual(approval, self.approval)
+                return self.consumer("registration" if name == "registrar" else name)
+            with patch.object(runner, "verify_release"), patch.object(runner, "connect", connect_role):
+                return runner.respond(role, raw)
+
+        self.enterContext(patch("prototypes.e3.interface.Runner.exchange", exchange))
+        return Runner(dict(tag="v4.0.4", commit="c"*40, digest="sha256:"+"a"*64), self.approval)
+
+    def test_controller_can_record_limit_under_restricted_grants(self):
+        run = self.transport()
+        run("register")
+        receipt = run("submit", config=self.config, allow_new=True)
+        simulation = receipt["simulation_id"]
+        number = run("claim", simulation=simulation, number=0)
+        key = dict(simulation=simulation, number=number, uid=str(uuid4()))
+        run("bind", **key)
+        self.assertEqual(run("reconcile", **key, state="limit_exceeded"), "failed")
+        run("retired", **key)
+        self.assertTrue(run("submit", config=self.config, allow_new=True)["duplicate"])
+
     def registered_clients(self):
-        catalogue = CatalogueDb(self.consumer("registration"))
-        self.assertEqual(register(catalogue), register(catalogue))
+        run = self.transport()
+        self.assertEqual(run("register"), run("register"))
         ctrl = AttemptDb(self.consumer("controller"))
         side = AttemptDb(self.consumer("sidecar"))
         client = Admission(CatalogueDb(ctrl.db), ctrl)

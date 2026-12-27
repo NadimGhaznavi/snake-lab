@@ -11,6 +11,10 @@ BMOps owns [approval and switching](https://github.com/NadimGhaznavi/bmops/blob/
 
 ## Restricted delivery
 
+On Sally pin the OpenSSH aliases `snakelab4-registrar` and `snakelab4-controller` to Wintermute and their matching system users. Each dedicated key permits only the corresponding fixed launcher, without a remote command, shell, PTY, forwarding, agent or Kerberos. Reject other commands. Keep the database files off Sally.
+
+On Wintermute the launcher selects the role from its fixed account and starts `venv/bin/python -B -m prototypes.e3.runner registrar` or `controller` from `/opt/prod/snakelab4-dev/current`. Use a root-owned read-only checkout with the release tag, Git metadata and a Python 3.13 venv created with `/usr/bin/python3`. Install the [hashed CPU dependencies](requirements.txt) with `--require-hashes --only-binary=:all:` and install `jsonschema>=4.25,<5` separately. Registration requires `/usr/bin/prlimit`, `/usr/bin/bwrap` and unprivileged user namespaces. No BMOps installation is needed. The [runner](../../prototypes/e3/runner.py) checks the local tag and commit without refreshing the Git index. It reads one JSON object through EOF (1 MiB maximum) and returns one reply (12 MiB maximum) tied to those exact bytes. Keep stdout free of banners.
+
 The registrar and controller run separately with their own direct private directories under `/run/snakelab4/registrar` and `/run/snakelab4/controller`. Each directory belongs to its consumer with mode 0700. Use regular single-link 0400 files `value` (64 lowercase hexadecimal bytes), `ca.pem` and `binding.json` containing the approved `history`, `approval_revision`, `role` (registrar or controller), `database` and `user`. Revoke registration rights after source readback and stable next versions 2, 3, 2.
 
 BMOps stages only `value` and `ca.pem` in `/private/database` for the sidecar. It supplies the approved login and immutable `BMOPS_HISTORY`, `BMOPS_APPROVAL_REVISION` and `BMOPS_DATABASE`. The learner has no database access. [Session verification](../../prototypes/e2/interface/PodDb.py) runs independently of the operator receipt.
