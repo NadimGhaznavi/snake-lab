@@ -15,6 +15,10 @@ class WorkerUnavailable(RuntimeError):
     pass
 
 
+class WorkerLimitExceeded(RuntimeError):
+    """A configured execution limit is distinct from infrastructure loss."""
+
+
 class LocalWorker:
     def __init__(self, wheels: Path | None = None):
         self.wheels = wheels
@@ -48,7 +52,9 @@ class LocalWorker:
                     raise WorkerUnavailable(errors.read(512).decode(errors="replace"))
                 output.seek(0)
                 reply = json.load(output)
-        except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        except subprocess.TimeoutExpired as exc:
+            raise WorkerLimitExceeded(f"Execution exceeded {timeout} seconds") from exc
+        except (OSError, ValueError) as exc:
             raise WorkerUnavailable("Isolated worker did not return a report") from exc
         if not isinstance(reply, dict) or reply.get("ok") is not True:
             raise WorkerUnavailable("Invalid worker response")

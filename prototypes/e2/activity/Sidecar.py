@@ -11,7 +11,7 @@ from uuid import uuid4
 import zmq
 
 from prototypes.e1.entity import VERSIONS, combine
-from prototypes.e1.interface.LocalWorker import WorkerUnavailable
+from prototypes.e1.interface.LocalWorker import WorkerLimitExceeded, WorkerUnavailable
 from prototypes.e2.entity import RetiredAttempt, validate_epoch
 from snakelab.database.DbMgr import DatabaseError
 
@@ -31,7 +31,12 @@ def persist(store, attempt, report, retry_delay=0.1):
                     raise RetiredAttempt(attempt.simulation_id)
             store.finish(attempt, report)
             return
-        except DatabaseError:
+        except DatabaseError as error:
+            # Lost connections and transaction conflicts can be reconciled. A bad
+            # schema, grant or payload requires intervention, not an endless retry.
+            cause = error.__cause__
+            if cause and cause.args and cause.args[0] not in (0, 1205, 1213, 2006, 2013):
+                raise
             uncertain = True
             time.sleep(retry_delay)
 
@@ -96,9 +101,9 @@ class Sidecar:
             report["metrics"].update(startup_s=startup, socket_bytes=size)
         return report
 
-    def run_once(self):
+    def run_once(self, owner=None):
         """An independent supervisor can dispatch this after the reservation is committed."""
-        attempt = self.store.claim(uuid4().hex)
+        attempt = self.store.claim(owner or uuid4().hex)
         if attempt is None:
             return None
         config = self.store.read(attempt.simulation_id)["config"]
@@ -110,6 +115,8 @@ class Sidecar:
         else:
             try:
                 report = self._run(attempt, config, modules, pins)
+            except WorkerLimitExceeded as exc:
+                report = {"status": "failed", "operation": "resource_limit", "error": str(exc)}
             except WorkerUnavailable as exc:
                 # LocalWorker has waited for the disposable process to exit.
                 self.store.lost(attempt, str(exc), retries=self.retries)

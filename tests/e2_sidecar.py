@@ -3,7 +3,7 @@
 import json
 import os
 import re
-import resource
+from pathlib import Path
 import sys
 
 import zmq
@@ -15,7 +15,7 @@ from prototypes.e2.interface.ExecutionDb import ExecutionDb
 from tests.e2_support import connect
 
 
-def main(database, endpoint):
+def main(database, endpoint, owner=None):
     if not os.environ.get("SNAKELAB_E2_LOCAL") or not re.fullmatch("e2_[0-9a-f]{32}", database):
         raise ValueError("Expected disposable database")
     db = connect(database)
@@ -24,9 +24,11 @@ def main(database, endpoint):
             publisher.setsockopt(zmq.LINGER, 0)
             publisher.bind(endpoint)
             worker = Sidecar(ExecutionDb(db), CatalogueDb(db), LocalWorker(), publisher)
-            outcome = worker.run_once()
+            outcome = worker.run_once(owner)
             if outcome:
-                outcome["sidecar_peak_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                # Linux ru_maxrss can include the launcher before exec. VmHWM is for this image.
+                status = Path("/proc/self/status").read_text()
+                outcome["sidecar_peak_kib"] = int(re.search(r"^VmHWM:\s+(\d+)", status, re.M)[1])
             print(json.dumps(outcome))
     finally:
         db.close()

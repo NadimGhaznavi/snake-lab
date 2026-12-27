@@ -51,7 +51,7 @@ class ExecutionDb:
                     history.append(Record(row["simulation_id"], request_for(json.loads(row["config"])),
                                           outcome, row["failed_at"]))
             active = None
-            if slot["simulation_id"]:
+            if slot["simulation_id"] and not slot["halted"]:
                 current = self._run(slot["simulation_id"])
                 active = Record(current["simulation_id"], request_for(json.loads(current["config"])),
                                 Outcome.ACTIVE)
@@ -106,8 +106,25 @@ class ExecutionDb:
                                           diagnostic=diagnostic if exhausted else None),
                            where={"simulation_id": attempt.simulation_id})
             self.db.update("e2_slot", dict(owner=None, halted=int(exhausted),
-                                          simulation_id=None if exhausted else attempt.simulation_id),
+                                          simulation_id=attempt.simulation_id),
                            where=SLOT)
+
+    def authorize_retry(self, run_id, operator_id):
+        """Trusted management boundary only. No simulation control calls this method."""
+        if not operator_id.strip():
+            raise ValueError("Missing operator identity")
+        with self.db.transaction():
+            slot = self._slot()
+            if not slot["halted"] or slot["owner"] or slot["simulation_id"] != run_id:
+                raise RetiredAttempt(run_id)
+            row = self._run(run_id)
+            if row["status"] != "halted":
+                raise RuntimeError("Inconsistent halt state")
+            self.db.insert("e2_interventions", dict(simulation_id=run_id, attempt=row["attempt"],
+                                                    operator_id=operator_id))
+            self.db.update("e2_runs", dict(status="reserved", diagnostic=None),
+                           where={"simulation_id": run_id})
+            self.db.update("e2_slot", {"halted": 0}, where=SLOT)
 
     def finish(self, attempt, report):
         """One result, finish record and slot release in the same transaction."""

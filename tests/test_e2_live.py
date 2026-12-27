@@ -11,6 +11,7 @@ import unittest
 
 import zmq
 
+from prototypes.e2.activity.Supervisor import Supervisor
 from prototypes.e1.activity.Catalogue import Catalogue
 from prototypes.e1.demo import HERE
 from prototypes.e1.entity import Role
@@ -77,6 +78,82 @@ class LiveTests(E2Fixture):
         }
         print("E2 trial " + json.dumps(metrics), flush=True)
         return reply
+
+    def test_trainer_exception_at_1200_discards_buffer_and_sets_threshold(self):
+        catalogue = Catalogue(self.catalogue, LocalWorker())
+        model = catalogue.register(Role.MODEL, """
+import torch
+def validate_config(config): return []
+class Straight(torch.nn.Module):
+    def forward(self, states):
+        return torch.tensor([[0., 1., 0.]]).expand(len(states), 3)
+def build_model(config): return Straight()
+""")
+        trainer = catalogue.register(Role.TRAINING, """
+def validate_config(config): return []
+class Fault:
+    ordinal = 0
+    def train(self):
+        self.ordinal += 1
+        if self.ordinal == 1200:
+            raise ValueError("controlled T05 failure")
+def build_trainer(config, model, replay): return Fault()
+""")
+        config = self.config | dict(epochs=1500, model_version=model.version,
+                                    training_version=trainer.version)
+        run_id = self.client.submit(config)["simulation_id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            address = "ipc://" + str(Path(tmp) / "events")
+            subprocess.run([sys.executable, "-B", "-m", "tests.e2_sidecar", self.database, address],
+                           stdout=subprocess.PIPE, check=True, timeout=60)
+        record = self.connection().read(run_id)
+        self.assertEqual(record["status"], "failed")
+        self.assertNotIn("result", record)
+        self.assertEqual(len(record["attempts"]), 1)
+        diagnostic = record["diagnostic"]
+        self.assertEqual((diagnostic["role"], diagnostic["operation"], diagnostic["epoch"]),
+                         ("training", "train", 1200))
+        self.assertIn("controlled T05 failure", diagnostic["error"])
+        for count in (1200, 1501):
+            reply = self.client.submit(config | {"epochs": count})
+            self.assertTrue(reply["duplicate"])
+            self.assertEqual(reply["simulation_id"], run_id)
+        lower = self.client.submit(config | {"epochs": 1199})
+        self.assertFalse(lower["duplicate"])
+        self.assertNotEqual(lower["simulation_id"], run_id)
+
+    def test_loss_after_an_epoch_restarts_in_a_fresh_process(self):
+        run_id = self.client.submit(self.config | {"epochs": 20})["simulation_id"]
+        starts = []
+        with tempfile.TemporaryDirectory() as tmp, zmq.Context() as ctx:
+            def launch(attempt):
+                address = "ipc://" + str(Path(tmp) / f"events-{attempt.number}")
+                with ctx.socket(zmq.SUB) as events:
+                    events.setsockopt(zmq.SUBSCRIBE, b"")
+                    events.connect(address)
+                    process = subprocess.Popen([sys.executable, "-B", "-m", "tests.e2_sidecar",
+                                                self.database, address, attempt.owner],
+                                               stdout=subprocess.DEVNULL)
+                    self.addCleanup(self.stop_process, process)
+                    self.assertTrue(events.poll(30000))
+                    event = events.recv_json()
+                    self.assertEqual(event["attempt"], attempt.number)
+                    starts.append(event["measurement"]["episode"])
+                    if attempt.number == 1:
+                        process.terminate()
+                return process
+
+            result = Supervisor(self.connection(), launch).run()
+        self.assertEqual(result["simulation_id"], run_id)
+        self.assertEqual(starts, [1, 1])
+        self.assertEqual([a["status"] for a in result["attempts"]], ["lost", "completed"])
+        self.assertEqual(len(result["result"]["epochs"]), 20)
+
+    @staticmethod
+    def stop_process(process):
+        if process.poll() is None:
+            process.kill()
+        process.wait()
 
     def test_smoke(self):
         result = self.trial(4)

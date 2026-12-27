@@ -33,6 +33,15 @@ CREATE TABLE e2_attempts (
     FOREIGN KEY (simulation_id) REFERENCES e2_runs(simulation_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE e2_interventions (
+    simulation_id CHAR(32) NOT NULL,
+    attempt INT UNSIGNED NOT NULL,
+    operator_id VARCHAR(128) NOT NULL,
+    authorized_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (simulation_id, attempt),
+    FOREIGN KEY (simulation_id, attempt) REFERENCES e2_attempts(simulation_id, attempt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE e2_results (
     simulation_id CHAR(32) PRIMARY KEY,
     attempt INT UNSIGNED NOT NULL,

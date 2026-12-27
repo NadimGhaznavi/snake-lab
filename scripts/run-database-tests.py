@@ -74,7 +74,7 @@ def main():
                     selection.extend(['tests.test_e1_catalogue', 'tests.test_e1_runtime'])
                 if args.e2:
                     env["SNAKELAB_E2_LOCAL"] = "1"
-                    selection.extend(["tests.test_e2_execution", "tests.test_e2_live"])
+                    selection.extend(["tests.test_e2_execution", "tests.test_e2_recovery", "tests.test_e2_live"])
                 if args.long:
                     env["SNAKELAB_E2_LONG"] = "1"
                 if args.all:

@@ -19,6 +19,9 @@ Elaboration E2 connects the versioned catalogue to durable simulation admission 
 
 ### Added
 
+- Distinguished trial timeouts from worker loss. Measure the local sidecar's own memory high-water mark after process startup.
+- Added a controlled trainer exception at epoch 1,200 to check that buffered data stays private and a 1,199-epoch request remains eligible.
+- Added workload supervision, operator-authorized retry after a halt and tests that interrupt the final transaction on either side of commit.
 - Streamed epoch records to a separate local sidecar over a Unix socket. The sidecar retains the buffer while confirming the final write.
 - Added transactional matching, slot reservation, attempt ownership, conditional completion and range reads against a disposable MariaDB database.
 - Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
