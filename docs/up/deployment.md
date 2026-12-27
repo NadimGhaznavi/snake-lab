@@ -19,7 +19,12 @@ bmops history --provisioning --lab --json
 
 On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. Event 200 reserved `bmdevsnakelab4` and event 206 recorded it as ready. BMOps verified the TLS login after revoking temporary vault creation rights. The database was empty at handoff. Review the release migration separately. Keep the recorded enrollment and check its latest state before requesting any change. [BMOps issue #12][bmops-lca] tracks the remaining managed checks. A database inspection verifies the BMOps login path. The trusted sidecar still needs its own delivery and recovery tests.
 
+**Owner recheck.** With Maple 0.5.0 the manifest, catalog, detailed status and inventory agreed on the 4.x development enrollment. The database and credential both showed ready at event 206. Publication and workload history were empty. The catalog offered registry publication, activation submission and progress, and deployment or rollback for prepared workloads. It exposed no per-attempt start, observation or retirement operation.
+
+The [operator follow-up][bmops-attempt] requests the supported runtime and handoff for one disposable attempt. The last tagged release predates the E2 sidecar. Before submitting an activation, confirm the runtime contract and verify the intended release, repository, commit and image digest in inventory. Keep retries under the simulation controller, including after eviction. A workload template update alone cannot demonstrate the lifecycle.
+
 [bmops-lca]: https://github.com/NadimGhaznavi/bmops/issues/12
+[bmops-attempt]: https://github.com/NadimGhaznavi/bmops/issues/12#issuecomment-8108941713
 
 1. **Establish scope.** With the assigned role, verify protocol 1, application, environment and operations in the catalog. Reconcile inventory, existing enrollment and the approved workload path. Confirm an isolated database, migration owner, verified image digests and an authorized management channel.
 2. **T03 · Inspect the running boundary.** Record the pod namespace, UID, container image identities and effective limits. Verify the learner can use the shared Unix socket and cannot access the sidecar's credential mount, workload tokens or unauthorized destinations. Test with reviewed modules. Distinguish an assigned resource limit from infrastructure loss.

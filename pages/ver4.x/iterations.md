@@ -108,7 +108,7 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 
 ### Life Cycle Architecture
 
-**Disposition · Open.** The architect authorized the target demonstration. A valid workstation ticket reached the BMOps lab endpoint, but development catalog discovery returned `authorization.denied`. The application has no confirmed scoped offer. There was no enrollment, publication, cluster change or use of an existing application database.
+**Disposition · Open.** The architect authorized the [4.x demonstration]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration). BMOps resolved the initial access denial with a dedicated development scope. The owner verified discovery and database readiness. BMOps inspected the login. Schema migration and credential delivery to the sidecar remain open. Managed execution and recovery remain open. The 3.x service and Ax3l 5.x experiment stay outside this work.
 
 | Question | Observed in the [private Galera cluster]({{ '/ver4.x/tests/' | relative_url }}#galera-demonstration) | Still required on the [target]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration) |
 | --- | --- | --- |

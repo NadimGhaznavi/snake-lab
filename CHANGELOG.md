@@ -15,6 +15,7 @@ E2 passed on three local Galera members. Snake Lab 4.x now has a dedicated BMOps
 
 ### Changed
 
+- Reconciled the 4.x development enrollment and documented the outstanding BMOps request for disposable K3s attempts.
 - Adopted the BMOps 0.5.0 skill and BMUML 1.5.0 viewer. Verified all 13 BMForge skill pins against 0.39.5.
 
 ### Added
