@@ -17,7 +17,7 @@ from prototypes.e1.demo import HERE
 from prototypes.e1.entity import Role
 from prototypes.e1.interface.LocalWorker import LocalWorker
 from scripts.check_epoch_prefix import compare
-from tests.e2_support import E2Fixture
+from tests.e2_support import E2Fixture, member_sockets
 
 
 class LiveTests(E2Fixture):
@@ -56,8 +56,8 @@ class LiveTests(E2Fixture):
                         if message["event"] == "epoch":
                             observed += 1
                             if observed == 400:
-                                fresh = self.connection()
-                                self.assertIsNone(fresh.claim("1" * 32))
+                                fresh = self.connection(member=-1)
+                                self.assertIsNone(self.connection().claim("1" * 32))
                                 self.assertNotIn("result", fresh.read(run_id))
                                 self.assertEqual(self.client.submit(config)["simulation_id"], run_id)
                                 self.assertEqual(self.client.submit(config | {"epochs": 2000})["status"], "busy")
@@ -74,6 +74,8 @@ class LiveTests(E2Fixture):
         self.assertEqual(reply["status"], "completed", reply.get("diagnostic"))
         self.assertEqual(len(reply["attempts"]), 1)
         self.assertEqual(len(reply["result"]["epochs"]), budget)
+        for index in range(1, len(member_sockets())):
+            self.assertEqual(self.connection(index).read(run_id), reply)
         metrics = reply["result"]["metrics"] | sidecar | {
             "budget": budget, "steps": reply["result"]["summary"]["total_steps"],
             "events_observed": observed, "total_s": time.monotonic() - started,

@@ -19,6 +19,7 @@ Elaboration E2 connects the versioned catalogue to durable simulation admission 
 
 ### Added
 
+- Exercise lost commit replies and rollback across separate Galera members, comparing all 1,500 epoch records after reconnection.
 - Added a disposable three-member Galera fixture for the Life Cycle Architecture checks. The members use a private Linux network and accept SQL over temporary Unix sockets.
 - Verified the 1,000-epoch prefix across three independent simulations and detected the deliberately budget-dependent trainer. Added optional dataset export to the E2 harness.
 - Distinguished trial timeouts from worker loss. Measure the local sidecar's own memory high-water mark after process startup.

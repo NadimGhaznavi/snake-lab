@@ -11,17 +11,18 @@ from prototypes.e2.activity.Sidecar import Sidecar, persist
 from prototypes.e2.activity.Supervisor import Supervisor
 from prototypes.e2.entity import RetiredAttempt
 from snakelab.database.DbMgr import DatabaseError
-from tests.e2_support import E2Fixture, report
+from tests.e2_support import E2Fixture, member_sockets, report
 
 
 class RecoveryTests(E2Fixture):
     def setUp(self):
         super().setUp()
         self.seed_catalogue()
+        self.config["epochs"] = 1500
         self.run_id = self.client.submit(self.config)["simulation_id"]
         self.attempt = self.store.claim(uuid4().hex)
 
-    def drop_reply(self, committed):
+    def drop_reply(self, committed, *, switch_member=False):
         connection = self.store.db._connection
         original_session = connection.thread_id()
         commit = connection.commit
@@ -36,17 +37,35 @@ class RecoveryTests(E2Fixture):
                 commit()
             # Force reconciliation to open a new database session in both cases.
             connection.close()
+            if switch_member:
+                connection.unix_socket = member_sockets()[1]
             raise pymysql.OperationalError(2013, "injected loss of commit reply")
 
         with patch.object(connection, "commit", interrupted), patch.object(
                 self.store, "finish", wraps=self.store.finish) as writes:
-            persist(self.store, self.attempt, report(4), retry_delay=0)
+            persist(self.store, self.attempt, report(self.config["epochs"]), retry_delay=0)
             self.assertEqual(writes.call_count, 1 if committed else 2)
-            self.assertNotEqual(connection.thread_id(), original_session)
-        recovered = self.connection().read(self.run_id)
+            if switch_member:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT @@wsrep_node_name AS member, @@wsrep_sync_wait AS wait_mode")
+                    self.assertEqual(cursor.fetchone(), {"member": "node2", "wait_mode": 1})
+            else:
+                self.assertNotEqual(connection.thread_id(), original_session)
+        recovered = self.connection(member=-1).read(self.run_id)
+        self.assertEqual(recovered, self.connection().read(self.run_id))
         self.assertEqual(recovered["status"], "completed")
         self.assertEqual(recovered["attempt"], 1)
-        self.assertEqual(len(recovered["result"]["epochs"]), 4)
+        self.assertEqual(recovered["result"], report(self.config["epochs"]))
+
+    def test_reconcile_on_another_member(self):
+        if len(member_sockets()) == 1:
+            self.skipTest("Requires the three-member Galera harness")
+        self.drop_reply(True, switch_member=True)
+
+    def test_retry_on_another_member(self):
+        if len(member_sockets()) == 1:
+            self.skipTest("Requires the three-member Galera harness")
+        self.drop_reply(False, switch_member=True)
 
     def test_ack_lost_after_commit(self):
         self.drop_reply(True)
@@ -55,7 +74,7 @@ class RecoveryTests(E2Fixture):
         self.drop_reply(False)
 
     def test_buffer_lost_after_commit_does_not_replay(self):
-        self.store.finish(self.attempt, report(4))
+        self.store.finish(self.attempt, report(self.config["epochs"]))
         supervisor = Supervisor(self.connection(), Mock())
         completed = supervisor.reap(self.attempt, Mock(wait=lambda: 1))
         self.assertEqual(completed["status"], "completed")
@@ -66,8 +85,8 @@ class RecoveryTests(E2Fixture):
         self.store.lost(self.attempt, "buffer lost")
         replacement = self.connection().claim(uuid4().hex)
         with self.assertRaises(RetiredAttempt):
-            persist(self.store, self.attempt, report(4), retry_delay=0)
-        self.store.finish(replacement, report(4))
+            persist(self.store, self.attempt, report(self.config["epochs"]), retry_delay=0)
+        self.store.finish(replacement, report(self.config["epochs"]))
         self.assertEqual(self.store.read(self.run_id)["attempt"], 2)
 
     def test_unknown_commit_cannot_authorize_replacement(self):
@@ -93,7 +112,7 @@ class RecoveryTests(E2Fixture):
 
         with patch.object(self.store, "read", interrupted_read), patch.object(
                 self.store, "finish", interrupted_write):
-            persist(self.store, self.attempt, report(4), retry_delay=0)
+            persist(self.store, self.attempt, report(self.config["epochs"]), retry_delay=0)
         self.assertEqual((reads, writes), (2, 2))
         self.assertEqual(current(self.run_id)["attempt"], 1)
 
@@ -121,7 +140,7 @@ class RecoveryTests(E2Fixture):
     def test_permanent_commit_fault_is_not_retried(self):
         with patch.object(self.store.db, "insert", side_effect=pymysql.DataError(1406, "too long")):
             with self.assertRaises(DatabaseError):
-                persist(self.store, self.attempt, report(4), retry_delay=0)
+                persist(self.store, self.attempt, report(self.config["epochs"]), retry_delay=0)
         self.assertEqual(self.store.read(self.run_id)["status"], "running")
 
     def test_telemetry_failure_is_nonfatal(self):

@@ -1,5 +1,6 @@
 """Fixtures exclusively for the disposable server in run-database-tests.py."""
 
+import json
 import os
 import unittest
 from uuid import uuid4
@@ -14,8 +15,18 @@ from prototypes.e2.interface.ExecutionDb import ExecutionDb
 from snakelab.database.DbMgr import DbMgr
 
 
-def connect(database):
-    return DbMgr(pymysql.connect(unix_socket=os.environ["SNAKELAB_TEST_DB_SOCKET"],
+def member_sockets():
+    primary = os.environ["SNAKELAB_TEST_DB_SOCKET"]
+    if "SNAKELAB_TEST_GALERA" not in os.environ:
+        return [primary]
+    paths = json.loads(os.environ["SNAKELAB_TEST_GALERA"])
+    if len(set(paths)) != 3 or paths[0] != primary:
+        raise ValueError("Expected the three disposable Galera sockets in writer-first order")
+    return paths
+
+
+def connect(database, member=0):
+    return DbMgr(pymysql.connect(unix_socket=member_sockets()[member],
                                  user="root", database=database, autocommit=False,
                                  cursorclass=pymysql.cursors.DictCursor,
                                  init_command="SET time_zone = '+00:00'"))
@@ -45,8 +56,8 @@ class E2Fixture(unittest.TestCase):
         self.client = Admission(self.catalogue, self.store)
         self.config = baseline() | dict.fromkeys(VERSIONS.values(), 1)
 
-    def connection(self):
-        db = connect(self.database)
+    def connection(self, member=0):
+        db = connect(self.database, member)
         self.addCleanup(db.close)
         return ExecutionDb(db)
 
