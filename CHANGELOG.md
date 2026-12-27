@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-BMOps verified Quince at both registries. The 4.x owner confirmed the release and stopped before submission because the development catalog still lacks the attempt service.
+BMOps verified Quince at both registries. A local rehearsal preserved both original results while admitting a fresh control in a second catalogue. The managed run awaits history selection support and activation.
 
 ### Added
 
+- Documented the Quince control routing limitation, recorded the choice of a second DBA-owned catalogue on the same cluster and mapped the identity lifetimes for review.
+- Extended the disposable Galera review to check runtime grant denials, preserve both original results and distinguish a duplicate from a control in a second history.
 - Recorded publication events 326 through 335, the verified image descriptor and the owner preflight in the E3 demonstration procedure.
 
 ## [4.0.2] - 2026-12-27 @ 01:55

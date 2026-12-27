@@ -50,6 +50,12 @@ Use a Linux host with user and network namespaces, iproute2, util-linux, MariaDB
 
 The [three-way comparison](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e3/compare.py) accepted the original E2 exports. A covered budget should return a duplicate. Arrange a fresh authorized demonstration history for the independent control. Never delete a run to manufacture a comparison.
 
+### Quince control review
+
+**T07 · Storage rehearsal.** On 27 December 2026 the [extended handoff test](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e3_migration.py) used two disposable schemas and synthetic reports. Each had separate logins and the same four registered sources. After 1,000 and 1,500 epochs in the first history, repeating 1,000 returned the longer ID with `duplicate=true`. The second history admitted a third ID. Both original results remained readable. All three runtime roles were denied selection and updates across histories in both directions. The controller could not insert results, the sidecar could not insert modules or bindings, and the registrar could not read results.
+
+Six checks passed with three Galera members. The TLS-only check ran in the separate TLS fixture where all seven passed. The migration tests use local database sockets in both fixtures. [Managed isolation](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/e3.md#quince-trial-review) and the three actual CPU runs remain open. A second test schema demonstrates admission semantics only. Quince fixes the catalogue and endpoint in the managed workflow. The [selected design]({{ '/ver4.x/design/' | relative_url }}#independent-control-history) requires coordinated releases.
+
 ## Sidecar rehearsal
 
 **T03, T06 and T07 · Local evidence.** The [independent learner and sidecar](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_pod_attempt.py) ran the registered replay replacement for four epochs, then the original baseline for 1,500 in a fresh socket directory. Each run finished in one attempt. [Measurements and comparison](https://github.com/NadimGhaznavi/snake-lab/blob/main/artifacts/lca-pod.json) cover a shared workstation. Pod identity and lifecycle observations came from fixtures. [Managed acceptance]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration) remains open.

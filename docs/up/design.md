@@ -108,6 +108,19 @@ A lost reply leaves the transaction outcome uncertain. The simulation remains pe
 
 A row lock on one writer did not serialize a second writer on another member in the [Galera experiment](tests.md#galera-demonstration). For a confirmed transaction abort with MariaDB error 1213, repeat lookup, comparison and reservation together in a fresh transaction. Limit that retry to one. A second conflict, an unknown commit result or a refusal propagates to the caller. A lost reply is resolved by resubmitting the original request under the [duplicate rules](UC-001.md). This does not consume an execution attempt.
 
+## Independent control history
+
+**E3 · T07 design decision, 27 December 2026.** The architect chose a second DBA-owned catalogue on the same Galera cluster for the independent control. This applies to the [managed demonstration](../../docs/e3.md#quince-trial-review). The ordinary UC-001 duplicate rule stays in force within each history. The client cannot choose a history. Quince and Pine 0.6.0 cannot implement the switch.
+
+| Stage | Proposed contract for coordinated releases | Refusal test |
+| --- | --- | --- |
+| Authorize | The operator binds one history to the release digest, template and scoped accounts. The DBA maps that history to one catalogue at the verified endpoint. | Unknown selector, mismatched identity or wrong effective catalogue prevents use. |
+| Register and admit | Read back the target independently. Verify the same module versions and sources. Use the existing slot and duplicate lookup in the selected history. Keep the selection outside the configuration. | A client-supplied target cannot change the history. Repeating 1,000 after 1,500 returns the longer ID. |
+| Execute and recover | Pin the binding in the durable attempt, immutable pod inputs and restricted delivery. Match the observed history before writing. Retain the existing simulation and attempt key with its bound UID. | A replay with a different binding must hold for reconciliation. Never redirect a running attempt. |
+| Switch | Close admission, reconcile the original result and slot, confirm UID retirement and revoke previous access before enabling the other history. Pine must enforce a single active attempt for the scope across both catalogues. | Refuse a switch on a lost acknowledgement, live pod, unconfirmed retirement or inaccessible original result. Two free local slots alone cannot authorize work. |
+
+The [two-history rehearsal](tests.md#quince-control-review) covers the database behavior. The operator binding, cross-history exclusion and live delivery checks remain open.
+
 ## Ownership and history
 
 In the [local schema](../../prototypes/e2/execution.sql), `e2_slot` stores the reserved simulation and its current owner. The run retains its configuration and attempt number. A separate row per attempt records the simulation ID, attempt number, owner token, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
