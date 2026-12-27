@@ -107,6 +107,35 @@ class ExecutionDb:
             raise RetiredAttempt(attempt.simulation_id)
         return row
 
+    def bind_pod(self, attempt, namespace, uid):
+        """Record the trusted provider's identity once, including after a lost reply."""
+        if any(not isinstance(value, str) or not value.strip() or len(value.encode()) > 255
+               for value in (namespace, uid)):
+            raise ValueError("Expected a namespace and pod UID")
+        key = {"simulation_id": attempt.simulation_id, "attempt": attempt.number}
+        identity = {"namespace": namespace.encode(), "pod_uid": uid.encode()}
+        with self.db.transaction():
+            self._owned(attempt)
+            current = self.db.select("e2_pods", tuple(identity), where=key, one=True)
+            if current is None:
+                self.db.insert("e2_pods", key | identity)
+            elif current != identity:
+                raise ValueError("Attempt is already bound to another pod")
+
+    def active_pod(self):
+        """Read the controller's restart target. Absence never proves pod loss."""
+        with self.db.transaction(read_only=True):
+            slot = self.db.select("e2_slot", ("simulation_id", "owner"), where=SLOT, one=True)
+            if not slot["owner"]:
+                return None
+            run = self._run(slot["simulation_id"])
+            key = {"simulation_id": run["simulation_id"], "attempt": run["attempt"]}
+            binding = self.db.select("e2_pods", ("namespace", "pod_uid"), where=key, one=True)
+            if not binding:
+                return None
+            return key | {"namespace": binding["namespace"].decode(),
+                          "pod_uid": binding["pod_uid"].decode()}
+
     def lost(self, attempt, cause, retries=3):
         """Only call after the workload supervisor positively confirms loss."""
         with self.db.transaction():

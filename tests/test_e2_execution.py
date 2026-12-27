@@ -10,7 +10,7 @@ import pymysql
 from snakelab.database.DbMgr import DatabaseError
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
-from prototypes.e2.entity import RetiredAttempt
+from prototypes.e2.entity import RetiredAttempt, matches_pod
 from tests.e2_support import E2Fixture, member_sockets, report
 
 
@@ -79,6 +79,40 @@ class ExecutionTests(E2Fixture):
         self.assertEqual(observer.db.select("e2_runs", ("simulation_id",)),
                          [{"simulation_id": run_id}])
         self.assertEqual(observer.read(run_id)["status"], "reserved")
+
+    def test_controller_restart_and_pod_name_reuse(self):
+        # These are test observations, never a live K3s API call.
+        run_id = self.client.submit(self.config)["simulation_id"]
+        first = self.store.claim(uuid4().hex)
+        controller = self.connection(member=-1)
+        self.assertIsNone(controller.active_pod())
+        pod = dict(namespace="demo", name="trial", uid=str(uuid4()))
+        with self.assertRaises(ValueError):
+            self.store.bind_pod(first, "demo", "")
+        self.store.bind_pod(first, pod["namespace"], pod["uid"])
+        self.connection().bind_pod(first, pod["namespace"], pod["uid"])
+        active = controller.active_pod()
+        self.assertEqual(active, dict(simulation_id=run_id, attempt=1, namespace="demo",
+                                      pod_uid=pod["uid"]))
+        self.assertTrue(matches_pod(active, pod))
+        self.assertFalse(matches_pod(active, None))
+        self.assertFalse(matches_pod(active, pod | {"namespace": "other"}))
+        replacement = pod | {"uid": str(uuid4())}
+        self.assertFalse(matches_pod(active, replacement))
+        with self.assertRaises(ValueError):
+            self.store.bind_pod(first, replacement["namespace"], replacement["uid"])
+        self.assertIsNone(self.store.claim(uuid4().hex))
+        self.store.lost(first, "confirmed eviction")
+        second = self.store.claim(uuid4().hex)
+        with self.assertRaises(RetiredAttempt):
+            self.store.bind_pod(first, pod["namespace"], pod["uid"])
+        with self.assertRaises(DatabaseError):
+            self.store.bind_pod(second, pod["namespace"], pod["uid"])
+        self.store.bind_pod(second, replacement["namespace"], replacement["uid"])
+        self.assertFalse(matches_pod(controller.active_pod(), pod))
+        self.assertTrue(matches_pod(controller.active_pod(), replacement))
+        self.store.finish(second, report(1500))
+        self.assertIsNone(controller.active_pod())
 
     def test_worker_loss_and_late_writer(self):
         run_id = self.client.submit(self.config)["simulation_id"]

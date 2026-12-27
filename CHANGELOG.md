@@ -19,6 +19,7 @@ Elaboration E2 connects the versioned catalogue to durable simulation admission 
 
 ### Added
 
+- Bound an attempt to a namespace and immutable pod UID. Tested controller restart and same-name replacement with fixture metadata and actual Galera reads.
 - Recheck admission once after a Galera certification conflict so concurrent submissions to two writers can resolve to the same simulation ID.
 - Exercise lost commit replies and rollback across separate Galera members, comparing all 1,500 epoch records after reconnection.
 - Added a disposable three-member Galera fixture for the Life Cycle Architecture checks. The members use a private Linux network and accept SQL over temporary Unix sockets.

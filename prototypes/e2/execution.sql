@@ -33,6 +33,15 @@ CREATE TABLE e2_attempts (
     FOREIGN KEY (simulation_id) REFERENCES e2_runs(simulation_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE e2_pods (
+    simulation_id CHAR(32) NOT NULL,
+    attempt INT UNSIGNED NOT NULL,
+    namespace VARBINARY(255) NOT NULL,
+    pod_uid VARBINARY(255) NOT NULL UNIQUE,
+    PRIMARY KEY (simulation_id, attempt),
+    FOREIGN KEY (simulation_id, attempt) REFERENCES e2_attempts(simulation_id, attempt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE e2_interventions (
     simulation_id CHAR(32) NOT NULL,
     attempt INT UNSIGNED NOT NULL,

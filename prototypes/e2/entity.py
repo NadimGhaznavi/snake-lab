@@ -24,6 +24,12 @@ class Attempt:
     owner: str
 
 
+def matches_pod(binding, metadata):
+    """Compare trusted pod metadata with the durable binding. Health is separate."""
+    return bool(binding and metadata and binding["namespace"] == metadata.get("namespace")
+                and binding["pod_uid"] == metadata.get("uid"))
+
+
 class RetiredAttempt(RuntimeError):
     """A late worker cannot act for the current owner."""
 
