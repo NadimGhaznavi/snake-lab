@@ -1,0 +1,97 @@
+"""T04–T06 exercises through independent SQL connections."""
+
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
+from uuid import uuid4
+
+from prototypes.e1.interface.CatalogueDb import CatalogueDb
+from prototypes.e2.activity.Admission import Admission
+from prototypes.e2.entity import RetiredAttempt
+from tests.e2_support import E2Fixture, report
+
+
+class ExecutionTests(E2Fixture):
+    def setUp(self):
+        super().setUp()
+        self.seed_catalogue()
+        self.config["epochs"] = 1500
+
+    def test_concurrent_admission_lost_reply_and_service_restart(self):
+        fresh = self.connection()
+        other = Admission(CatalogueDb(fresh.db), fresh)
+        with ThreadPoolExecutor(2) as pool:
+            replies = list(pool.map(lambda client: client.submit(self.config), [self.client, other]))
+        self.assertEqual(sorted(r["duplicate"] for r in replies), [False, True])
+        self.assertEqual(replies[0]["simulation_id"], replies[1]["simulation_id"])
+        attempt = self.store.claim(uuid4().hex)
+        self.assertEqual(fresh.claim(attempt.owner), attempt)
+        self.assertIsNone(fresh.claim(uuid4().hex))
+        reply = other.submit(dict(reversed(self.config.items())) | {"epochs": 1000})
+        self.assertEqual(reply["simulation_id"], attempt.simulation_id)
+        self.assertTrue(reply["duplicate"])
+        self.assertNotIn("result", fresh.read(attempt.simulation_id))
+        for extra in ({"epochs": 2000}, {"seed": 5}):
+            self.assertEqual(other.submit(self.config | extra)["status"], "busy")
+
+    def test_worker_loss_and_late_writer(self):
+        run_id = self.client.submit(self.config)["simulation_id"]
+        first = self.store.claim(uuid4().hex)
+        self.store.lost(first, "eviction")
+        second = self.connection().claim(uuid4().hex)
+        with self.assertRaises(RetiredAttempt):
+            self.store.finish(first, report(1500))
+        self.store.finish(second, report(1500))
+        reply = self.connection().read(run_id, (350, 450))
+        self.assertEqual([r["episode"] for r in reply["result"]["epochs"]], list(range(350, 451)))
+        self.assertEqual([r["status"] for r in reply["attempts"]], ["lost", "completed"])
+        self.assertEqual(reply["config"]["epochs"], 1500)
+        with self.assertRaises(ValueError):
+            self.store.read(run_id, (0, 2))
+
+    def test_longest_completed_and_specific_id(self):
+        ids = []
+        for budget in (1000, 1500):
+            ids.append(self.client.submit(self.config | {"epochs": budget})["simulation_id"])
+            self.store.finish(self.store.claim(uuid4().hex), report(budget))
+        active = self.client.submit(self.config | {"seed": 99})
+        self.assertEqual(active["status"], "reserved")
+        self.assertEqual(self.client.submit(self.config | {"epochs": 800})["simulation_id"], ids[1])
+        self.assertEqual(len(self.store.read(ids[0])["result"]["epochs"]), 1000)
+
+    def test_partial_or_out_of_order_never_commits(self):
+        run_id = self.client.submit(self.config)["simulation_id"]
+        attempt = self.store.claim(uuid4().hex)
+        for malformed in (report(1), report(1500)):
+            malformed["epochs"][-1]["episode"] = 1
+            with self.assertRaises(ValueError):
+                self.store.finish(attempt, malformed)
+        with patch.object(self.store.db, "update", side_effect=RuntimeError("before commit")):
+            with self.assertRaises(RuntimeError):
+                self.store.finish(attempt, report(1500))
+        self.assertEqual(self.store.db.select("e2_results", ("simulation_id",)), [])
+        self.assertEqual(self.store.read(run_id)["status"], "running")
+        self.store.finish(attempt, report(1500))
+        self.assertEqual(self.store.read(run_id)["status"], "completed")
+
+    def test_known_failure_blocks_only_covered_budgets(self):
+        original = self.client.submit(self.config)["simulation_id"]
+        self.store.finish(self.store.claim(uuid4().hex),
+                          {"status": "failed", "epoch": 1200, "error": "bad actions"})
+        for count in (1200, 1501):
+            repeat = self.client.submit(self.config | {"epochs": count})
+            self.assertTrue(repeat["duplicate"])
+            self.assertEqual(repeat["diagnostic"]["error"], "bad actions")
+        self.assertNotIn("result", self.store.read(original, (1, 1000)))
+        self.assertFalse(self.client.submit(self.config | {"epochs": 1199})["duplicate"])
+
+    def test_exact_validation_and_retry_exhaustion(self):
+        self.client.submit(self.config)
+        self.store.finish(self.store.claim(uuid4().hex), {"status": "rejected", "errors": ["x"]})
+        self.assertTrue(self.client.submit(self.config)["duplicate"])
+        short = self.client.submit(self.config | {"epochs": 1499})
+        self.assertFalse(short["duplicate"])
+        for _ in range(2):
+            self.store.lost(self.store.claim(uuid4().hex), "eviction", retries=1)
+        self.assertEqual(self.connection().read(short["simulation_id"])["status"], "halted")
+        self.assertIsNone(self.store.claim(uuid4().hex))
+        self.assertEqual(self.client.submit(self.config | {"seed": 91})["status"], "halted")

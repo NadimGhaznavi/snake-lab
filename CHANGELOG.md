@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-Elaboration E1 introduces a separate module catalogue and isolated local checks for the 4.x architecture. The running service is unchanged.
+Elaboration E2 connects the versioned catalogue to durable simulation admission and recovery. The running service is unchanged.
 
 ### Changed
 
@@ -19,6 +19,7 @@ Elaboration E1 introduces a separate module catalogue and isolated local checks 
 
 ### Added
 
+- Added transactional matching, slot reservation, attempt ownership, conditional completion and range reads against a disposable MariaDB database.
 - Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
 - Recorded the E1 replay comparison, isolated-worker limits and the next recovery demonstration. All four baseline records matched the original simulator.
 - Added a direct comparison to the original simulator, model output checks and a full-suite option for the disposable database harness.

@@ -23,6 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--e1", action="store_true", help="Include isolated Elaboration E1 checks")
     parser.add_argument("--all", action="store_true", help="Run full test discovery on the disposable database")
+    parser.add_argument("--e2", action="store_true", help="Exercise durable E2 admission and recovery")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix='snake-live-dal-', dir='/tmp') as directory:
@@ -68,6 +69,9 @@ def main():
                 ]
                 if args.e1:
                     selection.extend(['tests.test_e1_catalogue', 'tests.test_e1_runtime'])
+                if args.e2:
+                    env["SNAKELAB_E2_LOCAL"] = "1"
+                    selection.append("tests.test_e2_execution")
                 if args.all:
                     selection = ['discover', '-s', 'tests']
                 result = subprocess.run([sys.executable, '-B', '-m', 'unittest', *selection, '-v'],
