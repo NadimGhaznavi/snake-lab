@@ -6,7 +6,9 @@
 
 ## Target demonstration
 
-**Access check.** BMOps Maple 0.5.0 denied the development catalog lookup. An authorization denial leaves the service offer unknown. Resolve the application scope and owner with BMOps before submitting requests. Keep the running service and existing databases outside this exercise.
+**Access check.** BMOps Maple 0.5.0 denied the development catalog lookup. An authorization denial leaves the service offer unknown. [BMOps issue #12][bmops-lca] tracks confirmation of the development scope, owner access and managed workload path. Recheck the catalog and inventory after BMOps confirms access. Keep the running service and existing databases outside this exercise.
+
+[bmops-lca]: https://github.com/NadimGhaznavi/bmops/issues/12
 
 1. **Establish scope.** With the assigned role, verify protocol 1, application, environment and operations in the catalog. Reconcile inventory, existing enrollment and the approved workload path. Confirm an isolated database, migration owner, verified image digests and an authorized management channel.
 2. **T03 · Inspect the running boundary.** Record the pod namespace, UID, container image identities and effective limits. Verify the learner can use the shared Unix socket and cannot access the sidecar's credential mount, workload tokens or unauthorized destinations. Test with reviewed modules. Distinguish an assigned resource limit from infrastructure loss.
