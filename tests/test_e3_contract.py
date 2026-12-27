@@ -1,13 +1,16 @@
 """Offline release checks. No service, ticket, container engine or database."""
 
-from pathlib import Path
-import unittest
 import hashlib
-
-from scripts.container_tool import recipe
-from prototypes.e3.interface.Pine import Pine, SCOPE, TEMPLATE, NAMESPACE, Unconfirmed, OPERATIONS
-from unittest.mock import Mock
+import json
+from pathlib import Path
+import subprocess
+import unittest
+from unittest.mock import Mock, patch
 from uuid import uuid4
+
+from prototypes.e3.interface.Pine import (NAMESPACE, OPERATIONS, SCOPE, TEMPLATE,
+                                          Pine, Unconfirmed, Unrecorded, command)
+from scripts.container_tool import recipe
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,7 +20,8 @@ class OwnerTests(unittest.TestCase):
         self.call = Mock()
         self.pine = Pine("v4.0.2", "c" * 40, "sha256:" + "a" * 64, self.call)
         self.image = self.pine.image
-        self.offer = dict(template=TEMPLATE, operations=list(OPERATIONS), **self.image)
+        self.binding = dict(history="primary", approval_revision="d" * 32)
+        self.offer = dict(**self.binding, template=TEMPLATE, operations=list(OPERATIONS), **self.image)
         self.cat = dict(**SCOPE, protocol=1, services={"attempt": self.offer})
         self.item = dict(**SCOPE, **self.image, resource="v4.0.2", service="image", state="verified")
         self.inventory = dict(**SCOPE, protocol=1, view="inventory", before=None,
@@ -42,7 +46,7 @@ class OwnerTests(unittest.TestCase):
                 self.pine.request("start-attempt", self.run_id, 1)
 
     def test_paginated_inventory_and_conditional_retire(self):
-        detail = dict(namespace=NAMESPACE, uid=self.uid, template=TEMPLATE,
+        detail = dict(**self.binding, namespace=NAMESPACE, uid=self.uid, template=TEMPLATE,
                       simulation=self.run_id, number=1)
         event = dict(**SCOPE, **self.image, resource=self.run_id + "-1",
                      service="attempt", state="retired", attempt=detail)
@@ -55,8 +59,49 @@ class OwnerTests(unittest.TestCase):
             self.pine.request("observe-attempt", self.run_id, 1, str(uuid4()))
 
 
+    def test_same_image_changed_history_or_revision(self):
+        self.call.side_effect = [self.cat, self.inventory]
+        self.pine.check("start-attempt")
+        for changed in (dict(history="control"), dict(approval_revision="e"*32),
+                        dict(history="other"), dict(approval_revision="d"*31)):
+            with self.subTest(changed=changed):
+                self.call.side_effect = [self.cat | dict(services=dict(attempt=self.offer | changed))]
+                with self.assertRaises(Unconfirmed):
+                    self.pine.check("start-attempt")
+
+    def test_start_command_and_changed_receipts(self):
+        detail = dict(**self.binding, simulation=self.run_id, number=1, template=TEMPLATE,
+                      namespace=NAMESPACE, uid=self.uid)
+        event = dict(**SCOPE, **self.image, service="attempt", state="pending", attempt=detail,
+                     resource=self.run_id + "-1")
+        self.call.side_effect = [self.cat, self.inventory, event]
+        self.pine.request("start-attempt", self.run_id, 1)
+        params = self.call.call_args.kwargs
+        self.assertEqual(params.pop("approval_revision"), self.binding["approval_revision"])
+        self.assertEqual(set(params), {"simulation", "attempt", "tag", "template", "digest"})
+        for action in OPERATIONS:
+            stale = event | dict(attempt=detail | dict(approval_revision="0"*32))
+            self.call.side_effect = [self.cat, self.inventory, stale]
+            with self.assertRaises(Unconfirmed):
+                self.pine.request(action, self.run_id, 1, self.uid if action != "start-attempt" else None)
+
+    @patch("prototypes.e3.interface.Pine.subprocess.run")
+    def test_cli_no_intent_requires_explicit_writer_refusal(self, run):
+        for failure in ("attempt.conflict", "enrollment.not_found", "attempt.unrecorded"):
+            run.return_value = subprocess.CompletedProcess([], 1, b"", json.dumps(dict(error=failure)))
+            with self.assertRaises(Unconfirmed) as refused:
+                command("observe-attempt", simulation=self.run_id, attempt=1)
+            self.assertEqual(isinstance(refused.exception, Unrecorded), failure == "attempt.unrecorded")
+        run.side_effect = subprocess.TimeoutExpired("bmops", 320)
+        with self.assertRaises(Unconfirmed) as uncertain:
+            command("start-attempt")
+        self.assertNotIsInstance(uncertain.exception, Unrecorded)
+
+
 class ImageTests(unittest.TestCase):
     def test_release_inputs(self):
+        canonical = ROOT / ".agents/skills/bmforge-db-server/assets/DbMgr.py"
+        self.assertEqual((ROOT / "prototypes/interface/DbMgr.py").read_bytes(), canonical.read_bytes())
         spec = recipe(ROOT)
         self.assertEqual(spec["project"], "NadimGhaznavi/snake-lab")
         self.assertEqual(spec["repository"], "snake-lab")

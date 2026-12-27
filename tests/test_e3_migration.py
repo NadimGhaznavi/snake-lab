@@ -11,15 +11,24 @@ from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
 from prototypes.e3.interface.AttemptDb import AttemptDb
 from prototypes.e3.owner import register
-from snakelab.database.DbMgr import DbMgr
-from tests.e2_support import E2Fixture, member_sockets, report
+from prototypes.e2.entity import Approval
+from prototypes.e2.interface.PodDb import BindingError
+from tests.e2_support import LOCAL, connect, E2Fixture, member_sockets, report
 
 PACKAGE = Path(__file__).resolve().parents[1] / "deploy/e3"
 
 
 class MigrationTests(E2Fixture):
+    approval = LOCAL
+
+    def connection(self, member=0):
+        return AttemptDb(self.consumer("controller", member))
+
     def migrate(self, admin):
+        self.admin = admin
         self.accounts = {}
+        self.secrets = {}
+        self.names = {}
         with admin.cursor() as cursor:
             for role, grants in json.loads((PACKAGE / "grants.json").read_text()).items():
                 name = role + "_" + uuid4().hex
@@ -38,13 +47,15 @@ class MigrationTests(E2Fixture):
                 else:
                     self.addCleanup(connection.close)
                     self.accounts[role] = connection
+                    self.names[role] = name
+                    self.secrets[role] = password
             cursor.execute("SELECT role, next_version FROM e1_sequences")
             self.assertEqual(dict(cursor.fetchall()), dict(model=1, replay=1, training=1))
             cursor.execute("SELECT slot_id, simulation_id, owner, halted FROM e2_slot")
             self.assertEqual(cursor.fetchall(), ((1, None, None, 0),))
             cursor.execute("SELECT TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s",
                            (self.database,))
-            self.assertEqual(cursor.fetchall(), (("utf8mb4_unicode_ci",),) * 9)
+            self.assertEqual(cursor.fetchall(), (("utf8mb4_unicode_ci",),) * 10)
 
     def test_runtime_denials(self):
         for role, conn in self.accounts.items():
@@ -55,6 +66,10 @@ class MigrationTests(E2Fixture):
                     with self.subTest(role=role, sql=sql), self.assertRaises(pymysql.Error) as error:
                         cursor.execute(sql)
                     self.assertIn(error.exception.args[0], (1044, 1142))
+                with self.assertRaises(pymysql.Error):
+                    cursor.execute("UPDATE e3_approval SET phase='closed'")
+                with self.assertRaises(pymysql.Error):
+                    cursor.execute("UPDATE e2_runs SET approval_revision=REPEAT('e',32) WHERE FALSE")
                 cursor.execute("SHOW GRANTS")
                 self.assertNotIn("WITH GRANT OPTION", str(cursor.fetchall()))
             conn.rollback()
@@ -70,11 +85,21 @@ class MigrationTests(E2Fixture):
                     cursor.execute(sql)
                 self.assertEqual(error.exception.args[0], 1142)
 
+    def gate(self):
+        return dict(approval=self.approval, registrar=self.names["registration"],
+                    controller=self.names["controller"], sidecar=self.names["sidecar"])
+
+    def consumer(self, role, member=0):
+        db = connect(self.database, member, user=self.names[role], password=self.secrets[role],
+                     role="registrar" if role == "registration" else role, approval=self.approval)
+        self.addCleanup(db.close)
+        return db
+
     def registered_clients(self):
-        catalogue = CatalogueDb(DbMgr(self.accounts["registration"]))
+        catalogue = CatalogueDb(self.consumer("registration"))
         self.assertEqual(register(catalogue), register(catalogue))
-        ctrl = AttemptDb(DbMgr(self.accounts["controller"]))
-        side = AttemptDb(DbMgr(self.accounts["sidecar"]))
+        ctrl = AttemptDb(self.consumer("controller"))
+        side = AttemptDb(self.consumer("sidecar"))
         client = Admission(CatalogueDb(ctrl.db), ctrl)
         return client, ctrl, side
 
@@ -91,7 +116,30 @@ class MigrationTests(E2Fixture):
         expected = report(config["epochs"])
         side.finish(attempt, expected)
         self.assertEqual(ctrl.read(run_id)["result"], expected)
+        ctrl.retired(attempt, uid)
         return run_id
+
+    def test_stale_first_write_and_reconnect(self):
+        registrar = self.consumer("registration")
+        controller = self.consumer("controller")
+        sidecar = self.consumer("sidecar")
+        self.admin.query("UPDATE e3_approval SET approval_revision=REPEAT('e',32)")
+        sidecar.close()
+        for session in (registrar, controller, sidecar):
+            with self.subTest(role=session.role), self.assertRaises(BindingError):
+                with session.transaction():
+                    self.fail("Stale session entered an application write")
+        with self.assertRaises(BindingError):
+            CatalogueDb(registrar).record("model", b"x"*32, "test", "", "client", None)
+        with self.assertRaises(BindingError):
+            self.store.reserve(self.config)
+        with self.admin.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) FROM e1_modules")
+            self.assertEqual(cursor.fetchone(), (0,))
+            cursor.execute("SELECT write_seq FROM e3_approval")
+            self.assertEqual(cursor.fetchone(), (0,))
+            cursor.execute("SELECT COUNT(*) FROM e2_runs")
+            self.assertEqual(cursor.fetchone(), (0,))
 
     def test_handoff(self):
         # T07 storage only. Isolated fixture schemas do not test managed routing.
@@ -106,8 +154,13 @@ class MigrationTests(E2Fixture):
         self.assertTrue(repeat["duplicate"])
         self.assertEqual(repeat["simulation_id"], second)
 
-        # Keep both histories live. Do not clear the duplicate index or change the seed.
+        # Retain the original schema while the fresh control alone admits work.
+        prior_admin, prior_names, prior_secrets = self.admin, self.names, self.secrets
+        prior_admin.query("UPDATE e3_approval SET phase='closed'")
+        with self.assertRaises(BindingError):
+            client.submit(short)
         prior_schema, prior_accounts = self.database, self.accounts
+        self.approval = Approval("control", "b" * 32)
         self.open_database()
         control = self.registered_clients()
         for accounts, other in ((prior_accounts, self.database), (self.accounts, prior_schema)):
@@ -123,7 +176,18 @@ class MigrationTests(E2Fixture):
                     self.assertEqual(denied.exception.args[0], 1142)
         third = self.complete(control, short)
         self.assertEqual(len({first, second, third}), 3)
-        self.assertEqual(reader.read(first)["result"], report(1000))
-        self.assertEqual(reader.read(second)["result"], report(1500))
-        self.assertEqual(client.submit(short)["simulation_id"], second)
         self.assertEqual(control[0].submit(short)["simulation_id"], third)
+        self.admin.query("UPDATE e3_approval SET phase='closed'")
+        prior_admin.query("UPDATE e3_approval SET phase='open', approval_revision=REPEAT('c',32)")
+        with self.assertRaises(BindingError):
+            reader.read(first)
+        self.database, self.names, self.secrets = prior_schema, prior_names, prior_secrets
+        self.approval = Approval("primary", "c"*32)
+        restored = self.connection()
+        self.assertEqual(restored.read(first)["result"], report(1000))
+        self.assertEqual(restored.read(second)["result"], report(1500))
+        repeat = Admission(CatalogueDb(restored.db), restored).submit(short)
+        self.assertTrue(repeat["duplicate"])
+        self.assertEqual(repeat["simulation_id"], second)
+        with self.assertRaises(BindingError):
+            restored.last_attempt(second)

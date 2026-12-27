@@ -11,8 +11,13 @@ from prototypes.e1.demo import HERE, baseline
 from prototypes.e1.entity import Role, VERSIONS
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
+from prototypes.e2.entity import Approval
 from prototypes.e2.interface.ExecutionDb import ExecutionDb
-from snakelab.database.DbMgr import DbMgr
+from prototypes.interface.DbMgr import DbMgr
+from prototypes.e2.interface.PodDb import HistoryDb
+
+
+LOCAL = Approval("primary", "a" * 32)
 
 
 def member_sockets():
@@ -25,11 +30,34 @@ def member_sockets():
     return paths
 
 
-def connect(database, member=0):
-    return DbMgr(pymysql.connect(unix_socket=member_sockets()[member],
-                                 user="root", database=database, autocommit=False,
-                                 cursorclass=pymysql.cursors.DictCursor,
-                                 init_command="SET time_zone = '+00:00'"))
+class SocketHistory(HistoryDb):
+    """Local sockets have no TLS or required cluster provider. Exercise the real gate."""
+
+    @staticmethod
+    def _cluster(db):
+        cluster = db.query("SHOW STATUS LIKE 'wsrep_cluster_state_uuid'")
+        return cluster[0]["Value"] if cluster else ""
+
+
+def seed_gate(admin, database, approval=LOCAL, registrar="registrar", controller="root", sidecar="sidecar"):
+    with admin.cursor() as cursor:
+        cursor.execute("SHOW STATUS LIKE 'wsrep_cluster_state_uuid'")
+        cluster = cursor.fetchone()
+        cursor.execute("INSERT INTO e3_approval (singleton,history,approval_revision,catalogue,"
+                       "cluster_uuid,registrar,controller,sidecar,phase) VALUES (1,%s,%s,%s,%s,%s,%s,%s,'open')",
+                       (approval.history, approval.approval_revision, database, cluster[1] if cluster else "",
+                        registrar, controller, sidecar))
+
+
+def socket_manager(database, member, user="root", password=""):
+    return DbMgr(unix_socket=member_sockets()[member], host="localhost", port=0,
+                 user=user, password=password, database=database)
+
+
+def connect(database, member=0, *, user="root", password="", role="controller", approval=LOCAL):
+    def open_db():
+        return socket_manager(database, member, user, password)
+    return SocketHistory(open_db, approval, role, database, user)
 
 
 class E2Fixture(unittest.TestCase):
@@ -48,10 +76,14 @@ class E2Fixture(unittest.TestCase):
             self.addCleanup(admin.query, f"DROP DATABASE {self.database}")
             admin.select_db(self.database)
             self.migrate(admin)
+            seed_gate(admin, self.database, **self.gate())
         self.store = self.connection()
         self.catalogue = CatalogueDb(self.store.db)
         self.client = Admission(self.catalogue, self.store)
         self.config = baseline() | dict.fromkeys(VERSIONS.values(), 1)
+
+    def gate(self):
+        return {}
 
     def migrate(self, admin):
         with admin.cursor() as cursor:

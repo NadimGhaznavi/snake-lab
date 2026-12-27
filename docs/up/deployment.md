@@ -8,15 +8,7 @@
 
 **Scope for 4.x.** Use [bmops.json](../../bmops.json) with the `snakelab4/dev` owner role. Leave Snake Lab 3.x and the running Ax3l 5.x experiment alone. Never run the native upgrade or reuse their credentials or research data for this demonstration.
 
-**Owner check.** From the 4.x checkout with a valid ticket and the Pine 0.6.x client, run the following read-only checks.
-
-```sh
-bmops validate --json
-bmops catalog --lab --json
-bmops inventory --lab --json
-bmops history --provisioning --lab --json
-bmops history --lab --json
-```
+**Owner check.** Use the [history-aware owner procedure](../../docs/e3.md#owner-operation) with the standing grant after the [DBA handoff](../../deploy/e3/README.md). Registration, control and persistence have separate identities. The learner has no database delivery.
 
 On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. Event 200 reserved `bmdevsnakelab4` and event 206 recorded it as ready. BMOps verified the TLS login after revoking temporary vault creation rights. The database was empty at handoff. Review the release migration separately. Keep the recorded enrollment and check its latest state before requesting any change. [BMOps issue #12][bmops-lca] tracks the remaining managed checks. A database inspection verifies the BMOps login path. Delivery and recovery through the managed endpoint remain open.
 
@@ -24,7 +16,7 @@ On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. E
 
 **Quince publication · 27 December 2026 UTC.** [Request 326][quince-1] entered publication at event 329 and replication at 332. At 07:20 UTC event **335** verified [v4.0.2][quince-2]. [BMOps iteration 54][quince-3] reports identical copies on Wintermute and Neuromancer. The owner's history and inventory agreed on the [commit and digest](../../artifacts/quince-release.json). This supersedes the publication status in the earlier [local rehearsal](../../artifacts/e3-pine.json).
 
-**Owner preflight.** The clean Quince checkout matched the tag and passed all eight [input checks](../../deploy/e3/migration.sha256). [Pine][bmops-attempt] 0.6.0 reported protocol 1 and ready enrollment 206. The catalog omitted the attempt service. The [owner procedure](../../docs/e3.md) stopped before submission with `Missing snakelab4/dev offer for start-attempt` (exit 2). No managed registration, migration or pod ran. Resume after DBA review, separate identity delivery and operator approval of the runtime.
+**Quince preflight · 27 December 2026 UTC.** The clean Quince checkout matched the tag and passed all eight input checks for that tag. [Pine][bmops-attempt] 0.6.0 reported protocol 1 and ready enrollment 206. The catalog omitted the attempt service. The [owner procedure](../../docs/e3.md) stopped before submission with `Missing snakelab4/dev offer for start-attempt` (exit 2). No managed registration, migration or pod ran.
 
 [quince-1]: https://github.com/NadimGhaznavi/bmops/issues/12#issuecomment-8114332522
 [quince-2]: https://github.com/NadimGhaznavi/snake-lab/tree/v4.0.2

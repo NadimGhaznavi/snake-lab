@@ -4,29 +4,31 @@ import hashlib
 import json
 from uuid import uuid4
 
+import pymysql
 from pymysql.constants import ER
 
 from prototypes.admission import Outcome, Record, decide
 from prototypes.e2.entity import Attempt, RetiredAttempt, encode, request_for, validate_report
-from snakelab.database.DbMgr import DatabaseError, DbMgr, SqlValue
-
-SLOT = {"slot_id": 1}
-NOW = SqlValue.CURRENT_TIMESTAMP
-FIELDS = ("simulation_id", "config", "status", "attempt", "failed_at", "diagnostic")
+from prototypes.e2.interface.PodDb import HistoryDb
 
 
 class ExecutionDb:
-    def __init__(self, manager: DbMgr):
-        self.db = manager
+    def __init__(self, db: HistoryDb):
+        self.db = db
+        self.approval = db.approval
 
     def _slot(self):
-        return self.db.select("e2_slot", ("simulation_id", "owner", "halted"),
-                              where=SLOT, one=True, for_update=True)
+        return self.db.manager.query("SELECT simulation_id,owner,halted FROM e2_slot "
+                                     "WHERE slot_id=1 FOR UPDATE")[0]
 
     def _run(self, simulation_id):
-        row = self.db.select("e2_runs", FIELDS, where={"simulation_id": simulation_id}, one=True)
-        if not row:
+        rows = self.db.manager.query("SELECT * FROM e2_runs WHERE simulation_id=%s", (simulation_id,))
+        if not rows:
             raise LookupError(simulation_id)
+        row = rows[0]
+        if row["history"] != self.approval.history or (
+                row["status"] in ("reserved", "running", "halted") and not self.approval.matches(row)):
+            raise RetiredAttempt(simulation_id)
         return row
 
     @staticmethod
@@ -40,21 +42,22 @@ class ExecutionDb:
         # at commit. Re-evaluate the entire decision once with a fresh snapshot.
         try:
             return self._reserve(config, allow_new)
-        except DatabaseError as error:
-            cause = error.__cause__
-            if not cause or not cause.args or cause.args[0] != ER.LOCK_DEADLOCK:
+        except pymysql.OperationalError as error:
+            if error.args[0] != ER.LOCK_DEADLOCK:
                 raise
             return self._reserve(config, allow_new)
 
     def _reserve(self, config, allow_new):
         request = request_for(config)
         key = hashlib.sha256(request.identity.encode()).digest()
-        with self.db.transaction():
+        with self.db.transaction(admission=True) as db:
             # Lock before taking the history snapshot. A waiting contender sees the winner.
             slot = self._slot()
             history = []
-            rows = self.db.select("e2_runs", FIELDS, where={"identity_key": key})
+            rows = db.query("SELECT * FROM e2_runs WHERE identity_key=%s", (key,))
             for row in rows:
+                if row["history"] != self.approval.history:
+                    raise RetiredAttempt(row["simulation_id"])
                 if row["simulation_id"] == slot["simulation_id"]:
                     continue
                 outcome = {"completed": Outcome.COMPLETED, "rejected": Outcome.REJECTED,
@@ -74,19 +77,20 @@ class ExecutionDb:
             if decision.outcome != Outcome.RESERVE:
                 return {"status": decision.outcome.value, "duplicate": False}
             # The database slot can be free while Pine is still retiring the pod.
-            if not allow_new:
+            if not allow_new or db.query("SELECT 1 FROM e2_pods WHERE retired=0 LIMIT 1"):
                 return {"status": Outcome.BUSY.value, "duplicate": False}
             run_id = uuid4().hex
-            self.db.insert("e2_runs", dict(simulation_id=run_id, identity_key=key,
-                                          config=encode(config), status="reserved"))
-            self.db.update("e2_slot", {"simulation_id": run_id}, where=SLOT)
+            db.insert("INSERT INTO e2_runs (history,approval_revision,simulation_id,identity_key,config,status) "
+                      "VALUES (%s,%s,%s,%s,%s,'reserved')",
+                      (self.approval.history, self.approval.approval_revision, run_id, key, encode(config)))
+            db.execute("UPDATE e2_slot SET simulation_id=%s WHERE slot_id=1", (run_id,))
             return self._status(self._run(run_id)) | {"duplicate": False}
 
     def claim(self, owner: str, *, simulation_id=None) -> Attempt | None:
         """A retry by the same worker can recover a lost claim reply."""
         if not owner or len(owner) != 32:
             raise ValueError("Expected a unique worker identity")
-        with self.db.transaction():
+        with self.db.transaction(admission=True) as db:
             slot = self._slot()
             run_id = slot["simulation_id"]
             if simulation_id is not None and run_id != simulation_id:
@@ -97,11 +101,10 @@ class ExecutionDb:
             if slot["owner"]:
                 return Attempt(run_id, row["attempt"], owner)
             number = row["attempt"] + 1
-            self.db.insert("e2_attempts", dict(simulation_id=run_id, attempt=number,
-                                              owner=owner, status="running"))
-            self.db.update("e2_runs", {"attempt": number, "status": "running"},
-                           where={"simulation_id": run_id})
-            self.db.update("e2_slot", {"owner": owner}, where=SLOT)
+            db.insert("INSERT INTO e2_attempts (simulation_id,attempt,owner,status) VALUES (%s,%s,%s,'running')",
+                      (run_id, number, owner))
+            db.execute("UPDATE e2_runs SET attempt=%s,status='running' WHERE simulation_id=%s", (number, run_id))
+            db.execute("UPDATE e2_slot SET owner=%s WHERE slot_id=1", (owner,))
             return Attempt(run_id, number, owner)
 
     def _owned(self, attempt):
@@ -117,14 +120,14 @@ class ExecutionDb:
         if any(not isinstance(value, str) or not value.strip() or len(value.encode()) > 255
                for value in (namespace, uid)):
             raise ValueError("Expected a namespace and pod UID")
-        key = {"simulation_id": attempt.simulation_id, "attempt": attempt.number}
-        identity = {"namespace": namespace.encode(), "pod_uid": uid.encode()}
-        with self.db.transaction():
+        key = (attempt.simulation_id, attempt.number)
+        with self.db.transaction() as db:
             self._owned(attempt)
-            current = self.db.select("e2_pods", tuple(identity), where=key, one=True)
-            if current is None:
-                self.db.insert("e2_pods", key | identity)
-            elif current != identity:
+            rows = db.query("SELECT namespace,pod_uid FROM e2_pods WHERE simulation_id=%s AND attempt=%s", key)
+            if not rows:
+                db.insert("INSERT INTO e2_pods (simulation_id,attempt,namespace,pod_uid) VALUES (%s,%s,%s,%s)",
+                          (*key, namespace, uid))
+            elif rows[0] != dict(namespace=namespace.encode(), pod_uid=uid.encode()):
                 raise ValueError("Attempt is already bound to another pod")
 
     def active_pod(self):
@@ -145,81 +148,80 @@ class ExecutionDb:
             return Attempt(simulation_id, number, owner)
 
     def _binding(self):
-        slot = self.db.select("e2_slot", ("simulation_id", "owner"), where=SLOT, one=True)
+        slot = self.db.manager.query("SELECT simulation_id,owner FROM e2_slot WHERE slot_id=1")[0]
         if not slot["owner"]:
             return None, None
         run = self._run(slot["simulation_id"])
         key = {"simulation_id": run["simulation_id"], "attempt": run["attempt"]}
-        binding = self.db.select("e2_pods", ("namespace", "pod_uid"), where=key, one=True)
-        if not binding:
+        rows = self.db.manager.query("SELECT namespace,pod_uid FROM e2_pods "
+                                     "WHERE simulation_id=%s AND attempt=%s",
+                                     (run["simulation_id"], run["attempt"]))
+        if not rows:
             return None, None
+        binding = rows[0]
         return key | {"namespace": binding["namespace"].decode(),
                       "pod_uid": binding["pod_uid"].decode()}, slot["owner"]
 
     def lost(self, attempt, cause, retries=3):
         """Only call after the workload supervisor positively confirms loss."""
-        with self.db.transaction():
+        with self.db.transaction() as db:
             self._owned(attempt)
             diagnostic = encode({"infrastructure": cause})
-            self.db.update("e2_attempts", dict(status="lost", diagnostic=diagnostic, ended_at=NOW),
-                           where={"owner": attempt.owner})
+            db.execute("UPDATE e2_attempts SET status='lost', diagnostic=%s, ended_at=CURRENT_TIMESTAMP(6) "
+                       "WHERE owner=%s", (diagnostic, attempt.owner))
             exhausted = attempt.number > retries
-            self.db.update("e2_runs", dict(status="halted" if exhausted else "reserved",
-                                          diagnostic=diagnostic if exhausted else None),
-                           where={"simulation_id": attempt.simulation_id})
-            self.db.update("e2_slot", dict(owner=None, halted=int(exhausted),
-                                          simulation_id=attempt.simulation_id),
-                           where=SLOT)
+            db.execute("UPDATE e2_runs SET status=%s,diagnostic=%s WHERE simulation_id=%s",
+                       ("halted" if exhausted else "reserved", diagnostic if exhausted else None,
+                        attempt.simulation_id))
+            db.execute("UPDATE e2_slot SET owner=NULL,halted=%s WHERE slot_id=1", (exhausted,))
 
     def authorize_retry(self, run_id, operator_id):
         """Trusted management boundary only. No simulation control calls this method."""
         if not operator_id.strip():
             raise ValueError("Missing operator identity")
-        with self.db.transaction():
+        with self.db.transaction() as db:
             slot = self._slot()
             if not slot["halted"] or slot["owner"] or slot["simulation_id"] != run_id:
                 raise RetiredAttempt(run_id)
             row = self._run(run_id)
             if row["status"] != "halted":
                 raise RuntimeError("Inconsistent halt state")
-            self.db.insert("e2_interventions", dict(simulation_id=run_id, attempt=row["attempt"],
-                                                    operator_id=operator_id))
-            self.db.update("e2_runs", dict(status="reserved", diagnostic=None),
-                           where={"simulation_id": run_id})
-            self.db.update("e2_slot", {"halted": 0}, where=SLOT)
+            db.insert("INSERT INTO e2_interventions (simulation_id,attempt,operator_id) VALUES (%s,%s,%s)",
+                      (run_id, row["attempt"], operator_id))
+            db.execute("UPDATE e2_runs SET status='reserved',diagnostic=NULL WHERE simulation_id=%s", (run_id,))
+            db.execute("UPDATE e2_slot SET halted=0 WHERE slot_id=1")
 
     def finish(self, attempt, report):
         """One result, finish record and slot release in the same transaction."""
         run_id = attempt.simulation_id
-        with self.db.transaction():
+        with self.db.transaction() as db:
             row = self._owned(attempt)
             validate_report(report, json.loads(row["config"])["epochs"])
             status = report["status"]
             diagnostic = None
             if status == "completed":
-                self.db.insert("e2_results", dict(simulation_id=run_id, attempt=attempt.number,
-                                                 config=row["config"], report=encode(report)))
+                db.insert("INSERT INTO e2_results (simulation_id,attempt,config,report) VALUES (%s,%s,%s,%s)",
+                          (run_id, attempt.number, row["config"], encode(report)))
             else:
                 diagnostic = encode(report)
-            values = dict(status=status, ended_at=NOW, diagnostic=diagnostic)
-            self.db.update("e2_attempts", values, where={"owner": attempt.owner})
-            self.db.update("e2_runs", values | {"failed_at": report.get("epoch")},
-                           where={"simulation_id": run_id})
-            self.db.update("e2_slot", dict(simulation_id=None, owner=None), where=SLOT)
+            db.execute("UPDATE e2_attempts SET status=%s,diagnostic=%s,ended_at=CURRENT_TIMESTAMP(6) "
+                       "WHERE owner=%s", (status, diagnostic, attempt.owner))
+            db.execute("UPDATE e2_runs SET status=%s,diagnostic=%s,ended_at=CURRENT_TIMESTAMP(6),"
+                       "failed_at=%s WHERE simulation_id=%s", (status, diagnostic, report.get("epoch"), run_id))
+            db.execute("UPDATE e2_slot SET simulation_id=NULL,owner=NULL WHERE slot_id=1")
 
     def read(self, run_id, bounds=None):
-        with self.db.transaction(read_only=True):
+        with self.db.transaction(read_only=True) as db:
             status = self._status(self._run(run_id))
-            history = self.db.select("e2_attempts", ("attempt", "status", "diagnostic",
-                                     "started_at", "ended_at"), where={"simulation_id": run_id})
-            status["attempts"] = sorted(history, key=lambda item: item["attempt"])
+            status["attempts"] = db.query("SELECT attempt,status,diagnostic,started_at,ended_at "
+                                          "FROM e2_attempts WHERE simulation_id=%s ORDER BY attempt", (run_id,))
             if status["status"] != "completed":
                 return status
-            result = self.db.select("e2_results", ("attempt", "config", "report"),
-                                    where={"simulation_id": run_id}, one=True)
-            if (not result or result["attempt"] != status["attempt"]
-                    or json.loads(result["config"]) != status["config"]):
+            rows = db.query("SELECT attempt,config,report FROM e2_results WHERE simulation_id=%s", (run_id,))
+            if (not rows or rows[0]["attempt"] != status["attempt"]
+                    or json.loads(rows[0]["config"]) != status["config"]):
                 raise RuntimeError("Missing or inconsistent completion")
+            result = rows[0]
             report = json.loads(result["report"])
             lo, hi = (1, len(report["epochs"])) if bounds is None else bounds
             if type(lo) is not int or type(hi) is not int or not 1 <= lo <= hi <= len(report["epochs"]):

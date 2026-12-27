@@ -7,7 +7,6 @@ from uuid import uuid4
 
 import pymysql
 
-from snakelab.database.DbMgr import DatabaseError
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
 from prototypes.e2.activity.PodRecovery import PodRecovery
@@ -42,11 +41,11 @@ class ExecutionTests(E2Fixture):
         for code, expected in ((1213, 2), (2013, 1), (1142, 1)):
             with self.subTest(code=code):
                 fault = pymysql.OperationalError(code, "admission failure")
-                with patch.object(self.store.db, "insert", side_effect=fault) as write:
-                    with self.assertRaises(DatabaseError):
+                with patch("prototypes.interface.DbMgr.DbMgr.insert", side_effect=fault) as write:
+                    with self.assertRaises(pymysql.Error):
                         self.client.submit(self.config)
                     self.assertEqual(write.call_count, expected)
-        self.assertEqual(self.store.db.select("e2_runs", ("simulation_id",)), [])
+        self.assertEqual(self.connection().db.manager.query("SELECT simulation_id FROM e2_runs"), [])
 
     def test_two_members_admit_one_id(self):
         if len(member_sockets()) == 1:
@@ -77,7 +76,7 @@ class ExecutionTests(E2Fixture):
         run_id = replies[0]["simulation_id"]
         self.assertEqual(replies[1]["simulation_id"], run_id)
         observer = self.connection(member=2)
-        self.assertEqual(observer.db.select("e2_runs", ("simulation_id",)),
+        self.assertEqual(observer.db.manager.query("SELECT simulation_id FROM e2_runs"),
                          [{"simulation_id": run_id}])
         self.assertEqual(observer.read(run_id)["status"], "reserved")
 
@@ -107,7 +106,7 @@ class ExecutionTests(E2Fixture):
         second = self.store.claim(uuid4().hex)
         with self.assertRaises(RetiredAttempt):
             self.store.bind_pod(first, pod["namespace"], pod["uid"])
-        with self.assertRaises(DatabaseError):
+        with self.assertRaises(pymysql.Error):
             self.store.bind_pod(second, pod["namespace"], pod["uid"])
         self.store.bind_pod(second, replacement["namespace"], replacement["uid"])
         self.assertFalse(matches_pod(controller.active_pod(), pod))
@@ -199,10 +198,10 @@ class ExecutionTests(E2Fixture):
             malformed["epochs"][-1]["episode"] = 1
             with self.assertRaises(ValueError):
                 self.store.finish(attempt, malformed)
-        with patch.object(self.store.db, "update", side_effect=RuntimeError("before commit")):
+        with patch.object(self.store.db.manager._connection, "commit", side_effect=RuntimeError("before commit")):
             with self.assertRaises(RuntimeError):
                 self.store.finish(attempt, report(1500))
-        self.assertEqual(self.store.db.select("e2_results", ("simulation_id",)), [])
+        self.assertEqual(self.store.db.manager.query("SELECT simulation_id FROM e2_results"), [])
         self.assertEqual(self.store.read(run_id)["status"], "running")
         self.store.finish(attempt, report(1500))
         self.assertEqual(self.store.read(run_id)["status"], "completed")

@@ -115,9 +115,9 @@ The recovery activity now handles confirmed eviction, an assigned limit and a co
 
 ### E3 assessment
 
-**Candidate tested locally.** The [image and controller checks](tests.md#pine-rehearsal) answer two questions for UC-001 and UC-002. A learner running under Pine's process filter reproduced all 1,500 epochs. A controller recovered a lost start and held the next attempt until retirement was confirmed. The [migration package](../../deploy/e3/README.md) separates four database identities.
+**Local result.** The [history checks](tests.md#quince-control-review) preserve both originals, admit an independent control and recover a lost start without another creation. The [decision](design.md#independent-control-history) binds every consumer before its first write.
 
-**Decision for review.** Retain the simulation ID and attempt number as the durable start key. Require the bound UID for retirement. Quince passed release review and both registry checks. Continue Elaboration with the DBA and operator review of migration, isolated control history and runtime approval. The [target demonstration](deployment.md#target-demonstration) still needs a managed pod, representative resource measurements, current reads after a member switch and confirmation of cleanup.
+**Next operation.** After the coordinated [handoff](../../deploy/e3/README.md), run [owner preflight](../../docs/e3.md#owner-operation). The [target demonstration](deployment.md#target-demonstration) still requires actual placement, delivery, recovery, comparison and retirement on assigned hardware. Life Cycle Architecture remains open.
 
 ### E2 assessment
 

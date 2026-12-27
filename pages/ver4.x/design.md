@@ -88,16 +88,11 @@ A row lock on one writer did not serialize a second writer on another member in 
 
 ## Independent control history
 
-**E3 · T07 design decision, 27 December 2026.** The architect chose a second DBA-owned catalogue on the same Galera cluster for the independent control. This applies to the [managed demonstration](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/e3.md#quince-trial-review). The ordinary UC-001 duplicate rule stays in force within each history. The client cannot choose a history. Quince and Pine 0.6.0 cannot implement the switch.
+**T07.** The owner needs an independent repeat without losing the original results. On 27 December 2026 the architect selected two DBA-owned catalogues on one Galera cluster. A new pod in the original catalogue returns a duplicate. Changing the seed changes the experiment. A second cluster adds an uncontrolled hardware difference.
 
-| Stage | Proposed contract for coordinated releases | Refusal test |
-| --- | --- | --- |
-| Authorize | The operator binds one history to the release digest, template and scoped accounts. The DBA maps that history to one catalogue at the verified endpoint. | Unknown selector, mismatched identity or wrong effective catalogue prevents use. |
-| Register and admit | Read back the target independently. Verify the same module versions and sources. Use the existing slot and duplicate lookup in the selected history. Keep the selection outside the configuration. | A client-supplied target cannot change the history. Repeating 1,000 after 1,500 returns the longer ID. |
-| Execute and recover | Pin the binding in the durable attempt, immutable pod inputs and restricted delivery. Match the observed history before writing. Retain the existing simulation and attempt key with its bound UID. | A replay with a different binding must hold for reconciliation. Never redirect a running attempt. |
-| Switch | Close admission, reconcile the original result and slot, confirm UID retirement and revoke previous access before enabling the other history. Pine must enforce a single active attempt for the scope across both catalogues. | Refuse a switch on a lost acknowledgement, live pod, unconfirmed retirement or inaccessible original result. Two free local slots alone cannot authorize work. |
+The [owner](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e3/owner.py) echoes a fresh approval revision from the authorized offer. History stays outside the request configuration. A start check alone comes too late. [Registration](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/interface/CatalogueDb.py) and [reservation](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/interface/ExecutionDb.py) already write. Each consumer [checks the actual session](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/interface/PodDb.py) and updates the same approval row within its write transaction so closure conflicts across members.
 
-The [two-history rehearsal]({{ '/ver4.x/tests/' | relative_url }}#quince-control-review) covers the database behavior. The operator binding, cross-history exclusion and live delivery checks remain open.
+The [controller](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e3/activity/Controller.py) observes the original simulation and attempt after a lost start. Binding or UID uncertainty holds the switch. During drain a definitive absent intent can release an unbound claim. The [DBA handoff](https://github.com/NadimGhaznavi/snake-lab/blob/main/deploy/e3/README.md#close-before-switching) closes the old revision and withdraws its writers before the next approval. BMOps allows one outstanding attempt across both histories. Returning to primary changes the revision and retains duplicate reuse. See [local evidence]({{ '/ver4.x/tests/' | relative_url }}#quince-control-review).
 
 ## Ownership and history
 

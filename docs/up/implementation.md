@@ -36,8 +36,9 @@ An arrow means that a component uses the target. The engine and all three learni
 
 | Responsibility | Implementation | Evidence |
 | --- | --- | --- |
-| Confirm owner authority | [Owner entry point](../../prototypes/e3/owner.py) and [Pine adapter](../../prototypes/e3/interface/Pine.py) | Check the release checkout, catalog operation, exact template and matching verified image across inventory pages. Refuse mismatched scopes and UIDs. |
-| Recover an attempt | [Controller](../../prototypes/e3/activity/Controller.py) and [restart lookup](../../prototypes/e3/interface/AttemptDb.py) | Recover the owner after losing a start reply. Recover the bound UID after slot release. Preserve a draining companion and reconcile before retirement. |
+| Confirm owner authority | [Owner entry point](../../prototypes/e3/owner.py) and [Pine adapter](../../prototypes/e3/interface/Pine.py) | Check the release, scoped offer, template, image and current revision. Start echoes the revision. Every attempt response must match the recorded binding. |
+| Fence writes | [Session and gate](../../prototypes/e2/interface/PodDb.py) and [BMForge DbMgr](../../prototypes/interface/DbMgr.py) | Validate target and account, serialize writes with DBA closure and deny stale delivery after reconnect. |
+| Recover an attempt | [Controller](../../prototypes/e3/activity/Controller.py) and [restart lookup](../../prototypes/e3/interface/AttemptDb.py) | Observe the original key after losing a start reply. Recover the bound UID after slot release. Preserve a draining companion and reconcile before retirement. |
 | Verify compute and persistence | [Offline image](../../Containerfile), [DBA package](../../deploy/e3/README.md) and [comparison](../../prototypes/e3/compare.py) | Exercise the socket under separate user identities. Compare independent CPU trials and review the separate database privileges. |
 
 ## E2 execution path
