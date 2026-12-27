@@ -1,0 +1,125 @@
+{
+  "milestone": "Life Cycle Architecture",
+  "status": "open",
+  "date_utc": "2026-12-27",
+  "code": {
+    "baseline": "9d17200",
+    "controller": "03ef4de"
+  },
+  "managed": {
+    "scope": "snakelab4/dev",
+    "provisioning_event": 206,
+    "login": "verified by BMOps",
+    "workload": "pending",
+    "migration": "pending",
+    "issue": "https://github.com/NadimGhaznavi/bmops/issues/12"
+  },
+  "rehearsal": {
+    "environment": "Independent processes on one workstation. Bubblewrap learner and restricted sidecar. Fixture pod identities.",
+    "replication": "Three synced Galera members, local Unix sockets. Member three read the result after commit.",
+    "trials": [
+      {
+        "epochs": 4,
+        "steps": 195,
+        "elapsed_s": 3.259
+      },
+      {
+        "epochs": 1500,
+        "steps": 359798,
+        "elapsed_s": 219.221
+      }
+    ],
+    "timing": "Seconds from submission through duplicate and readback checks. Includes a deliberate precommit wait. Other tests shared the host.",
+    "tls": "Separate single-member Galera writer over TLS 1.3 with temporary trust. Negative endpoints for TLS 1.2 and plaintext.",
+    "verification": [
+      "Fresh reader observed no partial data after learner exit",
+      "Readback after commit and duplicate ID confirmed",
+      "Credential and schema privileges tested independently",
+      "Controller exercised with simulated events including eviction concurrent with commit"
+    ]
+  },
+  "baseline": {
+    "config_matches": true,
+    "seed": 1970,
+    "attempts": 1,
+    "fields": [
+      "episode",
+      "epsilon",
+      "epsilon_injections",
+      "epsilon_nice_injections",
+      "loss",
+      "outcome",
+      "reward",
+      "score",
+      "seed",
+      "steps"
+    ],
+    "summary": {
+      "completed_epochs": 1500,
+      "epochs": 1500,
+      "epsilon_injections": 2550,
+      "epsilon_nice_injections": 0,
+      "high_score": 43,
+      "last_loss": 1.2022265195846558,
+      "total_reward": 561779.0,
+      "total_steps": 359798
+    },
+    "metrics": {
+      "send_s": 0.09947661124169827,
+      "simulator_s": 216.98102718906011,
+      "socket_bytes": 316659,
+      "startup_s": 0.08658247906714678,
+      "worker_peak_kib": 304044
+    },
+    "comparison": {
+      "short": {
+        "epochs": 1000,
+        "differences": {},
+        "first": null
+      },
+      "long": {
+        "epochs": 1500,
+        "differences": {},
+        "first": null
+      },
+      "control": {
+        "epochs": 1000,
+        "differences": {},
+        "first": null
+      }
+    },
+    "matching_fields": {
+      "packages": true,
+      "python": true,
+      "torch_threads": true,
+      "interop_threads": true,
+      "replay_calls": true,
+      "summary": true,
+      "epochs": true
+    },
+    "packages_count": 30,
+    "python": "3.13.5",
+    "torch_threads": 1,
+    "interop_threads": 4,
+    "canonical_epochs_sha256": "7270351192ea8a090756fa19052f2e321a56d4e46a85df34e22e220767d42210"
+  },
+  "reference": "Saved single-server E2 short, long and control trials. Epoch digest uses prototypes.e2.entity.encode of the complete ordered list in UTF-8.",
+  "tests": {
+    "pod_long": {
+      "passed": 4,
+      "skipped": 1
+    },
+    "pod_tls": {
+      "passed": 5,
+      "skipped": 0
+    },
+    "storage_with_controller": {
+      "passed": 23,
+      "skipped": 0
+    },
+    "regression_before_controller": {
+      "passed": 332,
+      "skipped": 5
+    }
+  }
+}

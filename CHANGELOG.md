@@ -9,6 +9,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+The independent learner and sidecar reproduced all 1,500 E2 epochs on three local Galera members. BMOps verified the 4.x development database login. The managed K3s demonstration remains open.
+
+### Fixed
+
+- Return the original simulation ID for covered requests while Pine is running or retiring a pod. Keep the slot closed to new work until retirement.
+
+### Changed
+
+- Updated the deployment diagram and E3 review with Pine ownership, trial evidence and the remaining managed acceptance checks.
+- Adopted BMOps Pine 0.6.0 for the E3 disposable attempt contract.
+- Reconciled the 4.x development enrollment and documented the outstanding BMOps request for disposable K3s attempts.
+- Adopted the BMOps 0.5.0 skill and BMUML 1.5.0 viewer. Verified all 13 BMForge skill pins against 0.39.5.
+
+### Added
+
+- Pinned the nine-table migration and module inputs and rehearsed the DBA grants with separate temporary identities.
+- Added scoped Pine start, observe and retirement with durable recovery of lost replies and reconciliation against Galera.
+- Packaged the E3 CPU learner and persistence sidecar together for the Pine template, with a locked offline smoke test.
+- Added the 4.x development manifest and recorded the verified Galera login and remaining workload checks in [BMOps #12](https://github.com/NadimGhaznavi/bmops/issues/12).
+- Reconcile a bound pod after controller restart. Test uncertain observations, sidecar drain, eviction, an assigned limit and a racing commit.
+- Added an optional 1,500-epoch baseline and full result export to the independent learner and sidecar tests.
+- Added the development sidecar entry point and a private Galera TLS rehearsal using temporary certificates.
+- Added an independent learner and persistence sidecar rehearsal with an isolated nine-table schema and a restricted database user.
+- Bound an attempt to a namespace and immutable pod UID. Tested controller restart and same-name replacement with fixture metadata and actual Galera reads.
+- Recheck admission once after a Galera certification conflict so concurrent submissions to two writers can resolve to the same simulation ID.
+- Exercise lost commit replies and rollback across separate Galera members, comparing all 1,500 epoch records after reconnection.
+- Added a disposable three-member Galera fixture for the Life Cycle Architecture checks. The members use a private Linux network and accept SQL over temporary Unix sockets.
+- Verified the 1,000-epoch prefix across three independent simulations and detected the deliberately budget-dependent trainer. Added optional dataset export to the E2 harness.
+- Distinguished trial timeouts from worker loss. Measure the local sidecar's own memory high-water mark after process startup.
+- Added a controlled trainer exception at epoch 1,200 to check that buffered data stays private and a 1,199-epoch request remains eligible.
+- Added workload supervision, operator-authorized retry after a halt and tests that interrupt the final transaction on either side of commit.
+- Streamed epoch records to a separate local sidecar over a Unix socket. The sidecar retains the buffer while confirming the final write.
+- Added transactional matching, slot reservation, attempt ownership, conditional completion and range reads against a disposable MariaDB database.
+- Traced the E2 owner and the sidecar through the UP guides, including a BMUML activity diagram for uncertain commits.
+- Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
+- Recorded the E1 replay comparison, isolated-worker limits and the next recovery demonstration. All four baseline records matched the original simulator.
+- Added a direct comparison to the original simulator, model output checks and a full-suite option for the disposable database harness.
+- Ran the existing CPU simulator through version-selected factories with an alternative replay algorithm. Added nested read-only configuration, combined dependency checks and runtime diagnostics.
+- Started E1 after architect concurrence. Added role-specific MariaDB versioning, independent retrieval, rejection history, isolated inspection and a concurrent registration check.
+- Modelled the module catalogue, requests, attempts and results. Worked through the eight module selections and failure thresholds in T01.
+- Traced ownership through registration, observation, cancellation and completion. Added recovery procedures for lost replies, retired workers and loss of the in-memory buffer.
+- Assessed Life Cycle Objectives, ranked the use cases and identified six architectural risks. Refined T07 to compare independent executions before checking reuse.
+- Compared two historical 500-epoch artifacts and documented runtime drift.
+- Recorded the three local runs, their resource use and the limits of this evidence. Outlined the first Elaboration increment and the conditions for advancing it.
+- Added an independent CPU comparison for T07. Checks cover a budget-dependent schedule, missing data and differing losses in two archived runs with identical settings.
+- Clarified D-73. Snake Lab assumes Galera, FreeIPA and K3s are available. Recovery covers dropped connections and worker loss. Site outages are outside scope.
+
 ## [4.0.1] - 2026-12-26 @ 17:43
 
 ### Summary

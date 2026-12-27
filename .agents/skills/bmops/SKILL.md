@@ -1,6 +1,6 @@
 ---
 name: bmops
-description: Use the BMOps workstation CLI from an application checkout to discover IT services, request infrastructure, check delivery or recover from an interrupted request. Use for managed HTTPS, MariaDB, certificates and storage offered by BMOps.
+description: Discover and request BMOps IT services from an application checkout, check delivery or recover interrupted requests. Use the workstation CLI for managed HTTPS, MariaDB, certificates and storage. Draft or file GitHub issues for new services and improvements to existing offers.
 ---
 
 # BMOps application services
@@ -11,10 +11,10 @@ owner's approved BMOps release and commit. Follow the README adoption procedure
 if missing, ambiguous or changed. A legacy `bmforge-bmops` pin is independent.
 Never replace it or fall back to it. Read these files offline without a ticket.
 
-## Before live work
+## Before live BMOps work
 
 Identify the application goal, environment, endpoint and authorized role.
-Check `bmops --version` offline. This guidance supports stable 0.2.x, 0.3.x and 0.4.x clients
+Check `bmops --version` offline. Pine requires a stable 0.6.x client
 and catalog protocol 1. Stop on an incompatible or missing client and report
 the required version. Skill adoption grants no permission to contact a service.
 
@@ -40,10 +40,42 @@ The bundled offline check accepts saved catalog JSON on stdin, for example
 `python3 .agents/skills/bmops/scripts/check-catalog.py reccity dev managed_https < catalog.json`.
 A listed service still needs its documented contract and permissions.
 
-Report gaps to the owner with the goal, scope, client and protocol versions,
-missing capability, safe error and observed impact. Prepare a sanitized
-BMOps issue or update for https://github.com/NadimGhaznavi/bmops/issues
-(managed HTTPS is #4). Send only with authorization. Preserve working services.
+## Propose a new or improved service
+
+Use this path when an owner needs a capability beyond the current offer.
+An offline proposal needs no live discovery. Preserve working services.
+GitHub cannot grant access, provision resources or authorize deployment.
+
+1. **Classify the need.** Compare the goal with the approved contract and
+   any valid scoped catalog. For a supported operation use the normal
+   request procedure when authorized. For denial, missing permissions or
+   an unexpected enrollment, resolve access and state with BMOps first.
+   Report failures of documented behavior as defects. A missing service or a
+   needed change to the contract belongs in a proposal. State what remains
+   unknown if discovery was unavailable.
+2. **Find the right thread.** Search open and closed
+   [BMOps issues](https://github.com/NadimGhaznavi/bmops/issues?q=is%3Aissue)
+   by capability and outcome, using public terms. Read the discussion.
+   For an open match, draft only new evidence or return the link if it
+   already covers the need. Check a closed issue's resolution against
+   the relevant release. Link a distinct follow-up to its predecessor,
+   as RecCity's route extension (#8) followed managed HTTPS (#4).
+3. **Draft for review.** Use [the bundled template](assets/service-request.md)
+   for one outcome. Title it `[Service] <outcome>`. Include a concrete
+   owner check and what must keep working. For example, allow an approved
+   photo upload, reject an oversized one and preserve GET /. Summarize
+   evidence in your own words. Omit secrets, personal data, internal
+   addresses, raw logs, manifests and catalog dumps from drafts and searches.
+4. **Submit only with explicit authorization** for the issue or comment
+   in `NadimGhaznavi/bmops`, even when working in another repository.
+   Otherwise return the proposed text and destination. If GitHub
+   is unavailable, keep the draft and flag any pending duplicate check.
+   After posting, return the confirmed URL and next action. If submission is uncertain,
+   reread the thread or search before retrying.
+5. **Follow up.** Link the issue to the application's UP scenario when
+   maintaining its docs. Track the decision and supported release. After
+   approved adoption, recheck the scoped offer and repeat the owner's
+   acceptance checks with separate authorization for live work.
 
 ## Check managed HTTPS
 
@@ -53,8 +85,8 @@ without `managed_https` means the service is not offered there.
 `enrollment.not_found` can also mean a different owner holds the
 enrollment. Reconcile ownership before attempting a write.
 
-For an existing endpoint, use the complete project manifest and a
-0.4.x client. With read access, run these commands from the application.
+For an existing endpoint, use the complete project manifest.
+With read access, run these commands from the application.
 
 ```sh
 bmops status bmops.json --lab --json --details
@@ -90,8 +122,8 @@ on each worker and repeat both checks. See `docs/reccity.md` and
    Run `bmops validate --json` then
    `bmops request database --if-match "$revision" --lab --json`.
    Expect database_requested. Never re-enroll to change services.
-   For a ready database-only enrollment, client and server 0.2.5 or later
-   can instead offer `request` for `managed_https`. Keep the database
+   For a ready database-only enrollment, the catalog can instead offer
+   `request` for `managed_https`. Keep the database
    unchanged. Add only the offered backend as `managed_https`, validate
    and use `bmops request managed_https bmops.json --if-match "$revision" --lab --json --details`.
    Expect `https_requested` and the original ready database. Do not renew
@@ -114,8 +146,8 @@ on each worker and repeat both checks. See `docs/reccity.md` and
 
 ## Request application activation
 
-Use BMOps 0.4.1 or later on both sides. Require the activation submit
-offer and verify the release tag, repository, commit and digest in inventory.
+Require the activation submit offer and verify the release tag,
+repository, commit and digest in inventory.
 Keep the complete current enrollment file. Declare the workload, runtime
 reference, port, private readiness, audience and exact routes in a separate
 nonsecret plan. Include the logical database, read-only mount, migration
@@ -132,7 +164,8 @@ Never approve or attest delivery as an application agent. After a verified
 result and authorized owner checks, use
 `bmops progress bmops.json --event "$event" --state accepted --lab --json`
 or `--state disputed --reason acceptance` on failure. Use cancelled to
-withdraw before preparation starts. Escalate unavailable offers to BMOps.
+withdraw before preparation starts. For gaps in the activation contract,
+follow [the proposal process](#propose-a-new-or-improved-service).
 
 ## Propose a RecCity route change
 
@@ -162,7 +195,6 @@ Issue 8 records the product gap. Only the operator can activate a route.
 
 ## Review supplied services and request delivery
 
-These commands require a 0.3.x or 0.4.x client and a matching service.
 Check the catalog before submitting delivery requests. For a scoped inventory use
 `bmops inventory --lab --json`. Read the enrollment and service records.
 Use `bmops history --lab --json` for attempts and retired records. Add
@@ -179,3 +211,21 @@ Check the returned scope, state and recorded digest. A requested or failed
 event is never proof of deployment. Escalate uncertainty to the operator.
 Keep publisher access, replication, cluster changes and delivery attestations
 with BMOps. Never run a direct push or sync as a client.
+
+## Run a disposable Snake Lab 4.x attempt
+
+Only the authorized `snakelab4/dev` owner may use these operations. Require
+the `attempt` catalog offer and the specific operation before each call.
+Compare the approved template, repository, tag and digest with the verified
+publication. Keep placement, database grants and credential delivery with
+the operator. Never submit pod specifications or credentials.
+
+Use `--lab --json` with the 4.x manifest and the controller's durable
+`--simulation` and `--attempt` values. For `start-attempt` also supply the
+approved `--template`, `--tag` and `--digest`. After a lost reply use
+`observe-attempt` with the original key or replay the exact start. Bind
+the namespace and UID once. Preserve healthy or draining work and hold
+uncertain outcomes for reconciliation. A missing observation cannot establish
+eviction. Snake Lab owns result verification and retries. After a terminal
+observation and database reconciliation, use `retire-attempt` with the
+original key and `--uid`. Require `retired` before the next attempt.

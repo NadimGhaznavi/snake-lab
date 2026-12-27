@@ -79,7 +79,7 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-{name.lower()}
 permalink: {route(name)}
-description: "Snake Lab Server 4.x · Unified Process Inception review"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {{% include ver4-nav.html %}}
 
@@ -92,8 +92,8 @@ description: "Snake Lab Server 4.x · Unified Process Inception review"
 
 
 def refresh():
-    if bmuml.__version__ != "1.4.0":
-        raise ValueError("Review the viewer integration before changing BMUml 1.4.0")
+    if bmuml.__version__ != "1.5.0":
+        raise ValueError("Review the viewer integration before changing BMUml 1.5.0")
     pages = {}
     for name in PAGES:
         source = (ROOT / "docs/up" / (name + ".md")).read_text(encoding="utf-8")

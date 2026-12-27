@@ -1,0 +1,142 @@
+{
+  "milestone": "Life Cycle Architecture",
+  "status": "open",
+  "scope": "Three private MariaDB processes on one Linux host, Unix sockets, local CPU workers",
+  "target": {
+    "catalog": "authorization.denied",
+    "managed_database": "untested",
+    "k3s": "untested"
+  },
+  "members": [
+    {
+      "member": "node1",
+      "size": 3,
+      "server": "11.8.9-MariaDB-0+deb13u1 from Debian",
+      "sync_wait": 1,
+      "provider": "4.23(rXXXX)"
+    },
+    {
+      "member": "node2",
+      "size": 3,
+      "server": "11.8.9-MariaDB-0+deb13u1 from Debian",
+      "sync_wait": 1,
+      "provider": "4.23(rXXXX)"
+    },
+    {
+      "member": "node3",
+      "size": 3,
+      "server": "11.8.9-MariaDB-0+deb13u1 from Debian",
+      "sync_wait": 1,
+      "provider": "4.23(rXXXX)"
+    }
+  ],
+  "one_cluster": true,
+  "admission": {
+    "initial_failure": 1213,
+    "retry_limit": 1,
+    "observed": "one ID, one duplicate, one stored reservation"
+  },
+  "recovery": {
+    "commit_member": 1,
+    "reconnect_member": 2,
+    "read_member": 3,
+    "synthetic_epochs": 1500,
+    "finish_calls_before_commit_loss": 2,
+    "finish_calls_after_commit_loss": 1
+  },
+  "pod_identity": "Fixture metadata only. Controller lookup against replicated rows.",
+  "baseline": "examples/transformer-epsilon.json",
+  "fixture": "tests.test_e2_live.LiveTests.test_prefix",
+  "long_run": {
+    "discovery_revision": "558e0ef",
+    "command": "venv/bin/python -B scripts/run-galera-tests.py --long",
+    "discovered": 22,
+    "skipped": 0,
+    "seconds": 764.242
+  },
+  "storage": {
+    "revision": "790a884",
+    "command": "venv/bin/python -B scripts/run-galera-tests.py --storage-only",
+    "discovered": 20,
+    "skipped": 0,
+    "seconds": 4.672
+  },
+  "regression": {
+    "revision": "790a884",
+    "command": "venv/bin/python -B scripts/run-database-tests.py --all --e1 --e2",
+    "discovered": 332,
+    "skipped": 4,
+    "seconds": 277.67
+  },
+  "trials": [
+    {
+      "send_s": 0.09097537689376622,
+      "simulator_s": 170.67408974294085,
+      "socket_bytes": 211824,
+      "startup_s": 1.6257846809457988,
+      "worker_peak_kib": 305416,
+      "status": "completed",
+      "simulation_id": "2617364535d1437796560ddbc9422279",
+      "attempt": 1,
+      "commit_s": 0.026149581070058048,
+      "sidecar_peak_kib": 37632,
+      "budget": 1000,
+      "steps": 220134,
+      "events_observed": 1000,
+      "total_s": 173.50013365899213,
+      "torch": "2.8.0+cpu",
+      "python": "3.13.5"
+    },
+    {
+      "send_s": 0.14909532363526523,
+      "simulator_s": 333.98986103606876,
+      "socket_bytes": 316659,
+      "startup_s": 1.6811502280179411,
+      "worker_peak_kib": 304036,
+      "status": "completed",
+      "simulation_id": "52b8285cf84649ae8e2b716dc2200cd4",
+      "attempt": 1,
+      "commit_s": 0.037817661999724805,
+      "sidecar_peak_kib": 38432,
+      "budget": 1500,
+      "steps": 359798,
+      "events_observed": 1500,
+      "total_s": 336.9344990949612,
+      "torch": "2.8.0+cpu",
+      "python": "3.13.5"
+    },
+    {
+      "send_s": 0.08677030587568879,
+      "simulator_s": 167.1378887280589,
+      "socket_bytes": 211824,
+      "startup_s": 2.0530346219893545,
+      "worker_peak_kib": 303124,
+      "status": "completed",
+      "simulation_id": "9afa7a3864c04664adc7db6791220d58",
+      "attempt": 1,
+      "commit_s": 0.035217379103414714,
+      "sidecar_peak_kib": 37496,
+      "budget": 1000,
+      "steps": 220134,
+      "events_observed": 1000,
+      "total_s": 170.48885391897056,
+      "torch": "2.8.0+cpu",
+      "python": "3.13.5"
+    }
+  ],
+  "prefix": {
+    "epochs": 1000,
+    "differences": {},
+    "first": null
+  },
+  "repeat": {
+    "epochs": 1000,
+    "differences": {},
+    "first": null
+  },
+  "observed_at_400": [
+    1000,
+    1500,
+    1000
+  ]
+}

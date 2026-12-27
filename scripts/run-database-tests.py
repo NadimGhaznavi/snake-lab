@@ -2,10 +2,12 @@
 """Run DAL tests on a disposable local MariaDB, then remove its data.
 
 Run with: venv/bin/python scripts/run-database-tests.py
+Add --e1 to include the local architecture fixtures (Linux bubblewrap required).
 Requires mariadb-install-db and mariadbd, plus permission to open local sockets.
 No installed Snake Lab database or credentials are used.
 """
 
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -18,6 +20,14 @@ import pymysql
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--e1", action="store_true", help="Include isolated Elaboration E1 checks")
+    parser.add_argument("--all", action="store_true", help="Run full test discovery on the disposable database")
+    parser.add_argument("--e2", action="store_true", help="Exercise durable E2 admission and recovery")
+    parser.add_argument("--long", action="store_true", help="Run the E2 1000/1500 CPU pair and independent 1000 control")
+    args = parser.parse_args()
+    if args.long:
+        args.e2 = True
     root = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix='snake-live-dal-', dir='/tmp') as directory:
         work = Path(directory)
@@ -54,11 +64,24 @@ def main():
                             raise RuntimeError((work / 'server.log').read_text())
                         time.sleep(0.1)
                 env = dict(os.environ, SNAKELAB_TEST_DB_SOCKET=db_socket, SNAKELAB_TEST_DB_PORT=str(port))
-                result = subprocess.run([
-                    sys.executable, '-m', 'unittest',
+                if args.e1:
+                    env["SNAKELAB_E1_LOCAL"] = "1"
+                selection = [
                     'tests.test_database_integration', 'tests.test_database_migration',
-                    'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark', '-v',
-                ], cwd=root, env=env)
+                    'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark',
+                ]
+                if args.e1:
+                    selection.extend(['tests.test_e1_catalogue', 'tests.test_e1_runtime'])
+                if args.e2:
+                    env["SNAKELAB_E2_LOCAL"] = "1"
+                    selection.extend(["tests.test_e2_execution", "tests.test_e2_recovery", "tests.test_e2_live",
+                                      "tests.test_pod_attempt"])
+                if args.long:
+                    env["SNAKELAB_E2_LONG"] = "1"
+                if args.all:
+                    selection = ['discover', '-s', 'tests']
+                result = subprocess.run([sys.executable, '-B', '-m', 'unittest', *selection, '-v'],
+                                        cwd=root, env=env)
             finally:
                 server.terminate()
                 try:
