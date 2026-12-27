@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.4] - 2026-12-27 @ 08:52
+
 ### Summary
 
 The Snake Lab owner can manage a development attempt from Sally while two restricted processes on Wintermute handle registration and execution records. Managed trial evidence is still pending.
