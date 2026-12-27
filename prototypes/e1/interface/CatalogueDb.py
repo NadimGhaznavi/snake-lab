@@ -11,7 +11,7 @@ class CatalogueDb:
     def read(self, role: Role, version: int) -> Module:
         if type(version) is not int or version < 1:
             raise ValueError(f"Invalid {role} version")
-        row = self.db.select("e1_modules", ("source", "requirements", "origin"),
+        row = self.db.select("e1_modules", ("source", "requirements", "origin", "registered_at"),
                              where={"role": role, "version": version}, one=True)
         if row is None:
             raise LookupError(f"Unknown {role} version {version}")

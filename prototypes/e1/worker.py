@@ -37,7 +37,7 @@ def load(role, source):
     exec(compile(source, module.__name__ + ".py", "exec"), module.__dict__)
     for name, parameters in (("validate_config", ("config",)), FACTORIES[role]):
         fn = getattr(module, name, None)
-        if not callable(fn) or inspect.iscoroutinefunction(fn) or inspect.isgeneratorfunction(fn):
+        if not callable(fn) or inspect.iscoroutinefunction(fn) or inspect.isgeneratorfunction(fn) or inspect.isasyncgenfunction(fn):
             raise TypeError(f"Expected synchronous {name}")
         signature = inspect.signature(fn)
         if tuple(signature.parameters) != parameters or any(

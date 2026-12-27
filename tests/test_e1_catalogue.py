@@ -1,6 +1,7 @@
 """E1. Run with the disposable MariaDB harness, never an installed database."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from multiprocessing import get_context
 from importlib.metadata import version
 import json
 import os
@@ -16,6 +17,7 @@ import pymysql
 from prototypes.e1.activity.Catalogue import Catalogue
 from prototypes.e1.activity.Experiment import Experiment
 from prototypes.e1.demo import run_pair
+from scripts.check_epoch_prefix import simulate
 from tests.test_e1_runtime import fixture_wheel, settings
 from prototypes.e1.entity import Role, normalize
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
@@ -84,6 +86,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertTrue(register(Role.REPLAY, SOURCE, " NumPy == " + version("numpy") + " # pinned").duplicate)
         reader = self.connect()
         original = reader.read(Role.REPLAY, 1)
+        self.assertIsNotNone(original.registered_at)
         self.assertEqual((original.source, original.origin), (SOURCE, "builtin"))
         self.assertEqual(reader.read(Role.REPLAY, 2).requirements, pin)
         with self.assertRaises(LookupError):
@@ -121,6 +124,12 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual([row["seed"] for row in demo["A"]["epochs"]],
                          [row["seed"] for row in demo["B"]["epochs"]])
         self.assertNotEqual(demo["A"]["epochs"], demo["B"]["epochs"])
+        # A separate process uses the shipped setup without any versioned factories.
+        original = json.loads((ROOT / "examples/transformer-epsilon.json").read_text())
+        with ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn")) as pool:
+            _, epochs = pool.submit(simulate, original | {"epochs": 4}, 1).result()
+        self.assertEqual(demo["A"]["epochs"], epochs)
+        demo["reference_epochs"] = epochs
         print("E1 report " + json.dumps(demo), flush=True)
 
     def test_combination_conflict_preserves_original_registrations(self):

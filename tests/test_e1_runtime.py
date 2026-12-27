@@ -104,6 +104,32 @@ def build_replay(config): return Invalid()
         self.assertIn("states", result["error"])
         self.assertNotIn("epochs", result)
 
+    def test_nested_arrays_are_read_only(self):
+        options = {"windows": [{"length": 2}]}
+        sources = {role: (HERE / "builtin" / f"{role}.py").read_text() for role in Role}
+        sources[Role.MODEL] = """
+def validate_config(config):
+    config['model_options']['windows'][0]['length'] = 4
+    return []
+def build_model(config): pass
+"""
+        result = LocalWorker().call("run", config=settings() | {"model_options": options},
+                                    sources=sources, pins={})
+        self.assertEqual((result["status"], result["operation"]), ("failed", "validate_config"))
+        self.assertIn("TypeError", result["error"])
+
+    def test_model_shape_error_survives_nested_trainer_calls(self):
+        result = self.run_modules(model="""
+import torch
+def validate_config(config): return []
+def build_model(config):
+    return torch.nn.Sequential(torch.nn.Flatten(), torch.nn.Linear(96, 2))
+""")
+        self.assertEqual((result["status"], result["role"], result["operation"]),
+                         ("failed", "model", "forward"))
+        self.assertIn("float32", result["error"])
+        self.assertNotIn("epochs", result)
+
     def test_offline_packages_are_disposable(self):
         with TemporaryDirectory() as directory:
             fixture_wheel(directory, 1)

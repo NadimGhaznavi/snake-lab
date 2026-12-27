@@ -22,6 +22,7 @@ import pymysql
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--e1", action="store_true", help="Include isolated Elaboration E1 checks")
+    parser.add_argument("--all", action="store_true", help="Run full test discovery on the disposable database")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix='snake-live-dal-', dir='/tmp') as directory:
@@ -61,12 +62,16 @@ def main():
                 env = dict(os.environ, SNAKELAB_TEST_DB_SOCKET=db_socket, SNAKELAB_TEST_DB_PORT=str(port))
                 if args.e1:
                     env["SNAKELAB_E1_LOCAL"] = "1"
-                result = subprocess.run([
-                    sys.executable, '-m', 'unittest',
+                selection = [
                     'tests.test_database_integration', 'tests.test_database_migration',
-                    *(['tests.test_e1_catalogue', 'tests.test_e1_runtime'] if args.e1 else []),
-                    'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark', '-v',
-                ], cwd=root, env=env)
+                    'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark',
+                ]
+                if args.e1:
+                    selection.extend(['tests.test_e1_catalogue', 'tests.test_e1_runtime'])
+                if args.all:
+                    selection = ['discover', '-s', 'tests']
+                result = subprocess.run([sys.executable, '-B', '-m', 'unittest', *selection, '-v'],
+                                        cwd=root, env=env)
             finally:
                 server.terminate()
                 try:

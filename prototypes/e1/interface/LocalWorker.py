@@ -48,9 +48,16 @@ class LocalWorker:
                 reply = json.load(output)
         except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
             raise WorkerUnavailable("Isolated worker did not return a report") from exc
-        if (not isinstance(reply, dict) or reply.get("ok") is not True
-                or ("error" in reply and (not isinstance(reply["error"], str) or not reply["error"]))
-                or ("error" not in reply and operation == "parse" and not isinstance(reply.get("tree"), str))
-                or ("error" not in reply and operation == "inspect" and reply.get("checked") is not True)):
+        if not isinstance(reply, dict) or reply.get("ok") is not True:
             raise WorkerUnavailable("Invalid worker response")
+        if operation == "run":
+            if reply.get("status") not in ("completed", "rejected", "failed"):
+                raise WorkerUnavailable("Missing execution outcome")
+        elif "error" in reply:
+            if not isinstance(reply["error"], str) or not reply["error"]:
+                raise WorkerUnavailable("Missing diagnostic")
+        elif operation == "parse" and not isinstance(reply.get("tree"), str):
+            raise WorkerUnavailable("Missing syntax tree")
+        elif operation == "inspect" and reply.get("checked") is not True:
+            raise WorkerUnavailable("Missing inspection result")
         return reply

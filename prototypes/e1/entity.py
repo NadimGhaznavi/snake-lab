@@ -1,6 +1,7 @@
 """UC-005/006. Client-declared requirements and immutable catalogue records."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 import re
 from typing import Final
@@ -31,6 +32,7 @@ class Module:
     source: str
     requirements: str
     origin: str
+    registered_at: datetime | None = None
 
 
 @dataclass(frozen=True)
