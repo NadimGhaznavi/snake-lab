@@ -6,7 +6,18 @@
 
 ## Target demonstration
 
-**Access check.** BMOps Maple 0.5.0 denied the development catalog lookup. An authorization denial leaves the service offer unknown. [BMOps issue #12][bmops-lca] tracks confirmation of the development scope, owner access and managed workload path. Recheck the catalog and inventory after BMOps confirms access. Keep the running service and existing databases outside this exercise.
+**Scope for 4.x.** Use [bmops.json](../../bmops.json) with the `snakelab4/dev` owner role. Leave Snake Lab 3.x and the running Ax3l 5.x experiment alone. Never run the native upgrade or reuse their credentials or research data for this demonstration.
+
+**Owner check.** From the 4.x checkout with a valid ticket and the Maple 0.5.x client, run the following read-only checks.
+
+```sh
+bmops validate --json
+bmops catalog --lab --json
+bmops inventory --lab --json
+bmops history --provisioning --lab --json
+```
+
+On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. Event 200 reserved `bmdevsnakelab4` and event 206 recorded it as ready. BMOps verified the TLS login after revoking temporary vault creation rights. The database was empty at handoff. Review the release migration separately. Keep the recorded enrollment and check its latest state before requesting any change. [BMOps issue #12][bmops-lca] tracks the remaining managed checks. A database inspection verifies the BMOps login path. The trusted sidecar still needs its own delivery and recovery tests.
 
 [bmops-lca]: https://github.com/NadimGhaznavi/bmops/issues/12
 

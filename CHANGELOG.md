@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-The Life Cycle Architecture demonstration exercises E2 on three local Galera members. Managed K3s and Galera verification remains open. The running service is unchanged.
+E2 passed on three local Galera members. Snake Lab 4.x now has a dedicated BMOps development database with a verified login.
 
 ### Changed
 
@@ -19,6 +19,7 @@ The Life Cycle Architecture demonstration exercises E2 on three local Galera mem
 
 ### Added
 
+- Added the 4.x development manifest and recorded the verified Galera login and remaining workload checks in [BMOps #12](https://github.com/NadimGhaznavi/bmops/issues/12).
 - Bound an attempt to a namespace and immutable pod UID. Tested controller restart and same-name replacement with fixture metadata and actual Galera reads.
 - Recheck admission once after a Galera certification conflict so concurrent submissions to two writers can resolve to the same simulation ID.
 - Exercise lost commit replies and rollback across separate Galera members, comparing all 1,500 epoch records after reconnection.

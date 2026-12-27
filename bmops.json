@@ -1,0 +1,8 @@
+{
+  "application": "snakelab4",
+  "environment": "dev",
+  "database": {
+    "engine": "mariadb",
+    "name": "snakelab4"
+  }
+}
