@@ -12,7 +12,7 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 
 **4.x design · Elaboration E2.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
-**Life Cycle Architecture remains open.** [The Galera exercise]({{ '/ver4.x/tests/' | relative_url }}#galera-demonstration) exposed a race between database writers. [The assessment]({{ '/ver4.x/iterations/' | relative_url }}#life-cycle-architecture) separates that evidence from the remaining [K3s and managed database checks]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration).
+**Life Cycle Architecture remains open.** [The Galera exercise]({{ '/ver4.x/tests/' | relative_url }}#galera-demonstration) exposed a race between database writers. The [sidecar rehearsal]({{ '/ver4.x/tests/' | relative_url }}#sidecar-rehearsal) checks how a complete dataset survives learner exit. [The assessment]({{ '/ver4.x/iterations/' | relative_url }}#life-cycle-architecture) separates that evidence from the remaining [K3s and managed database checks]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration).
 
 **E2 result.** [Recover and read]({{ '/ver4.x/iterations/' | relative_url }}#e2-assessment) follows one simulation through a lost reply, a replacement worker and a complete historical read. Review the [local measurements]({{ '/ver4.x/tests/' | relative_url }}#e2-results), [recovery decisions]({{ '/ver4.x/iterations/' | relative_url }}#after-a-lost-commit-reply) and [deployment limits]({{ '/ver4.x/deployment/' | relative_url }}#local-e2-boundary).
 

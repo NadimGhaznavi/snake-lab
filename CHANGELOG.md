@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-E2 passed on three local Galera members. Snake Lab 4.x now has a dedicated BMOps development database with a verified login.
+The independent learner and sidecar reproduced all 1,500 E2 epochs on three local Galera members. BMOps verified the 4.x development database login. The managed K3s demonstration remains open.
 
 ### Changed
 

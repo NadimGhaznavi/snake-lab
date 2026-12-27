@@ -115,10 +115,10 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 | R2 · Can two writers assign two IDs? | The first concurrent trial exposed a transaction conflict. Repeating the entire admission decision once after the confirmed abort returned a single ID and one duplicate. | Confirm the routing policy and consistency guarantees of the managed endpoint. |
 | R2 · Can the controller recover ownership? | A new reader recovered the attempt binding. A changed UID under the old pod name failed the identity check. The test supplied the pod metadata. | Restart the controller with a live attempt. Verify effective pod identity, health, eviction and enforcement of the retry limit. |
 | R2 · Can we resolve an uncertain commit? | Reconnecting on a second member distinguished a committed result from an interrupted write. A third member confirmed all 1,500 synthetic records. | Demonstrate the same cases through the assigned endpoint and credential path. |
-| R3 and R4 · Is the execution boundary acceptable? | The local worker runs reviewed code inside Bubblewrap. The game and client logic still share a process. | Demonstrate effective pod, package, resource, network and credential boundaries. Ax3l still reviews client logic. |
+| R3 and R4 · Is the execution boundary acceptable? | The [sidecar rehearsal]({{ '/ver4.x/tests/' | relative_url }}#sidecar-rehearsal) separates the database account and learner. The game and client code still share a process. | Demonstrate effective pod, package, resource, network and credential boundaries. Ax3l still reviews client logic. |
 | R1, R5 and R6 · Can the campaign rely on the results? | The CPU comparison and measurements cover one workstation runtime. | Compare the registered baseline and replacement on the assigned images and hardware. Review the acceptable campaign duration with Ax3l. |
 
-Continue Elaboration until the live evidence is reviewed. The architecture decision covers normal service availability under D-73. It excludes a site outage.
+The recovery activity now handles confirmed eviction, an assigned limit and a concurrent commit using supplied observations. Continue Elaboration until the live evidence is reviewed. The architecture decision covers normal service availability under D-73. It excludes a site outage.
 
 ### E2 assessment
 

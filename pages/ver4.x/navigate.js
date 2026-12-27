@@ -25,8 +25,8 @@
     catalogue: [['Register', 'uc-005/'], ['Retrieve source', 'uc-006/']],
     checker: [['Registration', 'uc-005/#model-checker'], ['Deployment', 'deployment/#model-checker']],
     loader: [['Python interface', 'uc-005/#python-interface']],
-    sidecar: [['Commit', 'uc-002/#model-sidecar'], ['Result flow', 'deployment/#result-flow'], ['Components', 'implementation/#model-sidecar']],
-    pod: [['Execution', 'design/#executing-a-run'], ['Components', 'implementation/']],
+    sidecar: [['Sidecar rehearsal', 'tests/#sidecar-rehearsal'], ['Commit', 'uc-002/#model-sidecar'], ['Result flow', 'deployment/#result-flow'], ['Components', 'implementation/#model-sidecar']],
+    pod: [['Attempt handoff', 'deployment/#attempt-handoff'], ['Execution', 'design/#executing-a-run'], ['Components', 'implementation/']],
     service: [['BMOps services', 'deployment/#services-requested-from-bmops'], ['Recovery', 'design/#recovery']],
   };
 

@@ -29,6 +29,27 @@ Use a Linux host with user and network namespaces, iproute2, util-linux, MariaDB
 - `venv/bin/python -B scripts/run-galera-tests.py --long` passed 22 checks, including the three independent CPU runs. Discovery preceded the additional race and binding checks above.
 - `venv/bin/python -B scripts/run-database-tests.py --all --e1 --e2` passed 328 checks. The four skips cover the three multi-member cases and the long comparison, exercised separately.
 
+## Sidecar rehearsal
+
+**T03, T06 and T07 · Local evidence.** The [independent learner and sidecar](../../tests/test_pod_attempt.py) ran the registered replay replacement for four epochs, then the original baseline for 1,500 in a fresh socket directory. Each run finished in one attempt. [Measurements and comparison](../../artifacts/lca-pod.json) cover a shared workstation. Pod identity and lifecycle observations came from fixtures. [Managed acceptance](deployment.md#target-demonstration) remains open.
+
+| Check | Observed result |
+| --- | --- |
+| Separation | A separate migration account created all nine tables. The restricted runtime could neither change the schema nor modify modules. The learner ran in a separate Bubblewrap namespace with a read-only socket mount. |
+| Learner exit | The test held the sidecar before commit. With the learner gone, member three saw the binding and no dataset. After commit it returned the same result as the writer. A duplicate returned that ID. |
+| Repeatability | The 1,500-epoch trial completed 359,798 moves in 219.221 seconds including the deliberate wait and readback. All ten fields matched the [E2 reference](tests.md#e2-results) at every epoch. Both shorter prefixes matched through 1,000. All 30 package versions, Python, thread settings, replay counts and summary agreed. |
+| TLS | A separate single-member Galera writer accepted the restricted login over TLS 1.3. Reconnection restored synchronized reads. Wrong hostname, untrusted or missing CA, insecure file mode, TLS 1.2 and plaintext all failed. This exercise used temporary credentials and separate negative endpoints. |
+| Recovery | The [controller tests](../../tests/test_e2_execution.py) preserved healthy and draining attempts, waited on unavailable or mismatched observations, and rejected a late result following eviction. A concurrent commit survived an eviction report. An assigned limit ended the run. |
+
+### Reproduce the sidecar rehearsal
+
+Use the [Galera prerequisites](tests.md#reproduce-galera), OpenSSL and [the sidecar driver](../../prototypes/e2/requirements.txt). Set `SNAKELAB_POD_EVIDENCE` to a new absolute file path for a full baseline export. Compare its ordered epoch records using [the field comparison](../../scripts/check_epoch_prefix.py) with the three [E2 exports](tests.md#reproduce-e2). Verify equal length for the two long datasets and check runtime metadata separately.
+
+- `venv/bin/python -B scripts/run-galera-tests.py --pod --long` passed four checks. The TLS case runs separately.
+- `venv/bin/python -B scripts/run-galera-tests.py --pod-tls` passed five checks.
+- `venv/bin/python -B scripts/run-galera-tests.py --storage-only` passed 23 checks including the bound controller.
+- Before the three new controller checks, the full disposable database suite passed 332 tests. Five skipped cases require opt-in CPU, replication or TLS fixtures.
+
 ## E2 results
 
 **T04–T07 · Local architecture evidence.** Two different IDs ran the original small Transformer with built-in model, replay and training versions 1. Both requests specify seed 1970, with budgets of 1,000 then 1,500 epochs. The worker uses one Torch computation thread. A third execution repeated 1,000 epochs in a fresh database. All ten fields matched for each of the 1,000 common epochs across the three simulations. The resolved packages, Python version and Torch thread settings also agreed. The repeat request for 1,000 returned the 1,500 ID. The original shorter ID still returned its own dataset.

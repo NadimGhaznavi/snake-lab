@@ -25,7 +25,7 @@ bmops inventory --lab --json
 bmops history --provisioning --lab --json
 ```
 
-On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. Event 200 reserved `bmdevsnakelab4` and event 206 recorded it as ready. BMOps verified the TLS login after revoking temporary vault creation rights. The database was empty at handoff. Review the release migration separately. Keep the recorded enrollment and check its latest state before requesting any change. [BMOps issue #12][bmops-lca] tracks the remaining managed checks. A database inspection verifies the BMOps login path. The trusted sidecar still needs its own delivery and recovery tests.
+On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. Event 200 reserved `bmdevsnakelab4` and event 206 recorded it as ready. BMOps verified the TLS login after revoking temporary vault creation rights. The database was empty at handoff. Review the release migration separately. Keep the recorded enrollment and check its latest state before requesting any change. [BMOps issue #12][bmops-lca] tracks the remaining managed checks. A database inspection verifies the BMOps login path. Delivery and recovery through the managed endpoint remain open.
 
 **Owner recheck.** With Maple 0.5.0 the manifest, catalog, detailed status and inventory agreed on the 4.x development enrollment. The database and credential both showed ready at event 206. Publication and workload history were empty. The catalog offered registry publication, activation submission and progress, and deployment or rollback for prepared workloads. It exposed no per-attempt start, observation or retirement operation.
 
@@ -40,7 +40,19 @@ The [operator follow-up][bmops-attempt] requests the supported runtime and hando
 4. **T05 and T06b–f · Recover.** Exercise a known client error, then confirmed eviction in a separate run. Observe a new UID and a restart at epoch one under the original simulation ID. Reject late writes. Interrupt only the demonstration connection on each side of commit. Confirm the sidecar survives normal learner exit, and independently verify the result through the assigned Galera endpoint. Exercise the operator-only recovery path.
 5. **T07 · Measure.** Repeat the 1,000, 1,500 and fresh 1,000 runs. Preserve all ten fields, runtime versions, actual CPU and memory limits, worker and sidecar peaks, startup and final commit timings. Compare against [local observations]({{ '/ver4.x/tests/' | relative_url }}#galera-demonstration). Retain diagnostics before managed cleanup of the test resources.
 
-**Delivery gap.** The current harness launches local processes. The target still needs managed images, a controller that reads trusted lifecycle observations, a shared socket volume for two containers and authenticated, verified TLS database access. The workstation fixture does not establish these properties.
+**Delivery gap.** The [independent processes]({{ '/ver4.x/tests/' | relative_url }}#sidecar-rehearsal) now exercise the socket protocol, commit after learner exit and connect with verified TLS in a private fixture. For K3s, obtain the operator's approved runtime, image identities and trusted source of lifecycle observations. Exercise this boundary with actual workload credentials and the assigned endpoint.
+
+## Attempt handoff
+
+| Responsibility | Contract for the managed demonstration |
+| --- | --- |
+| Controller | Recover a start by simulation ID and attempt number after a lost reply. Bind the observed namespace and UID once. Only the controller can authorize a replacement. Disable automatic container and workload retries. Retire by UID. |
+| Learner | Run the [worker](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/worker.py) with `--pod`. Mount a fresh `/feed` read-only, with group access to the socket. Supply no database credentials or service account token. Verify effective egress for this container even though the two containers share a pod network. |
+| Persistence sidecar | Run [the companion](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/pod.py) with the trusted attempt identity. Give it write access to the socket volume and read access to a separate, private credential directory. Preserve its lifetime through the final commit. |
+| Migration owner | Review [catalogue](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/catalogue.sql) and [execution](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/execution.sql) together against an empty, isolated database. Keep schema creation and module registration separate from sidecar access. |
+| Operator | Verify the digest and template, delivery ownership and permissions, current reads after reconnect, container termination reasons, enforceable limits and cleanup. Confirm how to recover a start interrupted before the controller recorded a UID. |
+
+The [local fixture](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_pod_attempt.py) uses temporary accounts. The companion can read modules and pod bindings, read and update the slot, runs and attempts, and read and insert results. The [connection adapter](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/interface/PodDb.py) expects direct private files named `value` and `ca.pem` with mode `0400` in a directory owned by the sidecar user. Verify the actual delivery format before activation.
 
 ## Local E2 boundary
 
