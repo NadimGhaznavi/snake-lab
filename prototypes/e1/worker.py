@@ -6,7 +6,10 @@ import importlib.metadata
 import inspect
 import json
 from pathlib import Path
+import resource
+import socket
 import subprocess
+import time
 import sys
 import types
 
@@ -68,7 +71,27 @@ def handle(request):
         environment = {}
         for dist in importlib.metadata.distributions():
             environment.setdefault(dist.metadata["Name"], dist.version)
-        result = execute(request["config"], request["sources"], load)
+        if Path("/feed/epochs.sock").exists():
+            with socket.socket(socket.AF_UNIX) as stream:
+                stream.connect("/feed/epochs.sock")
+                stream.settimeout(30)
+                sent = 0.0
+
+                def emit(row):
+                    nonlocal sent
+                    start = time.monotonic()
+                    stream.sendall((json.dumps(row, allow_nan=False) + "\n").encode())
+                    sent += time.monotonic() - start
+
+                started = time.monotonic()
+                result = execute(request["config"], request["sources"], load, emit)
+                if result["status"] == "completed":
+                    result.pop("epochs")
+                    result["metrics"] = dict(simulator_s=time.monotonic() - started,
+                                             send_s=sent, worker_peak_kib=resource.getrusage(
+                                                 resource.RUSAGE_SELF).ru_maxrss)
+        else:
+            result = execute(request["config"], request["sources"], load)
         return result | {"packages": environment, "python": sys.version.split()[0]}
     raise ValueError("Unknown worker request")
 

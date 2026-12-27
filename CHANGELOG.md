@@ -19,6 +19,7 @@ Elaboration E2 connects the versioned catalogue to durable simulation admission 
 
 ### Added
 
+- Streamed epoch records to a separate local sidecar over a Unix socket. The sidecar retains the buffer while confirming the final write.
 - Added transactional matching, slot reservation, attempt ownership, conditional completion and range reads against a disposable MariaDB database.
 - Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
 - Recorded the E1 replay comparison, isolated-worker limits and the next recovery demonstration. All four baseline records matched the original simulator.

@@ -116,12 +116,17 @@ class Training:
 
 
 class SelectedSimulator(Simulator):
-    def __init__(self, config, modules):
+    def __init__(self, config, modules, emit=None):
         self.modules = modules
         self.calls = Counter()
         self.rows = []
-        super().__init__(config, log=logging.getLogger(__name__),
-                         on_episode=lambda result, state: self.rows.append(result.to_dict()))
+        self.completed = 0
+
+        def record(result, state):
+            self.completed = state.completed_epochs
+            (emit or self.rows.append)(result.to_dict())
+
+        super().__init__(config, log=logging.getLogger(__name__), on_episode=record)
 
     def _setup(self):
         config = freeze(self.config)
@@ -141,7 +146,7 @@ class SelectedSimulator(Simulator):
                                    epsilon_nice=self.epsilon_nice, device=self.device)
 
 
-def execute(config, sources, load):
+def execute(config, sources, load, emit=None):
     modules = {}
     errors = []
     settings = freeze(config)
@@ -157,13 +162,13 @@ def execute(config, sources, load):
                           for message in messages)
         if errors:
             return {"status": "rejected", "errors": errors}
-        simulation = SelectedSimulator(config, modules)
+        simulation = SelectedSimulator(config, modules, emit)
         torch.set_num_threads(1)
         state = asyncio.run(simulation.run())
     except ImplementationError as exc:
         return {"status": "failed", "role": exc.role, "version": config[VERSIONS[exc.role]],
                 "operation": exc.operation, "error": str(exc),
-                "epoch": (len(simulation.rows) + 1 if simulation and exc.operation in
+                "epoch": (simulation.completed + 1 if simulation and exc.operation in
                           ("append", "sample", "train", "forward") else None)}
     return {"status": "completed", "epochs": simulation.rows, "summary": state.summary(),
             "replay_calls": dict(simulation.calls), "torch_threads": torch.get_num_threads(),

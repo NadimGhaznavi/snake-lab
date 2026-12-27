@@ -19,7 +19,7 @@ class LocalWorker:
     def __init__(self, wheels: Path | None = None):
         self.wheels = wheels
 
-    def call(self, operation: str, **inputs) -> dict:
+    def call(self, operation: str, *, feed: Path | None = None, timeout=TIMEOUT_SECONDS, **inputs) -> dict:
         command = [
             "/usr/bin/prlimit", f"--fsize={OUTPUT_LIMIT}", "--core=0", "--",
             "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--disable-userns",
@@ -33,6 +33,8 @@ class LocalWorker:
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--chdir", "/tmp",
             "--setenv", "HOME", "/tmp", "--setenv", "PATH", "/venv/bin:/usr/bin",
         ]
+        if feed is not None:
+            command.extend(["--ro-bind", str(feed.resolve()), "/feed"])
         if self.wheels:
             command.extend(["--ro-bind", str(self.wheels.resolve()), "/wheels"])
         command.extend(["--", "/venv/bin/python", "-IB", "/app/prototypes/e1/worker.py"])
@@ -40,7 +42,7 @@ class LocalWorker:
         try:
             with TemporaryFile() as output, TemporaryFile() as errors:
                 result = subprocess.run(command, input=data, stdout=output, stderr=errors,
-                                        timeout=TIMEOUT_SECONDS, env={}, close_fds=True)
+                                        timeout=timeout, env={}, close_fds=True)
                 if result.returncode:
                     errors.seek(0)
                     raise WorkerUnavailable(errors.read(512).decode(errors="replace"))
