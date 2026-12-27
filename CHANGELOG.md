@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+BMOps verified Quince at both registries. The 4.x owner confirmed the release and stopped before submission because the development catalog still lacks the attempt service.
+
+### Added
+
+- Recorded publication events 326 through 335, the verified image descriptor and the owner preflight in the E3 demonstration procedure.
+
 ## [4.0.2] - 2026-12-27 @ 01:55
 
 ### Summary
