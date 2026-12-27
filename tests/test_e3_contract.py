@@ -4,8 +4,54 @@ from pathlib import Path
 import unittest
 
 from scripts.container_tool import recipe
+from prototypes.e3.interface.Pine import Pine, SCOPE, TEMPLATE, NAMESPACE, Unconfirmed, OPERATIONS
+from unittest.mock import Mock
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class OwnerTests(unittest.TestCase):
+    def setUp(self):
+        self.call = Mock()
+        self.pine = Pine("v4.0.2", "c" * 40, "sha256:" + "a" * 64, self.call)
+        self.image = self.pine.image
+        self.offer = dict(template=TEMPLATE, operations=list(OPERATIONS), **self.image)
+        self.cat = dict(**SCOPE, protocol=1, services={"attempt": self.offer})
+        self.item = dict(**SCOPE, **self.image, resource="v4.0.2", service="image", state="verified")
+        self.inventory = dict(**SCOPE, protocol=1, view="inventory", before=None,
+                              enrollment={"state": "ready"}, records=[self.item])
+        self.run_id = uuid4().hex
+        self.uid = str(uuid4())
+
+    def test_missing_or_different_offer(self):
+        for change in ({"environment": "prod"}, {"protocol": 2}, {"services": {}},
+                       {"services": {"attempt": self.offer | {"tag": "v4.0.3"}}}):
+            self.call.reset_mock()
+            self.call.side_effect = [self.cat | change]
+            with self.assertRaises(Unconfirmed):
+                self.pine.request("start-attempt", self.run_id, 1)
+            self.call.assert_called_once_with("catalog")
+
+    def test_no_start_for_unverified_or_unretired(self):
+        for records in ([], [self.item | {"state": "requested"}], [self.item | {"digest": "other"}],
+                        [self.item, dict(service="attempt", resource="other")]):
+            self.call.side_effect = [self.cat, self.inventory | {"records": records}]
+            with self.assertRaises(Unconfirmed):
+                self.pine.request("start-attempt", self.run_id, 1)
+
+    def test_paginated_inventory_and_conditional_retire(self):
+        detail = dict(namespace=NAMESPACE, uid=self.uid, template=TEMPLATE,
+                      simulation=self.run_id, number=1)
+        event = dict(**SCOPE, **self.image, resource=self.run_id + "-1",
+                     service="attempt", state="retired", attempt=detail)
+        self.call.side_effect = [self.cat, self.inventory | dict(records=[], before=17), self.inventory, event]
+        self.assertEqual(self.pine.request("retire-attempt", self.run_id, 1, self.uid), event)
+        self.call.assert_any_call("inventory", before=17)
+        self.call.assert_called_with("retire-attempt", simulation=self.run_id, attempt=1, uid=self.uid)
+        self.call.side_effect = [self.cat, self.inventory, event]
+        with self.assertRaises(Unconfirmed):
+            self.pine.request("observe-attempt", self.run_id, 1, str(uuid4()))
 
 
 class ImageTests(unittest.TestCase):

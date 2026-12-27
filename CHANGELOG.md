@@ -21,6 +21,7 @@ The independent learner and sidecar reproduced all 1,500 E2 epochs on three loca
 
 ### Added
 
+- Added scoped Pine start, observe and retirement with durable recovery of lost replies and reconciliation against Galera.
 - Packaged the E3 CPU learner and persistence sidecar together for the Pine template, with a locked offline smoke test.
 - Added the 4.x development manifest and recorded the verified Galera login and remaining workload checks in [BMOps #12](https://github.com/NadimGhaznavi/bmops/issues/12).
 - Reconcile a bound pod after controller restart. Test uncertain observations, sidecar drain, eviction, an assigned limit and a racing commit.

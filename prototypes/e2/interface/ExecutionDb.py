@@ -79,13 +79,15 @@ class ExecutionDb:
             self.db.update("e2_slot", {"simulation_id": run_id}, where=SLOT)
             return self._status(self._run(run_id)) | {"duplicate": False}
 
-    def claim(self, owner: str) -> Attempt | None:
+    def claim(self, owner: str, *, simulation_id=None) -> Attempt | None:
         """A retry by the same worker can recover a lost claim reply."""
         if not owner or len(owner) != 32:
             raise ValueError("Expected a unique worker identity")
         with self.db.transaction():
             slot = self._slot()
             run_id = slot["simulation_id"]
+            if simulation_id is not None and run_id != simulation_id:
+                return None
             if not run_id or slot["halted"] or slot["owner"] not in (None, owner):
                 return None
             row = self._run(run_id)
