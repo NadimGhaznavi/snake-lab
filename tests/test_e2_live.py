@@ -23,6 +23,9 @@ from tests.e2_support import E2Fixture
 class LiveTests(E2Fixture):
     def setUp(self):
         super().setUp()
+        self.register_baseline()
+
+    def register_baseline(self):
         catalogue = Catalogue(self.catalogue, LocalWorker())
         for role in Role:
             source = (HERE / "builtin" / f"{role}.py").read_text()
@@ -158,6 +161,27 @@ def build_trainer(config, model, replay): return Fault()
     def test_smoke(self):
         result = self.trial(4)
         self.assertEqual(result["result"]["replay_calls"]["sample"], 4)
+        # Use a new catalogue and empty history so reuse cannot make this pass.
+        self.open_database()
+        self.register_baseline()
+        repeat = self.trial(4)
+        self.assertNotEqual(result["simulation_id"], repeat["simulation_id"])
+        self.assertEqual(result["result"]["epochs"], repeat["result"]["epochs"])
+
+    def test_budget_dependent_trainer_breaks_prefix(self):
+        # An intentionally noncompliant module checks the sensitivity of T07.
+        trainer = Catalogue(self.catalogue, LocalWorker()).register(Role.TRAINING, """
+def validate_config(config): return []
+def build_trainer(config, model, replay):
+    class BudgetDependent:
+        def train(self): return float(config["epochs"])
+    return BudgetDependent()
+""")
+        self.config["training_version"] = trainer.version
+        short, long = self.trial(2), self.trial(3)
+        check = compare(short["result"]["epochs"], long["result"]["epochs"])
+        self.assertEqual(check["differences"], {"loss": 2})
+        self.assertEqual(check["first"], dict(epoch=1, field="loss", original=2.0, observed=3.0))
 
     @unittest.skipUnless(os.getenv("SNAKELAB_E2_LONG"), "opt-in 1000/1500 CPU pair")
     def test_prefix(self):
@@ -171,3 +195,19 @@ def build_trainer(config, model, replay): return Fault()
         self.assertTrue(match["duplicate"])
         self.assertEqual(match["simulation_id"], long["simulation_id"])
         print("E2 prefix " + json.dumps(check), flush=True)
+
+        self.open_database()
+        self.register_baseline()
+        control = self.trial(1000)
+        self.assertNotIn(control["simulation_id"], {short["simulation_id"], long["simulation_id"]})
+        repeat = compare(short["result"]["epochs"], control["result"]["epochs"])
+        self.assertEqual(repeat["differences"], {})
+        print("E2 repeat " + json.dumps(repeat), flush=True)
+        for record in (long, control):
+            for key in ("packages", "python", "torch_threads", "interop_threads"):
+                self.assertEqual(short["result"][key], record["result"][key], key)
+        if destination := os.getenv("SNAKELAB_E2_EVIDENCE"):
+            # Export only the three controlled baseline trials when requested.
+            with Path(destination).open("x", encoding="utf-8") as stream:
+                json.dump({"short": short, "long": long, "control": control}, stream,
+                          default=str, allow_nan=False)

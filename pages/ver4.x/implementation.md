@@ -6,11 +6,11 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-implementation
 permalink: /ver4.x/implementation/
-description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
-**Candidate component model.** These are intended responsibilities for the rewrite. The deployed server still uses the [current architecture]({{ '/pages/architecture/' | relative_url }}). The first executable demonstration belongs to E1.
+**Candidate component model.** These are intended responsibilities for the rewrite. The deployed server still uses the [current architecture]({{ '/pages/architecture/' | relative_url }}). E1 and E2 exercise the same learning loop through separate local fixtures.
 
 ## Inside the pod
 
@@ -20,6 +20,18 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
 <script type="application/json" id="up-data">{"type": "component", "title": "Dependencies during a simulation", "components": [{"id": "game", "modelId": "game", "name": "Game engine"}, {"id": "learning", "modelId": "learning", "name": "Model and trainer"}, {"id": "memory", "modelId": "memory", "name": "Replay memory"}, {"id": "sidecar", "modelId": "sidecar", "name": "Persistence sidecar"}, {"id": "storage", "modelId": "storage", "name": "MariaDB"}, {"id": "events", "modelId": "events", "name": "ZeroMQ"}], "relationships": [{"id": "link0", "source": "game", "target": "learning", "type": "dependency"}, {"id": "link1", "source": "game", "target": "memory", "type": "dependency"}, {"id": "link2", "source": "learning", "target": "memory", "type": "dependency"}, {"id": "link3", "source": "game", "target": "sidecar", "type": "dependency"}, {"id": "link4", "source": "sidecar", "target": "storage", "type": "dependency"}, {"id": "link5", "source": "sidecar", "target": "events", "type": "dependency"}]}</script>
 
 An arrow means that a component uses the target. The engine and all three learning roles share a Python process. The trainer uses the model and replay object. A Unix domain socket carries measurements from the simulation to the sidecar. MariaDB and ZeroMQ serve different purposes. [See where components run]({{ '/ver4.x/deployment/' | relative_url }}).
+
+## E2 execution path
+
+| Responsibility | Owning artifact | Observable rule |
+| --- | --- | --- |
+| Validate and admit | [Admission](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/activity/Admission.py) and [comparison rules](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/admission.py) | Verify explicit versions and a complete configuration, then return a match, a refusal or one committed reservation. |
+| Establish authority | [ExecutionDb](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/interface/ExecutionDb.py) and [schema](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/execution.sql) | Lock the single slot before the history lookup. A claim binds one attempt number and worker identity. |
+| Manage loss | [Supervisor](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/activity/Supervisor.py) | Confirm process exit before retiring its attempt. A committed result survives the process that produced it. |
+| Collect measurements | [Simulation callback](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/runtime.py), [private socket writer](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/worker.py) and [sidecar](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/activity/Sidecar.py) | One ordered record per epoch. Keep measurements in memory until the worker reports success. Publish progress independently. |
+| Commit and retrieve | [Dataset checks](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/entity.py) and [database operations](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/interface/ExecutionDb.py) | Validate ordinals, measurement types and summary consistency. Save the result and finish the attempt under the current owner in one transaction. |
+
+[Reproduce E2]({{ '/ver4.x/tests/' | relative_url }}#reproduce-e2) with the disposable database harness. The [local deployment]({{ '/ver4.x/deployment/' | relative_url }}#local-e2-boundary) uses the same code paths for short and long runs.
 
 ## E1 component interfaces
 
@@ -68,7 +80,7 @@ Two components touch the same completion boundary. Execution management owns who
 
 The [T07 experiment](https://github.com/NadimGhaznavi/snake-lab/blob/main/scripts/check_epoch_prefix.py) calls [Simulator.run](https://github.com/NadimGhaznavi/snake-lab/blob/main/snakelab/server/Simulator.py) in separate local processes. The existing simulator derives the game's seed from the master seed, the episode namespace and the ordinal. It uses the total budget to end the loop. The episode callback captures the fields a future sidecar would receive. [Comparison tests](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_epoch_prefix.py) include a schedule that depends on the total budget and the [archived counterexample]({{ '/ver4.x/analysis/' | relative_url }}#evidence-from-identical-configurations).
 
-The experiment bypasses admission to guarantee independent computation. E2 still has to demonstrate actual duplicate replies, worker replacement and atomic results with [the target deployment]({{ '/ver4.x/deployment/' | relative_url }}).
+The experiment bypasses admission to guarantee independent computation. [E2]({{ '/ver4.x/tests/' | relative_url }}#e2-results) exercises duplicate replies, worker replacement and atomic results locally. Repeat the checks on [the target deployment]({{ '/ver4.x/deployment/' | relative_url }}).
 
 ## The admission prototype
 

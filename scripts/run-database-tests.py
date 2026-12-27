@@ -24,7 +24,7 @@ def main():
     parser.add_argument("--e1", action="store_true", help="Include isolated Elaboration E1 checks")
     parser.add_argument("--all", action="store_true", help="Run full test discovery on the disposable database")
     parser.add_argument("--e2", action="store_true", help="Exercise durable E2 admission and recovery")
-    parser.add_argument("--long", action="store_true", help="Run the E2 1000/1500 CPU pair")
+    parser.add_argument("--long", action="store_true", help="Run the E2 1000/1500 CPU pair and independent 1000 control")
     args = parser.parse_args()
     if args.long:
         args.e2 = True

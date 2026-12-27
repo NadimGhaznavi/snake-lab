@@ -4,6 +4,14 @@
 
 **Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The [local experiment](implementation.md#checking-the-current-simulator) exercises the existing CPU runtime outside this environment. [D-42–D-48 and D-70–D-75](decisions.md) define the execution and persistence boundaries.
 
+## Local E2 boundary
+
+The [client harness](../../tests/test_e2_live.py) submits to an independent database connection. A separate [sidecar process](../../tests/e2_sidecar.py) opens its own connection to the disposable MariaDB instance. The worker receives a read-only mount of a temporary directory containing one Unix socket. Its private network, package installation area and cleared environment follow the E1 setup. The worker never receives the database socket. The sidecar observes the worker exit before committing success and publishes completion only after confirmation.
+
+For the recovery exercise the harness terminates its own test sidecar after a live epoch. The supervisor waits for exit, rechecks ownership and starts a fresh attempt if eligible. [T06](tests.md#recovery-test-procedures) also exercises lost commit replies. The trial allows 900 seconds for the worker to accommodate 1,500 epochs. This is a local test limit.
+
+A Linux process handle demonstrates local ownership. A production controller still needs to verify a K3s workload identity, distinguish an isolated controller from a dead pod, confirm authoritative reads on Galera and validate operator access. The local test assumes available infrastructure under D-73.
+
 ## Local E1 boundary
 
 The [test launcher](../../scripts/run-database-tests.py) creates a disposable MariaDB instance. Only the test host connects to its Unix socket. Each parse, inspection and execution starts a separate [Bubblewrap worker](../../prototypes/e1/interface/LocalWorker.py) on Linux. Read-only mounts expose Python, system libraries, the project virtual environment, application sources and E1 code. The worker starts with a cleared environment, private temporary storage and separate network and process namespaces. Optional wheels come from a read-only directory. Package installation uses no index.

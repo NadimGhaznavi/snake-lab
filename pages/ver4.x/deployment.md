@@ -6,11 +6,19 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-deployment
 permalink: /ver4.x/deployment/
-description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
 **Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The [local experiment]({{ '/ver4.x/implementation/' | relative_url }}#checking-the-current-simulator) exercises the existing CPU runtime outside this environment. [D-42–D-48 and D-70–D-75]({{ '/ver4.x/decisions/' | relative_url }}) define the execution and persistence boundaries.
+
+## Local E2 boundary
+
+The [client harness](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e2_live.py) submits to an independent database connection. A separate [sidecar process](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/e2_sidecar.py) opens its own connection to the disposable MariaDB instance. The worker receives a read-only mount of a temporary directory containing one Unix socket. Its private network, package installation area and cleared environment follow the E1 setup. The worker never receives the database socket. The sidecar observes the worker exit before committing success and publishes completion only after confirmation.
+
+For the recovery exercise the harness terminates its own test sidecar after a live epoch. The supervisor waits for exit, rechecks ownership and starts a fresh attempt if eligible. [T06]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures) also exercises lost commit replies. The trial allows 900 seconds for the worker to accommodate 1,500 epochs. This is a local test limit.
+
+A Linux process handle demonstrates local ownership. A production controller still needs to verify a K3s workload identity, distinguish an isolated controller from a dead pod, confirm authoritative reads on Galera and validate operator access. The local test assumes available infrastructure under D-73.
 
 ## Local E1 boundary
 

@@ -6,7 +6,7 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-decisions
 permalink: /ver4.x/decisions/
-description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 

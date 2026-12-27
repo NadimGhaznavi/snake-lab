@@ -6,13 +6,15 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-readme
 permalink: /ver4.x/
-description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
-**4.x design · Elaboration E1.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
+**4.x design · Elaboration E2.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
-**E1 result.** [The replay substitution]({{ '/ver4.x/tests/' | relative_url }}#e1-replay-substitution) ran four epochs with built-ins and four with a registered replacement. The baseline matched the existing simulator exactly. The replacement supplied three training batches. See [what ran locally]({{ '/ver4.x/implementation/' | relative_url }}#e1-component-interfaces) and [what remains for E2]({{ '/ver4.x/iterations/' | relative_url }}#e1-assessment).
+**E2 result.** [Recover and read]({{ '/ver4.x/iterations/' | relative_url }}#e2-assessment) follows one simulation through a lost reply, a replacement worker and a complete historical read. Review the [local measurements]({{ '/ver4.x/tests/' | relative_url }}#e2-results), [recovery decisions]({{ '/ver4.x/iterations/' | relative_url }}#after-a-lost-commit-reply) and [deployment limits]({{ '/ver4.x/deployment/' | relative_url }}#local-e2-boundary).
+
+**E1 result.** [The replay substitution]({{ '/ver4.x/tests/' | relative_url }}#e1-replay-substitution) ran four epochs with built-ins and four with a registered replacement. The baseline matched the existing simulator exactly. The replacement supplied three training batches. See [what ran locally]({{ '/ver4.x/implementation/' | relative_url }}#e1-component-interfaces) and [the E1 assessment]({{ '/ver4.x/iterations/' | relative_url }}#e1-assessment).
 
 These guides describe the planned rewrite. The [current server]({{ '/pages/architecture/' | relative_url }}) still uses the existing configuration and execution protocol. Read the [decision register]({{ '/ver4.x/decisions/' | relative_url }}) for D-01 through D-75 and the [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) for the evidence still needed.
 

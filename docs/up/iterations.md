@@ -2,7 +2,7 @@
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
-**Elaboration E1 · Register and run.** I1 established [75 decisions](decisions.md). I2 traced them through the models. I3 tests the assumptions behind matching and measurement with [local experiments](tests.md#local-prefix-experiment). The architect concurred with the Life Cycle Objectives assessment after I3 and authorized E1. The 4.x deployment remains proposed.
+**Elaboration E2 · Recover and read.** I1 established [75 decisions](decisions.md). I2 traced them through the models. I3 tests the assumptions behind matching and measurement with [local experiments](tests.md#local-prefix-experiment). The architect concurred with the Life Cycle Objectives assessment after I3 and authorized E1. E1 demonstrated module registration and replacement. E2 now exercises admission and recovery with local processes and disposable MariaDB. The 4.x deployment remains proposed.
 
 ## Inception
 
@@ -80,7 +80,7 @@ The largest unknowns are isolation of client code and atomic recovery across pro
 ### Open architecture questions
 
 - **R6 · Runtime identity.** [The same declared experiment on a new baseline](analysis.md#runtime-changes) may use different resolved packages. Record the difference and test whether comparisons still hold before changing matching policy.
-- **R2 · Operator boundary.** Proposed division of work after [exhausted retries](deployment.md#operator-recovery-scenario) gives the operator authority to request recovery and Snake Lab responsibility for checking ownership and recording the outcome. Confirm the management channel in E2.
+- **R2 · Operator boundary.** Proposed division of work after [exhausted retries](deployment.md#operator-recovery-scenario) gives the operator authority to request recovery and Snake Lab responsibility for checking ownership and recording the outcome. E2 uses an explicit retry operation with a trusted local operator identity. Confirm authentication for the deployment management channel before enabling it.
 - **R5 · Workload.** Set an acceptable campaign duration and recovery interval against the representative experiment mix. Measure the platform resource offer and revise the initial estimate before committing to a construction schedule.
 
 These are inputs to the LCO review. Local checks can inform the decision before the integrated tests below. The Life Cycle Architecture milestone requires observed results.
@@ -96,13 +96,135 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 | E1 · Register and run | Register one replay replacement in isolation. Compare it with an explicitly selected built-in baseline. Refuse a bad signature, conflicting requirements and a bad configuration. | T02–T03. Verify the exact versions, isolated imports, resource limits and separation of sidecar credentials. |
 | E2 · Recover and read | Join asynchronous admission to a disposable attempt and one durable completion. Recover after lost replies, pod loss and service restart. | T04–T07. Verify one dataset and complete attempt history. Measure startup, throughput, memory and commit latency over 1,500 epochs. |
 
+### E2 assessment
+
+**What the local demonstration establishes.** The same durable ID survives a lost reservation reply and worker replacement. The sidecar streams measurements into memory. A historical read can return measurements only after the final transaction. The [trial results](tests.md#e2-results) cover two independent CPU budgets. [Recovery exercises](tests.md#recovery-test-procedures) cover a lost commit acknowledgement, an interrupted transaction, retired writers and exhaustion of automatic retries.
+
+**What remains for Life Cycle Architecture.** R1 has evidence for one fixed baseline. R2 has local ownership and recovery evidence. Confirm pod identity and authoritative Galera reads in the target environment. R3 still needs enforced credential, resource and network isolation there. R4 still relies on reviewed client implementations. R5 needs measurements on the proposed hardware against a campaign duration. R6 requires a repeatable runtime across upgrades. The site outage exclusion under D-73 stands.
+
+**Recommended next demonstration.** Keep the same workload and seed. Run the same admission, loss, replacement and commit checks on the target deployment. Compare actual image, effective packages, CPU allocation, memory limits and completion times with the local record. Require evidence of one live owner, one durable dataset and no access to service credentials from the learning container. Review the results before committing to Construction.
+
+### After a lost commit reply
+
+The sidecar first needs the outcome for its own simulation and attempt. This diagram assumes that the attempt still owns the right to finish or has completed. A retired writer must stop. Each terminal symbol ends one reconciliation decision.
+
+```json bmuml
+{
+  "type": "activity",
+  "title": "E2 · After a lost commit reply",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "initial"
+    },
+    {
+      "id": "read",
+      "type": "action",
+      "modelId": "storage",
+      "name": "Read authoritative state"
+    },
+    {
+      "id": "outcome",
+      "type": "decision",
+      "name": "Outcome?"
+    },
+    {
+      "id": "committed",
+      "type": "action",
+      "modelId": "records",
+      "name": "Return stored result"
+    },
+    {
+      "id": "hold",
+      "type": "action",
+      "modelId": "admission",
+      "name": "Keep slot and buffer"
+    },
+    {
+      "id": "retry",
+      "type": "action",
+      "modelId": "sidecar",
+      "name": "Retry same transaction"
+    },
+    {
+      "id": "lost",
+      "type": "action",
+      "modelId": "attempt",
+      "name": "Apply retry limit"
+    },
+    {
+      "id": "stop",
+      "type": "final"
+    }
+  ],
+  "flows": [
+    {
+      "id": "f1",
+      "source": "start",
+      "target": "read"
+    },
+    {
+      "id": "f2",
+      "source": "read",
+      "target": "outcome"
+    },
+    {
+      "id": "case0",
+      "source": "outcome",
+      "target": "committed",
+      "guard": "committed"
+    },
+    {
+      "id": "done0",
+      "source": "committed",
+      "target": "stop"
+    },
+    {
+      "id": "case1",
+      "source": "outcome",
+      "target": "hold",
+      "guard": "unknown"
+    },
+    {
+      "id": "done1",
+      "source": "hold",
+      "target": "stop"
+    },
+    {
+      "id": "case2",
+      "source": "outcome",
+      "target": "retry",
+      "guard": "no commit, live buffer"
+    },
+    {
+      "id": "done2",
+      "source": "retry",
+      "target": "stop"
+    },
+    {
+      "id": "case3",
+      "source": "outcome",
+      "target": "lost",
+      "guard": "no commit, buffer lost"
+    },
+    {
+      "id": "done3",
+      "source": "lost",
+      "target": "stop"
+    }
+  ]
+}
+```
+
+A transient read failure leaves the decision open. A known rollback with a live buffer allows another write without restarting training. Confirmed buffer loss and absence of a result permit a fresh attempt from epoch 1, subject to the retry limit. See [the decision table](design.md#reconciling-an-uncertain-outcome).
+
 ### E1 assessment
 
 The [first demonstration](tests.md#e1-replay-substitution) connected UC-005, UC-001 and UC-006 through an isolated local worker and a disposable MariaDB catalogue. Changing one reference changed training. Keeping all three built-ins reproduced the unmodified simulator. Retain the three factory interfaces for E2.
 
 R3 has local evidence for separation of credentials, packages and processes. Establish the equivalent controls in the target workload before accepting external submissions. R4 remains a client trust assumption. E1 deliberately uses one process for the game and learning code. R1 and R6 need longer paired runs in the deployment runtime.
 
-**Next integrated check.** For E2, lose the acknowledgement immediately after committing a reservation. Resubmit the same configuration. Demand the original simulation ID and one owner, then disconnect the client and read the final dataset by that ID. Follow [T04 through T07](tests.md#inception-and-elaboration). Keep the Life Cycle Architecture milestone open until the deployment and recovery evidence is available.
+**Handoff to E2.** Lose the acknowledgement immediately after committing a reservation. Resubmit the same configuration. Demand the original simulation ID and one owner, then disconnect the client and read the final dataset by that ID. Follow [T04 through T07](tests.md#inception-and-elaboration). Keep the Life Cycle Architecture milestone open until the deployment and recovery evidence is available.
 
 ### First demonstration
 

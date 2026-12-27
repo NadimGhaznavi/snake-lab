@@ -75,6 +75,12 @@ A fresh connection reads B and then A. Return original settings and module ident
 
 A viewer reconnecting after worker loss follows the [progress collaboration](UC-003.md#recovering-progress). A controller can request a stop but cannot declare that the worker has stopped. The [cancellation interaction](UC-004.md#cancellation-during-the-final-write) separates the decision to stop from proof of termination. This same distinction prevents a retired attempt from publishing over its replacement.
 
+## Losing an acknowledgement
+
+The actor can lose a reply in two distinct places. If the client loses the reservation reply, repeat the complete request and recover the chosen ID. If the producer loses the completion reply, inspect the outcome of that exact attempt. A repeat experiment lookup could select a different run and would give the producer no evidence that its own data committed.
+
+[The E2 realization](implementation.md#e2-execution-path) assigns these decisions to admission and the sidecar respectively. A third participant, the supervisor, needs positive evidence of worker loss before invoking replacement.
+
 ## A question of identity
 
 A lost acknowledgement exposes two different client needs. A query by ID asks what happened to a specific simulation. A repeated configuration asks which simulation satisfies that request now. For example, S completed 1,000 epochs and a later S2 completed 1,500. Repeating the 1,000-epoch request selects S2 under D-65. Only a lookup of S guarantees S's history. Preserve the returned ID when provenance matters. [T08](tests.md#construction-and-transition) distinguishes the two paths.

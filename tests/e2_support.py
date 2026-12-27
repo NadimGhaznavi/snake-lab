@@ -25,6 +25,9 @@ class E2Fixture(unittest.TestCase):
     def setUp(self):
         if not os.getenv("SNAKELAB_E2_LOCAL") or not os.getenv("SNAKELAB_TEST_DB_SOCKET"):
             self.skipTest("Requires the E2 disposable database harness")
+        self.open_database()
+
+    def open_database(self):
         self.database = "e2_" + uuid4().hex
         admin = pymysql.connect(unix_socket=os.environ["SNAKELAB_TEST_DB_SOCKET"],
                                 user="root", autocommit=True)

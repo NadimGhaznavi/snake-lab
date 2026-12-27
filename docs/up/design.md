@@ -67,7 +67,7 @@ In [E1](tests.md#e1-replay-substitution), the host validates the complete standa
 
 The worker provisions the combined pins, loads the selected sources and passes deeply read-only settings to all three validators. If they return messages, the client sees the role and version for each message. A validator exception is an implementation error. Only a successful validation reaches the factories. Build the model and replay first, then pass both to the trainer. The game appends one transition per move. The trainer asks for a batch at the end of each game.
 
-The E1 driver keeps a single slot and exact rejections in process memory. This tests the [factory boundary](implementation.md#e1-component-interfaces). E2 must replace this temporary state with durable admission, attempt ownership and the commit rules below.
+The E1 driver keeps a single slot and exact rejections in process memory to test the [factory boundary](implementation.md#e1-component-interfaces). [E2](implementation.md#e2-execution-path) moves the reservation, attempt identity, diagnostics and completion into MariaDB.
 
 ## Executing a run
 
@@ -92,7 +92,7 @@ The E1 driver keeps a single slot and exact rejections in process memory. This t
 
 ## Reconciling an uncertain outcome
 
-The following is a candidate procedure for D-72–D-75. After a lost commit reply, the immediate question is whether the result already exists. A broken connection cannot answer it.
+The [E2 activity diagram](iterations.md#after-a-lost-commit-reply) and [tests](tests.md#recovery-test-procedures) exercise the following procedure for D-72–D-75. After a lost commit reply, the immediate question is whether the result already exists. A broken connection cannot answer it.
 
 | Authoritative observation | Next action | What stays forbidden |
 | --- | --- | --- |
@@ -106,6 +106,6 @@ A lost reply leaves the transaction outcome uncertain. The simulation remains pe
 
 ## Ownership and history
 
-The proposed `simulation_execution` record identifies the current owner. A separate row per attempt records the simulation ID, attempt number, pod identity, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
+In the [local schema](../../prototypes/e2/execution.sql), `e2_slot` stores the reserved simulation and its current owner. The run retains its configuration and attempt number. A separate row per attempt records the simulation ID, attempt number, pod identity, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
 
 Three execution retries is a working default for review. Resource budgets need operational measurements. See [implementation responsibilities](implementation.md), [deployment](deployment.md) and [T04–T07](tests.md).

@@ -6,7 +6,7 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-analysis
 permalink: /ver4.x/analysis/
-description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
@@ -58,6 +58,12 @@ A fresh connection reads B and then A. Return original settings and module ident
 [UC-003]({{ '/ver4.x/uc-003/' | relative_url }}) follows the current attempt independently of the stored result. [UC-004]({{ '/ver4.x/uc-004/' | relative_url }}) targets a specific active simulation. Neither operation may transfer unfinished observations into the historical dataset. [T04–T09]({{ '/ver4.x/tests/' | relative_url }}) test those distinctions.
 
 A viewer reconnecting after worker loss follows the [progress collaboration]({{ '/ver4.x/uc-003/' | relative_url }}#recovering-progress). A controller can request a stop but cannot declare that the worker has stopped. The [cancellation interaction]({{ '/ver4.x/uc-004/' | relative_url }}#cancellation-during-the-final-write) separates the decision to stop from proof of termination. This same distinction prevents a retired attempt from publishing over its replacement.
+
+## Losing an acknowledgement
+
+The actor can lose a reply in two distinct places. If the client loses the reservation reply, repeat the complete request and recover the chosen ID. If the producer loses the completion reply, inspect the outcome of that exact attempt. A repeat experiment lookup could select a different run and would give the producer no evidence that its own data committed.
+
+[The E2 realization]({{ '/ver4.x/implementation/' | relative_url }}#e2-execution-path) assigns these decisions to admission and the sidecar respectively. A third participant, the supervisor, needs positive evidence of worker loss before invoking replacement.
 
 ## A question of identity
 

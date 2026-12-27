@@ -6,7 +6,7 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-design
 permalink: /ver4.x/design/
-description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
@@ -45,7 +45,7 @@ In [E1]({{ '/ver4.x/tests/' | relative_url }}#e1-replay-substitution), the host 
 
 The worker provisions the combined pins, loads the selected sources and passes deeply read-only settings to all three validators. If they return messages, the client sees the role and version for each message. A validator exception is an implementation error. Only a successful validation reaches the factories. Build the model and replay first, then pass both to the trainer. The game appends one transition per move. The trainer asks for a batch at the end of each game.
 
-The E1 driver keeps a single slot and exact rejections in process memory. This tests the [factory boundary]({{ '/ver4.x/implementation/' | relative_url }}#e1-component-interfaces). E2 must replace this temporary state with durable admission, attempt ownership and the commit rules below.
+The E1 driver keeps a single slot and exact rejections in process memory to test the [factory boundary]({{ '/ver4.x/implementation/' | relative_url }}#e1-component-interfaces). [E2]({{ '/ver4.x/implementation/' | relative_url }}#e2-execution-path) moves the reservation, attempt identity, diagnostics and completion into MariaDB.
 
 ## Executing a run
 
@@ -70,7 +70,7 @@ The E1 driver keeps a single slot and exact rejections in process memory. This t
 
 ## Reconciling an uncertain outcome
 
-The following is a candidate procedure for D-72–D-75. After a lost commit reply, the immediate question is whether the result already exists. A broken connection cannot answer it.
+The [E2 activity diagram]({{ '/ver4.x/iterations/' | relative_url }}#after-a-lost-commit-reply) and [tests]({{ '/ver4.x/tests/' | relative_url }}#recovery-test-procedures) exercise the following procedure for D-72–D-75. After a lost commit reply, the immediate question is whether the result already exists. A broken connection cannot answer it.
 
 | Authoritative observation | Next action | What stays forbidden |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ A lost reply leaves the transaction outcome uncertain. The simulation remains pe
 
 ## Ownership and history
 
-The proposed `simulation_execution` record identifies the current owner. A separate row per attempt records the simulation ID, attempt number, pod identity, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
+In the [local schema](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e2/execution.sql), `e2_slot` stores the reserved simulation and its current owner. The run retains its configuration and attempt number. A separate row per attempt records the simulation ID, attempt number, pod identity, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
 
 Three execution retries is a working default for review. Resource budgets need operational measurements. See [implementation responsibilities]({{ '/ver4.x/implementation/' | relative_url }}), [deployment]({{ '/ver4.x/deployment/' | relative_url }}) and [T04–T07]({{ '/ver4.x/tests/' | relative_url }}).
 

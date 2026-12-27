@@ -2,7 +2,7 @@
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
-**Candidate component model.** These are intended responsibilities for the rewrite. The deployed server still uses the [current architecture](../../pages/architecture.md). The first executable demonstration belongs to E1.
+**Candidate component model.** These are intended responsibilities for the rewrite. The deployed server still uses the [current architecture](../../pages/architecture.md). E1 and E2 exercise the same learning loop through separate local fixtures.
 
 ## Inside the pod
 
@@ -31,6 +31,18 @@
 ```
 
 An arrow means that a component uses the target. The engine and all three learning roles share a Python process. The trainer uses the model and replay object. A Unix domain socket carries measurements from the simulation to the sidecar. MariaDB and ZeroMQ serve different purposes. [See where components run](deployment.md).
+
+## E2 execution path
+
+| Responsibility | Owning artifact | Observable rule |
+| --- | --- | --- |
+| Validate and admit | [Admission](../../prototypes/e2/activity/Admission.py) and [comparison rules](../../prototypes/admission.py) | Verify explicit versions and a complete configuration, then return a match, a refusal or one committed reservation. |
+| Establish authority | [ExecutionDb](../../prototypes/e2/interface/ExecutionDb.py) and [schema](../../prototypes/e2/execution.sql) | Lock the single slot before the history lookup. A claim binds one attempt number and worker identity. |
+| Manage loss | [Supervisor](../../prototypes/e2/activity/Supervisor.py) | Confirm process exit before retiring its attempt. A committed result survives the process that produced it. |
+| Collect measurements | [Simulation callback](../../prototypes/e1/runtime.py), [private socket writer](../../prototypes/e1/worker.py) and [sidecar](../../prototypes/e2/activity/Sidecar.py) | One ordered record per epoch. Keep measurements in memory until the worker reports success. Publish progress independently. |
+| Commit and retrieve | [Dataset checks](../../prototypes/e2/entity.py) and [database operations](../../prototypes/e2/interface/ExecutionDb.py) | Validate ordinals, measurement types and summary consistency. Save the result and finish the attempt under the current owner in one transaction. |
+
+[Reproduce E2](tests.md#reproduce-e2) with the disposable database harness. The [local deployment](deployment.md#local-e2-boundary) uses the same code paths for short and long runs.
 
 ## E1 component interfaces
 
@@ -79,7 +91,7 @@ Two components touch the same completion boundary. Execution management owns who
 
 The [T07 experiment](../../scripts/check_epoch_prefix.py) calls [Simulator.run](../../snakelab/server/Simulator.py) in separate local processes. The existing simulator derives the game's seed from the master seed, the episode namespace and the ordinal. It uses the total budget to end the loop. The episode callback captures the fields a future sidecar would receive. [Comparison tests](../../tests/test_epoch_prefix.py) include a schedule that depends on the total budget and the [archived counterexample](analysis.md#evidence-from-identical-configurations).
 
-The experiment bypasses admission to guarantee independent computation. E2 still has to demonstrate actual duplicate replies, worker replacement and atomic results with [the target deployment](deployment.md).
+The experiment bypasses admission to guarantee independent computation. [E2](tests.md#e2-results) exercises duplicate replies, worker replacement and atomic results locally. Repeat the checks on [the target deployment](deployment.md).
 
 ## The admission prototype
 

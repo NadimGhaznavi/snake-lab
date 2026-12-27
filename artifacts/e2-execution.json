@@ -1,0 +1,69 @@
+{
+  "iteration": "E2",
+  "test": "T07",
+  "procedure": "venv/bin/python -B scripts/run-database-tests.py --all --e1 --e2 --long",
+  "fixture": "tests.test_e2_live.LiveTests.test_prefix",
+  "environment": "Local CPU workers with one Torch computation thread and a disposable MariaDB instance. Other tests shared the host.",
+  "base": "examples/transformer-epsilon.json",
+  "overrides": {
+    "model_version": 1,
+    "training_version": 1,
+    "replay_version": 1,
+    "model_options": {},
+    "training_options": {},
+    "replay_options": {}
+  },
+  "epochs": "Use each trial budget in place of the baseline epochs.",
+  "trials": [
+    {
+      "send_s": 0.07139343302696943,
+      "simulator_s": 128.433844592073,
+      "socket_bytes": 211824,
+      "startup_s": 1.5570536539889872,
+      "worker_peak_kib": 303444,
+      "status": "completed",
+      "simulation_id": "75f490138f2c40dd8085451f0f29ea6e",
+      "attempt": 1,
+      "commit_s": 0.01623181300237775,
+      "sidecar_peak_kib": 37644,
+      "budget": 1000,
+      "steps": 220134,
+      "events_observed": 1000,
+      "total_s": 130.87460503703915,
+      "torch": "2.8.0+cpu",
+      "python": "3.13.5"
+    },
+    {
+      "send_s": 0.10340666561387479,
+      "simulator_s": 189.54828686697874,
+      "socket_bytes": 316659,
+      "startup_s": 1.3468399200355634,
+      "worker_peak_kib": 304356,
+      "status": "completed",
+      "simulation_id": "f780869633f646bc8e042af892cf855e",
+      "attempt": 1,
+      "commit_s": 0.030501791974529624,
+      "sidecar_peak_kib": 38512,
+      "budget": 1500,
+      "steps": 359798,
+      "events_observed": 1500,
+      "total_s": 191.96148793201428,
+      "torch": "2.8.0+cpu",
+      "python": "3.13.5"
+    }
+  ],
+  "prefix": {
+    "epochs": 1000,
+    "differences": {},
+    "first": null
+  },
+  "reconnected_budgets": [
+    1000,
+    1500
+  ],
+  "resubmission": {
+    "epochs": 1000,
+    "duplicate": true,
+    "simulation_id": "f780869633f646bc8e042af892cf855e"
+  }
+}

@@ -24,6 +24,7 @@ Elaboration E2 connects the versioned catalogue to durable simulation admission 
 - Added workload supervision, operator-authorized retry after a halt and tests that interrupt the final transaction on either side of commit.
 - Streamed epoch records to a separate local sidecar over a Unix socket. The sidecar retains the buffer while confirming the final write.
 - Added transactional matching, slot reservation, attempt ownership, conditional completion and range reads against a disposable MariaDB database.
+- Traced the E2 owner and the sidecar through the UP guides, including a BMUML activity diagram for uncertain commits.
 - Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
 - Recorded the E1 replay comparison, isolated-worker limits and the next recovery demonstration. All four baseline records matched the original simulator.
 - Added a direct comparison to the original simulator, model output checks and a full-suite option for the disposable database harness.

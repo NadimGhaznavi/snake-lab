@@ -2,9 +2,11 @@
 
 [Decisions](decisions.md) · [Analysis](analysis.md) · [Design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Iterations](iterations.md) · [Tests](tests.md)
 
-**4.x design · Elaboration E1.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
+**4.x design · Elaboration E2.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
-**E1 result.** [The replay substitution](tests.md#e1-replay-substitution) ran four epochs with built-ins and four with a registered replacement. The baseline matched the existing simulator exactly. The replacement supplied three training batches. See [what ran locally](implementation.md#e1-component-interfaces) and [what remains for E2](iterations.md#e1-assessment).
+**E2 result.** [Recover and read](iterations.md#e2-assessment) follows one simulation through a lost reply, a replacement worker and a complete historical read. Review the [local measurements](tests.md#e2-results), [recovery decisions](iterations.md#after-a-lost-commit-reply) and [deployment limits](deployment.md#local-e2-boundary).
+
+**E1 result.** [The replay substitution](tests.md#e1-replay-substitution) ran four epochs with built-ins and four with a registered replacement. The baseline matched the existing simulator exactly. The replacement supplied three training batches. See [what ran locally](implementation.md#e1-component-interfaces) and [the E1 assessment](iterations.md#e1-assessment).
 
 These guides describe the planned rewrite. The [current server](../../pages/architecture.md) still uses the existing configuration and execution protocol. Read the [decision register](decisions.md) for D-01 through D-75 and the [iteration plan](iterations.md) for the evidence still needed.
 

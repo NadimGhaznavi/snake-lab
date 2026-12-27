@@ -2,6 +2,34 @@
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
+## E2 results
+
+**T04–T07 · Local architecture evidence.** Two different IDs ran the original small Transformer with built-in model, replay and training versions 1. Both requests specify seed 1970, with budgets of 1,000 then 1,500 epochs. The worker uses one Torch computation thread. All ten fields matched for every common epoch in the first pair. The repeat request for 1,000 returned the 1,500 ID. The original shorter ID still returned its own dataset.
+
+### Local measurements
+
+The [trial report](../../artifacts/e2-execution.json) records two independent executions. Both completed on their first attempts and both accepted a new reader during the run. Each reader saw the running status with no partial results.
+
+| Epochs | Moves | Moves/s | Startup s | Worker MiB | Sidecar MiB | Socket bytes | Send ms | Commit ms | Total s |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1000 | 220134 | 1714.0 | 1.56 | 296.3 | 36.8 | 211824 | 71.4 | 16.2 | 130.9 |
+| 1500 | 359798 | 1898.2 | 1.35 | 297.2 | 37.6 | 316659 | 103.4 | 30.5 | 192.0 |
+
+Startup ends when the worker connects to the measurement socket. Throughput divides game moves by simulator time, including model setup. Memory columns give each process's peak resident memory. Send time includes serialization and socket writes across all epochs. Commit time includes validation, serialization and acknowledgement. Total time runs from sidecar launch through the independent database read. Other tests shared the CPU. Use these observations to plan the deployment trial. They do not establish a capacity limit.
+
+### Reproduce E2
+
+From the checkout, run `venv/bin/python -B scripts/run-database-tests.py --e2` for the short tests. Add `--long` to exercise both full budgets and repeat 1,000 epochs with an empty catalogue and database. To retain all three datasets, set `SNAKELAB_E2_EVIDENCE` to a new absolute file path. Use `--all --e1 --e2 --long` for full discovery with the architecture demonstrations. The [harness](../../scripts/run-database-tests.py) creates its own temporary MariaDB instance and removes it after the tests. Use the E1 prerequisites below and local IPC. No cluster credentials are required.
+
+| Check | Stimulus and observation |
+| --- | --- |
+| [T04 · Admission](../../tests/test_e2_execution.py) | Race two connections. Both receive one ID and exactly one duplicate flag is true. An unrelated request gets busy. Reclaiming with the same identity returns the original attempt. |
+| [T05 · Client failure](../../tests/test_e2_live.py) | Fail the trainer at 1,200. The 1,199 buffered epochs cannot be read. Requests for 1,200 and 1,501 reuse the error. A request for 1,199 can start. |
+| [T06 · Recovery](../../tests/test_e2_recovery.py) | Close the connection before or after commit. Verify a new database session, one result, attempt history and a conditional retry that requires no further training. |
+| [T07 · Reuse](../../tests/test_e2_live.py) | Run the shorter experiment first. At epoch 400 reopen the database, check exclusive ownership and confirm that the dataset remains unavailable. Compare the independent results by ID before asking for a duplicate. |
+
+**Comparison controls.** A four-epoch repeat uses a second empty database to prevent reuse. A deliberately invalid trainer returns the epoch budget as its loss. Comparing its two- and three-epoch trials exposes a difference in loss at epoch one. These checks exercise the client's responsibility under D-64. The service cannot guarantee that arbitrary modules ignore the budget.
+
 ## E1 replay substitution
 
 **T02 and T03 · Local demonstration.** A client selects built-in model 1, replay 1 and trainer 1. It then changes only the replay reference to version 2. Both runs use the small Transformer configuration, seed 1970, four epochs and one Torch computation thread. A separate reader retrieves the exact source of version 2.
@@ -137,7 +165,7 @@ For each test record revision, runtime, configuration, environment, expected and
 
 ## Recovery test procedures
 
-**Design evidence only.** For T06 start with simulation S, budget 1,500, current attempt 1 and no experimental rows. Run each case independently. Check both the client reply and the underlying effect. The [decision table](design.md#reconciling-an-uncertain-outcome) explains which outcome is authoritative.
+**Integrated procedures.** E2 combines local worker exits, real database operations, injected connection failures and synthetic histories. The target K3s and Galera checks remain open. For T06 start with simulation S, budget 1,500, current attempt 1 and no experimental rows. Run each case independently. Check both the client reply and the underlying effect. The [decision table](design.md#reconciling-an-uncertain-outcome) explains which outcome is authoritative.
 
 | Case | Event to arrange | Client observation | Independent observation |
 | --- | --- | --- | --- |
@@ -190,4 +218,4 @@ The runner checks the full length and numbering of each run, compares exact fiel
 
 All ten recorded fields agreed at every compared ordinal. These include the derived seed and nullable training loss. The same-budget control repeated, and the longer run preserved the shared prefix in this sample. The [synthetic schedule and archived data](../../tests/test_epoch_prefix.py) both produced the expected differences. The [admission examples](tests.md#executable-admission-examples) passed separately at `eb9d037`.
 
-**Limits.** The report contains inputs, counts, timings and comparison results. Re-run the experiment for fresh observations. The check uses the existing built-ins and one seed. It does not exercise a 4.x registration, ID, sidecar or commit. D-64 remains the client's obligation. E2 must repeat T07 through the actual service with registered modules, the proposed execution context and a deliberate budget-dependent implementation.
+**Limits.** The report contains inputs, counts, timings and comparison results. Re-run the experiment for fresh observations. The check uses the existing built-ins and one seed. It does not exercise a 4.x registration, ID, sidecar or commit. D-64 remains the client's obligation. [E2](tests.md#e2-results) repeats T07 locally through registration, admission, execution and retrieval. A deployment trial remains open.

@@ -23,6 +23,7 @@ class RecoveryTests(E2Fixture):
 
     def drop_reply(self, committed):
         connection = self.store.db._connection
+        original_session = connection.thread_id()
         commit = connection.commit
         count = 0
 
@@ -33,12 +34,15 @@ class RecoveryTests(E2Fixture):
                 return commit()
             if committed:
                 commit()
+            # Force reconciliation to open a new database session in both cases.
+            connection.close()
             raise pymysql.OperationalError(2013, "injected loss of commit reply")
 
         with patch.object(connection, "commit", interrupted), patch.object(
                 self.store, "finish", wraps=self.store.finish) as writes:
             persist(self.store, self.attempt, report(4), retry_delay=0)
             self.assertEqual(writes.call_count, 1 if committed else 2)
+            self.assertNotEqual(connection.thread_id(), original_session)
         recovered = self.connection().read(self.run_id)
         self.assertEqual(recovered["status"], "completed")
         self.assertEqual(recovered["attempt"], 1)
