@@ -15,6 +15,7 @@ The independent learner and sidecar reproduced all 1,500 E2 epochs on three loca
 
 ### Changed
 
+- Updated the deployment diagram and E3 review with Pine ownership, trial evidence and the remaining managed acceptance checks.
 - Adopted BMOps Pine 0.6.0 for the E3 disposable attempt contract.
 - Reconciled the 4.x development enrollment and documented the outstanding BMOps request for disposable K3s attempts.
 - Adopted the BMOps 0.5.0 skill and BMUML 1.5.0 viewer. Verified all 13 BMForge skill pins against 0.39.5.

@@ -10,7 +10,7 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
-**Elaboration E2 · Recover and read.** I1 established [75 decisions]({{ '/ver4.x/decisions/' | relative_url }}). I2 traced them through the models. I3 tests the assumptions behind matching and measurement with [local experiments]({{ '/ver4.x/tests/' | relative_url }}#local-prefix-experiment). The architect concurred with the Life Cycle Objectives assessment after I3 and authorized E1. E1 demonstrated module registration and replacement. E2 now exercises admission and recovery with local processes and disposable MariaDB. The 4.x deployment remains proposed.
+**Elaboration E3 · Integrate Pine.** I1 established [75 decisions]({{ '/ver4.x/decisions/' | relative_url }}). I2 traced them through the models. I3 tests the assumptions behind matching and measurement with [local experiments]({{ '/ver4.x/tests/' | relative_url }}#local-prefix-experiment). The architect concurred with the Life Cycle Objectives assessment after I3 and authorized E1. E1 demonstrated module registration and replacement. E2 demonstrated admission and recovery with disposable databases. E3 connects the owner to Pine. Live verification remains open.
 
 ## Inception
 
@@ -105,6 +105,7 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 | --- | --- | --- |
 | E1 · Register and run | Register one replay replacement in isolation. Compare it with an explicitly selected built-in baseline. Refuse a bad signature, conflicting requirements and a bad configuration. | T02–T03. Verify the exact versions, isolated imports, resource limits and separation of sidecar credentials. |
 | E2 · Recover and read | Join asynchronous admission to a disposable attempt and one durable completion. Recover after lost replies, pod loss and service restart. | T04–T07. Verify one dataset and complete attempt history. Measure startup, throughput, memory and commit latency over 1,500 epochs. |
+| E3 · Integrate Pine | Package one offline CPU image and verify the DBA handoff. Recover the same attempt before UID binding and reconcile its result before retirement. | T03–T07. Compare the candidate with E2 and repeat the [owner procedure](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/e3.md) on assigned hardware. |
 
 ### Life Cycle Architecture
 
@@ -119,6 +120,12 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 | R1, R5 and R6 · Can the campaign rely on the results? | The CPU comparison and measurements cover one workstation runtime. | Compare the registered baseline and replacement on the assigned images and hardware. Review the acceptable campaign duration with Ax3l. |
 
 The recovery activity now handles confirmed eviction, an assigned limit and a concurrent commit using supplied observations. Continue Elaboration until the live evidence is reviewed. The architecture decision covers normal service availability under D-73. It excludes a site outage.
+
+### E3 assessment
+
+**Candidate tested locally.** The [image and controller checks]({{ '/ver4.x/tests/' | relative_url }}#pine-rehearsal) answer two questions for UC-001 and UC-002. A learner running under Pine's process filter reproduced all 1,500 epochs. A controller recovered a lost start and held the next attempt until retirement was confirmed. The [migration package](https://github.com/NadimGhaznavi/snake-lab/blob/main/deploy/e3/README.md) separates four database identities.
+
+**Decision for review.** Retain the simulation ID and attempt number as the durable start key. Require the bound UID for retirement. Continue Elaboration through release review, verified publication, migration and joint acceptance. The [target demonstration]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration) still needs a managed pod, representative resource measurements, current reads after a member switch and confirmation of cleanup.
 
 ### E2 assessment
 

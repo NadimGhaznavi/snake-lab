@@ -2,9 +2,11 @@
 
 [Decisions](decisions.md) · [Analysis](analysis.md) · [Design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Iterations](iterations.md) · [Tests](tests.md)
 
-**4.x design · Elaboration E2.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
+**4.x design · Elaboration E3.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
 **Life Cycle Architecture remains open.** [The Galera exercise](tests.md#galera-demonstration) exposed a race between database writers. The [sidecar rehearsal](tests.md#sidecar-rehearsal) checks how a complete dataset survives learner exit. [The assessment](iterations.md#life-cycle-architecture) separates that evidence from the remaining [K3s and managed database checks](deployment.md#target-demonstration).
+
+**E3 · One attempt under Pine.** [The owner procedure](../../docs/e3.md) follows a reservation through start, identity binding, result verification and retirement. Review [what passed locally](tests.md#pine-rehearsal) and [what remains](iterations.md#e3-assessment) before a managed run.
 
 **E2 result.** [Recover and read](iterations.md#e2-assessment) follows one simulation through a lost reply, a replacement worker and a complete historical read. Review the [local measurements](tests.md#e2-results), [recovery decisions](iterations.md#after-a-lost-commit-reply) and [deployment limits](deployment.md#local-e2-boundary).
 
