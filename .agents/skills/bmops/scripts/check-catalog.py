@@ -1,6 +1,7 @@
 """Check a saved BMOps catalog without contacting the service."""
 import argparse
 import json
+import re
 import sys
 
 
@@ -22,9 +23,14 @@ def main():
     services = data.get("services")
     if not isinstance(services, dict):
         sys.exit("Invalid catalog services. Stop and check the discovery result.")
-    for offer in services.values():
+    for name, offer in services.items():
         if not isinstance(offer, dict):
             sys.exit("Invalid catalog services. Stop and check the discovery result.")
+        if name == "attempt" and ((args.application, args.environment) != ("snakelab4", "dev")
+                or offer.get("history") not in ("primary", "control")
+                or not isinstance(offer.get("approval_revision"), str)
+                or not re.fullmatch("[a-f0-9]{32}", offer["approval_revision"])):
+            sys.exit("Invalid attempt binding. Stop and reconcile the original approval.")
         operations = offer.get("operations")
         if not isinstance(operations, list) or not all(isinstance(op, str) for op in operations):
             sys.exit("Invalid service operations. Stop and check the client and server versions.")

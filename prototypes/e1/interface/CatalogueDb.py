@@ -1,46 +1,50 @@
-"""Transactional module registration using Snake Lab's existing MariaDB manager."""
+"""Transactional module registration in the approved catalogue."""
 
-from snakelab.database.DbMgr import DbMgr
 from prototypes.e1.entity import Module, Registration, Role
 
 
 class CatalogueDb:
-    def __init__(self, db: DbMgr):
+    def __init__(self, db):
         self.db = db
 
     def read(self, role: Role, version: int) -> Module:
         if type(version) is not int or version < 1:
             raise ValueError(f"Invalid {role} version")
-        row = self.db.select("e1_modules", ("source", "requirements", "origin", "registered_at"),
-                             where={"role": role, "version": version}, one=True)
-        if row is None:
+        with self.db.transaction(read_only=True) as db:
+            rows = db.query("SELECT source, requirements, origin, registered_at FROM e1_modules "
+                            "WHERE role=%s AND version=%s", (role, version))
+        if not rows:
             raise LookupError(f"Unknown {role} version {version}")
-        return Module(role, version, **row)
+        return Module(role, version, **rows[0])
+
+    @staticmethod
+    def _lookup(db, role, key):
+        rows = db.query("SELECT version FROM e1_modules WHERE role=%s AND identity_key=%s", (role, key))
+        if rows:
+            return Registration(rows[0]["version"], True)
+        rows = db.query("SELECT error FROM e1_rejections WHERE role=%s AND identity_key=%s", (role, key))
+        if rows:
+            return Registration(None, True, rows[0]["error"])
+        return None
 
     def lookup(self, role: Role, key: bytes) -> Registration | None:
-        identity = {"role": role, "identity_key": key}
-        row = self.db.select("e1_modules", ("version",), where=identity, one=True)
-        if row:
-            return Registration(row["version"], True)
-        row = self.db.select("e1_rejections", ("error",), where=identity, one=True)
-        if row:
-            return Registration(None, True, row["error"])
-        return None
+        with self.db.transaction(read_only=True) as db:
+            return self._lookup(db, role, key)
 
     def record(self, role: Role, key: bytes, source: str, requirements: str,
                origin: str, error: str | None) -> Registration:
-        # The isolated inspector has already exited. Lock only the affected role.
-        with self.db.transaction():
-            seq = self.db.select("e1_sequences", ("next_version",), where={"role": role},
-                                 for_update=True, one=True)
-            existing = self.lookup(role, key)
+        with self.db.transaction(admission=True) as db:
+            seq = db.query("SELECT next_version FROM e1_sequences WHERE role=%s FOR UPDATE", (role,))[0]
+            existing = self._lookup(db, role, key)
             if existing:
                 return existing
-            values = dict(role=role, identity_key=key, source=source, requirements=requirements)
+            values = (role, key, source, requirements)
             if error:
-                self.db.insert("e1_rejections", values | {"error": error})
+                db.insert("INSERT INTO e1_rejections (role,identity_key,source,requirements,error) "
+                          "VALUES (%s,%s,%s,%s,%s)", (*values, error))
                 return Registration(None, False, error)
             version = seq["next_version"]
-            self.db.insert("e1_modules", values | {"origin": origin, "version": version})
-            self.db.update("e1_sequences", {"next_version": version + 1}, where={"role": role})
+            db.insert("INSERT INTO e1_modules (role,identity_key,source,requirements,origin,version) "
+                      "VALUES (%s,%s,%s,%s,%s,%s)", (*values, origin, version))
+            db.execute("UPDATE e1_sequences SET next_version=%s WHERE role=%s", (version + 1, role))
             return Registration(version, False)

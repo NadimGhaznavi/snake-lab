@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 from prototypes.e2.activity.PodRecovery import PodRecovery
-from prototypes.e3.interface.Pine import NAMESPACE, TERMINAL, require
+from prototypes.e3.interface.Pine import NAMESPACE, TERMINAL, Unrecorded, require
 
 
 class Controller:
@@ -13,12 +13,14 @@ class Controller:
 
     def step(self, run_id):
         status, attempt, binding = self.store.last_attempt(run_id)
+        if status == "unrecorded":
+            return status
         if not attempt:
             require(status == "reserved", "Missing durable reservation")
             return self._start(run_id)
         if not binding:
             require(status == "running", "Unbound terminal attempt needs review")
-            return self._bind(attempt)
+            return self._bind(attempt, "observe-attempt")
 
         namespace, uid = binding
         require(namespace == NAMESPACE, "Unexpected bound namespace")
@@ -38,19 +40,25 @@ class Controller:
             receipt = self.pine.request("retire-attempt", run_id, attempt.number, uid)
             if receipt["state"] != "retired":
                 return "retiring"
+        self.store.retired(attempt, uid)
         if result["status"] == "reserved":
             return self._start(run_id)
         return result["status"]
 
     def _start(self, run_id):
+        if self.store.db.draining():
+            return self.store.unrecorded(run_id, None)
         self.pine.check("start-attempt")
         attempt = self.store.claim(uuid4().hex, simulation_id=run_id)
         require(attempt, "Reservation changed before claim")
-        return self._bind(attempt)
+        return self._bind(attempt, "start-attempt")
 
-    def _bind(self, attempt):
-        # Replaying the identical Pine key recovers a lost reply before UID binding.
-        event = self.pine.request("start-attempt", attempt.simulation_id, attempt.number)
+    def _bind(self, attempt, operation):
+        # Only the caller that claimed the slot starts work. A restart observes the saved key.
+        try:
+            event = self.pine.request(operation, attempt.simulation_id, attempt.number)
+        except Unrecorded:
+            return self.store.unrecorded(attempt.simulation_id, attempt)
         uid = event["attempt"].get("uid")
         if uid:
             self.store.bind_pod(attempt, NAMESPACE, uid)

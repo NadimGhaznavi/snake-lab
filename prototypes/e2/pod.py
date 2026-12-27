@@ -2,13 +2,15 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.PodSidecar import PodSidecar
 from prototypes.e2.interface.ExecutionDb import ExecutionDb
-from prototypes.e2.interface.PodDb import connect_galera
+from prototypes.e2.entity import Approval
+from prototypes.e2.interface.PodDb import ENDPOINT, check_target, connect_galera
 
 
 class Milestones:
@@ -36,8 +38,15 @@ def main():
     if (not re.fullmatch("[0-9a-f]{32}", args.simulation) or args.attempt < 1
             or not args.namespace or not args.uid):
         parser.error("Invalid attempt identity")
-    db = connect_galera(host=args.host, port=3306, user=args.user, database="bmdevsnakelab4",
-                        delivery=args.delivery)
+    approval = Approval(os.environ["BMOPS_HISTORY"], os.environ["BMOPS_APPROVAL_REVISION"])
+    database = os.environ["BMOPS_DATABASE"]
+    check_target(approval, database)
+    user = "snakelab4-sidecar" if approval.history == "primary" else "snakelab4-control-sidecar"
+    if (args.host != ENDPOINT or args.user != user or args.delivery != Path("/private/database")
+            or args.namespace != "snakelab4-dev"):
+        parser.error("Unexpected managed delivery")
+    db = connect_galera(host=ENDPOINT, port=3306, user=user, database=database, role="sidecar",
+                        approval=approval, delivery=args.delivery)
     try:
         companion = PodSidecar(ExecutionDb(db), CatalogueDb(db), publisher=Milestones())
         result = companion.run_once(args.simulation, args.attempt, args.namespace, args.uid)

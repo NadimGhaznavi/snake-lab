@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import json
 import math
+import re
 
 from prototypes.admission import Request
 from prototypes.e1.entity import VERSIONS
@@ -15,6 +16,22 @@ def encode(value):
 def request_for(config):
     # The activity has already looked up these exact immutable catalogue entries.
     return Request.resolve(config, {field: {config[field]} for field in VERSIONS.values()})
+
+
+@dataclass(frozen=True)
+class Approval:
+    history: str
+    approval_revision: str
+
+    def __post_init__(self):
+        if (self.history not in ("primary", "control")
+                or not isinstance(self.approval_revision, str)
+                or not re.fullmatch("[a-f0-9]{32}", self.approval_revision)):
+            raise ValueError("Expected an approved history and a 32-digit revision")
+
+    def matches(self, row):
+        return (isinstance(row, dict) and row.get("history") == self.history
+                and row.get("approval_revision") == self.approval_revision)
 
 
 @dataclass(frozen=True)

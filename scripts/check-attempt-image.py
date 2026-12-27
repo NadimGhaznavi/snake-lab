@@ -1,13 +1,13 @@
-"""Exercise Pine's bootstrap with synthetic files and a database-free socket peer."""
+"""Exercise the approved BMOps bootstrap with synthetic files and a database-free socket peer."""
 
 import argparse
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
 import tempfile
 
-PINE = "1dd69fa69a4a29c69f177a2d978f8ca3d7c4850cdbffe931695f7b3f428d0ab5"
 ROOT = Path(__file__).resolve().parents[1]
 PEER = """
 import hashlib, json, sys, os
@@ -37,12 +37,14 @@ print(json.dumps(dict(summary=report["summary"], metrics=report["metrics"],
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pine", type=Path, required=True, help="Verified Pine Git source")
+    parser.add_argument("--pine", type=Path, required=True, help="Verified BMOps release source")
     parser.add_argument("--image", default="localhost/snakelab4:e3-review")
     parser.add_argument("--epochs", type=int, choices=(4, 1500), default=4)
     args = parser.parse_args()
-    bootstrap = subprocess.check_output(["git", "-C", args.pine, "show",
-                                         PINE + ":bmops/interface/AttemptBootstrap.py"], text=True)
+    receipt = json.loads((ROOT / ".agents/skills/bmops/adoption.json").read_text())
+    bootstrap = subprocess.check_output(
+        ["git", "-C", args.pine, "show", receipt["commit"] + ":bmops/interface/AttemptBootstrap.py"],
+        text=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         for name in ("feed", "private", "projection"):
@@ -57,7 +59,9 @@ def main():
                 argv.extend(["-v", f"{work/name}:/{name}:{mode}"])
             return subprocess.check_output([*argv, args.image, *command], text=True, timeout=1100)
 
-        run(41002, "0.1", "64m", {"projection": "ro", "private": "rw"}, "-IBS", "-c", bootstrap, "stage")
+        digest = hashlib.sha256((work / "projection/value").read_bytes() + b"\0" +
+                                (work / "projection/ca.pem").read_bytes()).hexdigest()
+        run(41002, "0.1", "64m", {"projection": "ro", "private": "rw"}, "-IBS", "-c", bootstrap, "stage", digest)
         with ThreadPoolExecutor(1) as executor:
             peer = executor.submit(run, 41002, "0.5", "512m", {"private": "ro", "feed": "rw"},
                                    "-B", "-c", PEER, str(args.epochs))

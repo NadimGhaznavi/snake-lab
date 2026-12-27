@@ -5,12 +5,15 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
+import pymysql
+
 from prototypes.e2.entity import RetiredAttempt
+from prototypes.e2.interface.PodDb import BindingError
 from prototypes.e3.activity.Controller import Controller
 from prototypes.e3.interface.AttemptDb import AttemptDb
 from prototypes.e3 import owner
-from prototypes.e3.interface.Pine import NAMESPACE, OPERATIONS, Pine, SCOPE, TEMPLATE, Unconfirmed
-from tests.e2_support import E2Fixture, report
+from prototypes.e3.interface.Pine import NAMESPACE, OPERATIONS, Pine, SCOPE, TEMPLATE, Unconfirmed, Unrecorded
+from tests.e2_support import LOCAL, E2Fixture, member_sockets, report
 
 
 class ControllerTests(E2Fixture):
@@ -18,6 +21,7 @@ class ControllerTests(E2Fixture):
         super().setUp()
         self.seed_catalogue()
         self.run_id = self.client.submit(self.config)["simulation_id"]
+        self.admin = self.connection().db.manager
         self.pine = Mock()
         self.uid = str(uuid4())
 
@@ -34,8 +38,8 @@ class ControllerTests(E2Fixture):
             self.step(Unconfirmed("lost start"))
         self.assertEqual(self.step(dict(state="pending", attempt={})), "pending")
         self.assertEqual(self.step(self.event("pending")), "bound")
-        for call in self.pine.request.call_args_list:
-            self.assertEqual(call.args, ("start-attempt", self.run_id, 1))
+        self.assertEqual([call.args for call in self.pine.request.call_args_list],
+                         [(op, self.run_id, 1) for op in ("start-attempt", "observe-attempt", "observe-attempt")])
         old = self.store.pod_attempt(self.run_id, 1, NAMESPACE, self.uid)
         for state in ("healthy", "draining", "pending"):
             self.assertEqual(self.step(self.event(state)), state)
@@ -61,21 +65,26 @@ class ControllerTests(E2Fixture):
         self.assertEqual(self.step(self.event("healthy")), "bound")
         release = dict(tag="v4.0.2", commit="c" * 40, digest="sha256:" + "a" * 64)
         pine = Pine(**release, call=Mock())
-        offer = dict(template=TEMPLATE, operations=list(OPERATIONS), **pine.image)
+        offer = dict(history=LOCAL.history, approval_revision=LOCAL.approval_revision, template=TEMPLATE, operations=list(OPERATIONS), **pine.image)
         catalog = dict(**SCOPE, protocol=1, services={"attempt": offer})
         image = dict(**SCOPE, **pine.image, resource=release["tag"], service="image", state="verified")
-        pod = dict(**SCOPE, **pine.image, resource=self.run_id + "-1", service="attempt", state="healthy")
+        pod = dict(**SCOPE, **pine.image, resource=self.run_id + "-1", service="attempt", state="healthy", attempt=offer)
         inventory = dict(**SCOPE, protocol=1, view="inventory", before=None,
                          enrollment={"state": "ready"}, records=[image, pod])
 
         def submit(epochs):
             args = SimpleNamespace(action="submit", release=Mock(), config=Mock(),
-                                   host="fixture", user="controller", delivery=None)
+                                   approval_revision=LOCAL.approval_revision)
             args.release.read_text.return_value = json.dumps(release)
             args.config.read_text.return_value = json.dumps(self.config | {"epochs": epochs})
             pine.call.side_effect = [catalog, inventory]
-            with patch.object(owner, "verify_checkout"), patch.object(owner, "Pine", return_value=pine), \
-                    patch.object(owner, "connect_galera", return_value=self.connection(member=-1).db):
+            identity = Mock()
+            identity.read_text.return_value = json.dumps(
+                dict(history="primary", role="controller", approval_revision=LOCAL.approval_revision,
+                     database="bmdevsnakelab4", user="controller"))
+            with (patch.object(owner, "private_file", return_value=identity),
+                  patch.object(owner, "verify_checkout"), patch.object(owner, "Pine", return_value=pine),
+                  patch.object(owner, "connect_galera", return_value=self.connection(member=-1).db)):
                 return owner.execute(args)
 
         for expected in ("running", "completed"):
@@ -88,8 +97,104 @@ class ControllerTests(E2Fixture):
                 attempt = self.store.pod_attempt(self.run_id, 1, NAMESPACE, self.uid)
                 self.store.finish(attempt, report(4))
                 pod["state"] = "retiring"
+        self.step(self.event("retired"))
         inventory["records"] = [image]
         self.assertEqual(submit(5)["status"], "reserved")
+
+    def drain(self):
+        self.admin.execute("UPDATE e3_approval SET phase='draining' WHERE singleton=1")
+
+    def close_history(self):
+        # DBA fixture only. A free slot without a retirement receipt is insufficient.
+        # A step may have committed on another member. Start with a synchronized read.
+        with self.admin.transaction():
+            gate = self.admin.query(
+                "SELECT phase,approval_revision FROM e3_approval WHERE singleton=1 FOR UPDATE")
+            if gate != [dict(phase="draining", approval_revision=LOCAL.approval_revision)]:
+                return 0
+            return self.admin.execute(
+                "UPDATE e3_approval SET phase='closed' WHERE singleton=1 "
+                "AND EXISTS (SELECT 1 FROM e2_slot WHERE slot_id=1 AND simulation_id IS NULL "
+                "AND owner IS NULL AND halted=0) AND NOT EXISTS (SELECT 1 FROM e2_pods WHERE retired=0) "
+                "AND NOT EXISTS (SELECT 1 FROM e2_runs WHERE status IN ('reserved','running','halted')) "
+                "AND NOT EXISTS (SELECT 1 FROM e2_attempts WHERE status='running')")
+
+    def test_drain_lost_start_and_lost_retirement(self):
+        with self.assertRaises(Unconfirmed):
+            self.step(Unconfirmed("lost start reply"))
+        self.drain()
+        self.assertEqual(self.close_history(), 0)
+        with self.assertRaises(Unconfirmed):
+            self.step(Unconfirmed("unknown"))
+        self.assertEqual(self.store.read(self.run_id)["status"], "running")
+        self.assertEqual(self.step(self.event("healthy")), "bound")
+        self.pine.request.assert_called_with("observe-attempt", self.run_id, 1)
+        attempt = self.store.pod_attempt(self.run_id, 1, NAMESPACE, self.uid)
+        self.store.finish(attempt, report(4))
+        with self.assertRaises(Unconfirmed):
+            self.step(self.event("completed"), Unconfirmed("lost retirement"))
+        self.assertEqual(self.close_history(), 0)
+        self.assertEqual(self.step(self.event("retired")), "completed")
+        self.assertEqual(self.store.read(self.run_id)["result"], report(4))
+        self.assertEqual(self.close_history(), 1)
+        with self.assertRaises(BindingError):
+            self.store.read(self.run_id)
+
+    def test_unrecorded_claim_does_not_replay(self):
+        self.store.claim(uuid4().hex)
+        self.drain()
+        self.assertEqual(self.close_history(), 0)
+        self.assertEqual(self.step(Unrecorded()), "unrecorded")
+        self.assertEqual(self.step(), "unrecorded")
+        self.pine.request.assert_called_once_with("observe-attempt", self.run_id, 1)
+        self.assertEqual(self.close_history(), 1)
+
+    def test_other_member_closes_admission_during_claim(self):
+        if len(member_sockets()) == 1:
+            self.skipTest("Requires multiple Galera members")
+        other = self.connection(member=1).db.manager
+        # Another member closes the gate after the write but before certification.
+        commit = self.store.db.manager._connection.commit
+
+        def close_then_commit():
+            other.execute("UPDATE e3_approval SET phase='draining' WHERE singleton=1")
+            commit()
+
+        with patch.object(self.store.db.manager._connection, "commit", close_then_commit):
+            with self.assertRaises(pymysql.OperationalError) as aborted:
+                self.store.claim(uuid4().hex)
+        self.assertEqual(aborted.exception.args[0], 1213)
+        self.assertEqual(self.connection().read(self.run_id)["attempt"], 0)
+        self.assertEqual(self.close_history(), 0)
+        self.assertEqual(self.step(), "unrecorded")
+
+    def test_old_revision_does_not_submit_after_primary_returns(self):
+        release = dict(tag="v4.0.3", commit="c"*40, digest="sha256:" + "a"*64)
+        pine = Pine(**release, call=Mock())
+        offer = dict(history="primary", approval_revision="b"*32, template=TEMPLATE,
+                     operations=list(OPERATIONS), **pine.image)
+        catalog = dict(**SCOPE, protocol=1, services={"attempt": offer})
+        image = dict(**SCOPE, **pine.image, resource=release["tag"], service="image", state="verified")
+        inventory = dict(**SCOPE, protocol=1, view="inventory", before=None,
+                         enrollment={"state":"ready"}, records=[image])
+        for action in ("register", "submit", "step", "read"):
+            args = SimpleNamespace(action=action, approval_revision=LOCAL.approval_revision, release=Mock())
+            args.release.read_text.return_value = json.dumps(release)
+            pine.call.side_effect = [catalog, inventory]
+            with (self.subTest(action=action), patch.object(owner, "verify_checkout"),
+                  patch.object(owner, "Pine", return_value=pine), patch.object(owner, "connect_galera") as dial):
+                with self.assertRaisesRegex(Unconfirmed, "approval change"):
+                    owner.execute(args)
+                dial.assert_not_called()
+
+    def test_reservation_without_claim_blocks_switch(self):
+        self.drain()
+        self.assertEqual(self.close_history(), 0)
+        with self.assertRaises(BindingError):
+            self.store.claim(uuid4().hex)
+        self.assertEqual(self.step(), "unrecorded")
+        self.pine.request.assert_not_called()
+        self.assertEqual(self.close_history(), 1)
 
     def test_unconfirmed_commit_never_retires(self):
         self.assertEqual(self.step(self.event("healthy")), "bound")
