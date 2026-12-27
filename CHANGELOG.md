@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Elaboration E1 introduces a separate module catalogue and isolated local checks for the 4.x architecture. The running service is unchanged.
 
+### Changed
+
+- Adopted the BMOps 0.5.0 skill and BMUML 1.5.0 viewer. Verified all 13 BMForge skill pins against 0.39.5.
+
 ### Added
 
 - Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.

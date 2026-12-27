@@ -92,8 +92,8 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
 
 
 def refresh():
-    if bmuml.__version__ != "1.4.0":
-        raise ValueError("Review the viewer integration before changing BMUml 1.4.0")
+    if bmuml.__version__ != "1.5.0":
+        raise ValueError("Review the viewer integration before changing BMUml 1.5.0")
     pages = {}
     for name in PAGES:
         source = (ROOT / "docs/up" / (name + ".md")).read_text(encoding="utf-8")
