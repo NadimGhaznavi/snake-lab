@@ -6,11 +6,11 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-iterations
 permalink: /ver4.x/iterations/
-description: "Snake Lab Server 4.x · Unified Process Inception review"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
 ---
 {% include ver4-nav.html %}
 
-**Inception I3 · Feasibility review.** I1 established [75 decisions]({{ '/ver4.x/decisions/' | relative_url }}). I2 traced them through the models. I3 tests the assumptions behind matching and measurement with [local experiments]({{ '/ver4.x/tests/' | relative_url }}#local-prefix-experiment). The Life Cycle Objectives milestone is open. The 4.x deployment remains proposed.
+**Elaboration E1 · Register and run.** I1 established [75 decisions]({{ '/ver4.x/decisions/' | relative_url }}). I2 traced them through the models. I3 tests the assumptions behind matching and measurement with [local experiments]({{ '/ver4.x/tests/' | relative_url }}#local-prefix-experiment). The architect concurred with the Life Cycle Objectives assessment after I3 and authorized E1. The 4.x deployment remains proposed.
 
 ## Inception
 
@@ -53,7 +53,7 @@ All entries remain open until their evidence is reviewed. Owners below indicate 
 | Key requirements | [T01]({{ '/ver4.x/tests/' | relative_url }}#executable-admission-examples) exercises eight selections and the threshold cases in a local decision model. Supplementary requirements still need workload targets. |
 | Candidate architecture | Five [architectural views]({{ '/ver4.x/' | relative_url }}#candidate-architecture) describe one outcome. The proposed services and deployment assumptions require confirmation. |
 | Risks and feasibility | R1–R6 have proposed owners and checks. Review the [first estimate]({{ '/ver4.x/iterations/' | relative_url }}#project-estimate) and measure target resource use. The [platform availability assumption]({{ '/ver4.x/deployment/' | relative_url }}#failure-boundaries) settles the site outage question. |
-| Concurrence | Ask the architect to assess the objectives and remaining exposure after the evidence review. No milestone approval is inferred from the decision count. |
+| Concurrence | Accepted after the I3 review. The architect authorized the first Elaboration iteration with R1–R6 carried forward. |
 
 ### Feasibility review
 
@@ -95,7 +95,7 @@ These are inputs to the LCO review. Local checks can inform the decision before 
 
 ### I3 recommendation
 
-Proceed to a focused Elaboration iteration once the architect accepts the scope, preliminary estimate and remaining exposure. The [local observations]({{ '/ver4.x/tests/' | relative_url }}#observed-prefix-results) support testing the reviewed duplicate rule unchanged. Keep one reproducible runtime for an Ax3l campaign and preserve the actual environment with each result as a proposed mitigation for R6. Keep all six risks open until their integrated checks. The first Elaboration decision concerns whether a client replacement can run inside the agreed trust boundary.
+The architect accepted the move to a focused Elaboration iteration. The [local observations]({{ '/ver4.x/tests/' | relative_url }}#observed-prefix-results) support testing the reviewed duplicate rule unchanged. Keep one reproducible runtime for an Ax3l campaign and preserve the actual environment with each result as a proposed mitigation for R6. Keep all six risks open until their integrated checks. The first Elaboration decision concerns whether a client replacement can run inside the agreed trust boundary.
 
 ## Elaboration
 

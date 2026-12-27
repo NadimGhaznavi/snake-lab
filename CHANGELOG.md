@@ -11,11 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-The 4.x Inception prototypes check duplicate selection and show that the local Transformer baseline reproduced all 1,000 shared epochs in a 1,500-epoch run. The running service is unchanged.
+Elaboration E1 introduces a separate module catalogue and isolated local checks for the 4.x architecture. The running service is unchanged.
 
 ### Added
 
 - Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
+- Started E1 after architect concurrence. Added role-specific MariaDB versioning, independent retrieval, rejection history, isolated inspection and a concurrent registration check.
 - Modelled the module catalogue, requests, attempts and results. Worked through the eight module selections and failure thresholds in T01.
 - Traced ownership through registration, observation, cancellation and completion. Added recovery procedures for lost replies, retired workers and loss of the in-memory buffer.
 - Assessed Life Cycle Objectives, ranked the use cases and identified six architectural risks. Refined T07 to compare independent executions before checking reuse.

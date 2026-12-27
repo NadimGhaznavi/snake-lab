@@ -57,6 +57,7 @@ def main():
                 result = subprocess.run([
                     sys.executable, '-m', 'unittest',
                     'tests.test_database_integration', 'tests.test_database_migration',
+                    'tests.test_e1_catalogue',
                     'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark', '-v',
                 ], cwd=root, env=env)
             finally:

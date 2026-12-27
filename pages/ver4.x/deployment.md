@@ -6,7 +6,7 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-deployment
 permalink: /ver4.x/deployment/
-description: "Snake Lab Server 4.x · Unified Process Inception review"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
 ---
 {% include ver4-nav.html %}
 

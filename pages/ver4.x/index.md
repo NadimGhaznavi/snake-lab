@@ -6,11 +6,11 @@ locale: en-US
 language_name: English
 translation_key: snake-lab-ver4-readme
 permalink: /ver4.x/
-description: "Snake Lab Server 4.x · Unified Process Inception review"
+description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
 ---
 {% include ver4-nav.html %}
 
-**4.x design · Inception iteration I3.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
+**4.x design · Elaboration E1.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
 These guides describe the planned rewrite. The [current server]({{ '/pages/architecture/' | relative_url }}) still uses the existing configuration and execution protocol. Read the [decision register]({{ '/ver4.x/decisions/' | relative_url }}) for D-01 through D-75 and the [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) for the evidence still needed.
 

@@ -1,0 +1,71 @@
+"""Entry point mounted inside the local E1 sandbox. No database connection."""
+
+import ast
+from contextlib import redirect_stdout
+import importlib.metadata
+import inspect
+import json
+from pathlib import Path
+import subprocess
+import sys
+import types
+
+sys.path.insert(0, "/app")
+from prototypes.e1.entity import FACTORIES, Role
+
+
+def install(pins):
+    if not pins:
+        return
+    options = ["--find-links=/wheels"] if Path("/wheels").is_dir() else []
+    packages = [f"{name}=={value}" for name, value in pins.items()]
+    result = subprocess.run(
+        [sys.executable, "-IBm", "pip", "--isolated", "--disable-pip-version-check",
+         "install", "--no-cache-dir", "--no-index", "--only-binary=:all:",
+         "--prefix=/tmp/local", *options, *packages],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+    if result.returncode:
+        raise RuntimeError("Offline provisioning failed: " + result.stdout[-500:])
+    for directory in Path("/tmp/local/lib").glob("python*/site-packages"):
+        sys.path.insert(0, str(directory))
+
+
+def load(role, source):
+    module = types.ModuleType("selected_" + role)
+    sys.modules[module.__name__] = module
+    exec(compile(source, module.__name__ + ".py", "exec"), module.__dict__)
+    for name, parameters in (("validate_config", ("config",)), FACTORIES[role]):
+        fn = getattr(module, name, None)
+        if not callable(fn) or inspect.iscoroutinefunction(fn) or inspect.isgeneratorfunction(fn):
+            raise TypeError(f"Expected synchronous {name}")
+        signature = inspect.signature(fn)
+        if tuple(signature.parameters) != parameters or any(
+            arg.kind not in (arg.POSITIONAL_ONLY, arg.POSITIONAL_OR_KEYWORD)
+            for arg in signature.parameters.values()
+        ):
+            raise TypeError(f"Expected {name}({', '.join(parameters)})")
+    return module
+
+
+def handle(request):
+    operation = request["operation"]
+    if operation == "parse":
+        try:
+            return {"tree": ast.dump(ast.parse(request["source"]))}
+        except (SyntaxError, ValueError) as exc:
+            return {"error": str(exc)}
+    install(request["pins"])
+    if operation == "inspect":
+        try:
+            load(Role(request["role"]), request["source"])
+        except Exception as exc:
+            return {"error": f"{type(exc).__name__}: {exc}"}
+        return {"checked": True}
+    raise ValueError("Unknown worker request")
+
+
+if __name__ == "__main__":
+    with redirect_stdout(sys.stderr):
+        response = handle(json.load(sys.stdin))
+    print(json.dumps({"ok": True, **response}, allow_nan=False))
