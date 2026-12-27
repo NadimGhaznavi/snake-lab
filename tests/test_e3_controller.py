@@ -106,11 +106,18 @@ class ControllerTests(E2Fixture):
 
     def close_history(self):
         # DBA fixture only. A free slot without a retirement receipt is insufficient.
-        return self.admin.execute(
-            "UPDATE e3_approval SET phase='closed' WHERE singleton=1 AND phase='draining' "
-            "AND approval_revision=%s AND EXISTS (SELECT 1 FROM e2_slot WHERE slot_id=1 "
-            "AND simulation_id IS NULL AND owner IS NULL AND halted=0) "
-            "AND NOT EXISTS (SELECT 1 FROM e2_pods WHERE retired=0)", (LOCAL.approval_revision,))
+        # A step may have committed on another member. Start with a synchronized read.
+        with self.admin.transaction():
+            gate = self.admin.query(
+                "SELECT phase,approval_revision FROM e3_approval WHERE singleton=1 FOR UPDATE")
+            if gate != [dict(phase="draining", approval_revision=LOCAL.approval_revision)]:
+                return 0
+            return self.admin.execute(
+                "UPDATE e3_approval SET phase='closed' WHERE singleton=1 "
+                "AND EXISTS (SELECT 1 FROM e2_slot WHERE slot_id=1 AND simulation_id IS NULL "
+                "AND owner IS NULL AND halted=0) AND NOT EXISTS (SELECT 1 FROM e2_pods WHERE retired=0) "
+                "AND NOT EXISTS (SELECT 1 FROM e2_runs WHERE status IN ('reserved','running','halted')) "
+                "AND NOT EXISTS (SELECT 1 FROM e2_attempts WHERE status='running')")
 
     def test_drain_lost_start_and_lost_retirement(self):
         with self.assertRaises(Unconfirmed):
