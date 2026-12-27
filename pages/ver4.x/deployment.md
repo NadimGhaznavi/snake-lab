@@ -12,6 +12,14 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
 
 **Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The [local experiment]({{ '/ver4.x/implementation/' | relative_url }}#checking-the-current-simulator) exercises the existing CPU runtime outside this environment. [D-42–D-48 and D-70–D-75]({{ '/ver4.x/decisions/' | relative_url }}) define the execution and persistence boundaries.
 
+## Local E1 boundary
+
+The [test launcher](https://github.com/NadimGhaznavi/snake-lab/blob/main/scripts/run-database-tests.py) creates a disposable MariaDB instance. Only the test host connects to its Unix socket. Each parse, inspection and execution starts a separate [Bubblewrap worker](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/interface/LocalWorker.py) on Linux. Read-only mounts expose Python, system libraries, the project virtual environment, application sources and E1 code. The worker starts with a cleared environment, private temporary storage and separate network and process namespaces. Optional wheels come from a read-only directory. Package installation uses no index.
+
+[The checks](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_e1_runtime.py) place a synthetic credential in the parent environment and a marker in host temporary storage. Inspection and execution must see neither. The execution worker must also start without the marker left by inspection. A failed launch blocks that operation. The host has no fallback that imports supplied code.
+
+The 60-second timeout and 8 MiB file limit protect this short local exercise. These are fixture limits only. The tests run reviewed examples. They cannot establish safe execution of arbitrary hostile code, enforce production quotas or prove K3s isolation. R3 stays open for the target pod, network policy, package supply and sidecar credential boundary. [D-48]({{ '/ver4.x/decisions/' | relative_url }}#execution-and-evidence) still applies inside the game process.
+
 ## Runtime placement
 
 

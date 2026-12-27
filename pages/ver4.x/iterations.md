@@ -104,6 +104,14 @@ The architect accepted the move to a focused Elaboration iteration. The [local o
 | E1 · Register and run | Register one replay replacement in isolation. Compare it with an explicitly selected built-in baseline. Refuse a bad signature, conflicting requirements and a bad configuration. | T02–T03. Verify the exact versions, isolated imports, resource limits and separation of sidecar credentials. |
 | E2 · Recover and read | Join asynchronous admission to a disposable attempt and one durable completion. Recover after lost replies, pod loss and service restart. | T04–T07. Verify one dataset and complete attempt history. Measure startup, throughput, memory and commit latency over 1,500 epochs. |
 
+### E1 assessment
+
+The [first demonstration]({{ '/ver4.x/tests/' | relative_url }}#e1-replay-substitution) connected UC-005, UC-001 and UC-006 through an isolated local worker and a disposable MariaDB catalogue. Changing one reference changed training. Keeping all three built-ins reproduced the unmodified simulator. Retain the three factory interfaces for E2.
+
+R3 has local evidence for separation of credentials, packages and processes. Establish the equivalent controls in the target workload before accepting external submissions. R4 remains a client trust assumption. E1 deliberately uses one process for the game and learning code. R1 and R6 need longer paired runs in the deployment runtime.
+
+**Next integrated check.** For E2, lose the acknowledgement immediately after committing a reservation. Resubmit the same configuration. Demand the original simulation ID and one owner, then disconnect the client and read the final dataset by that ID. Follow [T04 through T07]({{ '/ver4.x/tests/' | relative_url }}#inception-and-elaboration). Keep the Life Cycle Architecture milestone open until the deployment and recovery evidence is available.
+
 ### First demonstration
 
 Start with [A and B]({{ '/ver4.x/' | relative_url }}#a-baseline-and-one-change). One client registers the replay replacement, gets its version, chooses all three versions explicitly and runs the baseline followed by the substitution. A second client can recover the exact file by role and version.

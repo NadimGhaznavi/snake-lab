@@ -61,6 +61,14 @@ The following operations are design responsibilities. Their wire formats are ope
 | Finish | The sidecar supplies the owning attempt and complete measurements. | A conditional transaction checks ownership, the right to complete and the exact epoch set. It commits the result and successful attempt together. |
 | Read | Retrieval takes an ID and optional bounds. | Report state and data from a consistent read of that simulation. A lost event cannot change the answer. |
 
+## Selecting the learning code
+
+In [E1](tests.md#e1-replay-substitution), the host validates the complete standard settings and resolves the three version references. Two exact pins for the same distribution must agree. An incompatible combination fails before launching the simulation. A new request can still use each valid module independently.
+
+The worker provisions the combined pins, loads the selected sources and passes deeply read-only settings to all three validators. If they return messages, the client sees the role and version for each message. A validator exception is an implementation error. Only a successful validation reaches the factories. Build the model and replay first, then pass both to the trainer. The game appends one transition per move. The trainer asks for a batch at the end of each game.
+
+The E1 driver keeps a single slot and exact rejections in process memory. This tests the [factory boundary](implementation.md#e1-component-interfaces). E2 must replace this temporary state with durable admission, attempt ownership and the commit rules below.
+
 ## Executing a run
 
 | Phase | State owner and evidence |

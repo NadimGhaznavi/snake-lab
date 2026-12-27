@@ -21,6 +21,19 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E1"
 
 An arrow means that a component uses the target. The engine and all three learning roles share a Python process. The trainer uses the model and replay object. A Unix domain socket carries measurements from the simulation to the sidecar. MariaDB and ZeroMQ serve different purposes. [See where components run]({{ '/ver4.x/deployment/' | relative_url }}).
 
+## E1 component interfaces
+
+The [demonstration driver](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/demo.py) runs in a local test checkout. The [catalogue]({{ '/ver4.x/uc-005/' | relative_url }}#e1-catalogue) and [experiment activity](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/activity/Experiment.py) run outside the worker. Only source, settings and pins cross into the worker. The [entry point](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/worker.py) prepares dependencies, loads each role and returns a report. The [runtime adapters](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/runtime.py) preserve the existing game loop.
+
+| Boundary | Existing behaviour | E1 contract and check |
+| --- | --- | --- |
+| [Model](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/builtin/model.py) | A single decision supplies a two-dimensional sequence. | Add the batch dimension before calling the model. Check for one CPU float32 row of three values per sequence. |
+| [Replay](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/builtin/replay.py) | The simulator sends a transition object. | Expose a mapping per move. Accept a null sample or verify five typed arrays and the action range. Count calls and usable batches. |
+| [Training](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/builtin/training.py) | The existing trainer consumes a replay batch object. | Construct that object from the checked arrays, then accept a finite loss or null. A nested replay or model failure retains its originating role. |
+| [Replacement](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/examples/recent_replay.py) | Built-in replay samples uniformly. | Keep the newest full windows up to the batch size. Clear the incomplete window at a game boundary. The model and trainer use the same versions in both trials. |
+
+[The run comparison]({{ '/ver4.x/tests/' | relative_url }}#e1-replay-substitution) checks the adapters against the original simulator. [Deployment]({{ '/ver4.x/deployment/' | relative_url }}#local-e1-boundary) describes which isolation properties were exercised.
+
 ## From the current code to 4.x
 
 | Existing responsibility | Proposed change | Evidence |

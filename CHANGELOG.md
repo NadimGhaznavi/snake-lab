@@ -16,6 +16,7 @@ Elaboration E1 introduces a separate module catalogue and isolated local checks 
 ### Added
 
 - Exercised UC-001 admission in a standalone model. Tests distinguish reusable history, failed requests, active work and a free or halted slot.
+- Recorded the E1 replay comparison, isolated-worker limits and the next recovery demonstration. All four baseline records matched the original simulator.
 - Added a direct comparison to the original simulator, model output checks and a full-suite option for the disposable database harness.
 - Ran the existing CPU simulator through version-selected factories with an alternative replay algorithm. Added nested read-only configuration, combined dependency checks and runtime diagnostics.
 - Started E1 after architect concurrence. Added role-specific MariaDB versioning, independent retrieval, rejection history, isolated inspection and a concurrent registration check.

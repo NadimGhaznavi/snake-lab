@@ -2,7 +2,65 @@
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
-**Acceptance scenarios.** These are planned checks for the proposed implementation. Existing server and publication tests cannot demonstrate the new execution architecture. Use synthetic inputs in an isolated environment.
+## E1 replay substitution
+
+**T02 and T03 · Local demonstration.** A client selects built-in model 1, replay 1 and trainer 1. It then changes only the replay reference to version 2. Both runs use the small Transformer configuration, seed 1970, four epochs and one Torch computation thread. A separate reader retrieves the exact source of version 2.
+
+```json bmuml
+{
+  "type": "sequence",
+  "title": "E1 · One change between two runs",
+  "lifelines": [
+    { "id": "client", "modelId": "client", "name": "Test client" },
+    { "id": "catalogue", "modelId": "catalogue", "name": "Catalogue" },
+    { "id": "driver", "modelId": "admission", "name": "Driver" },
+    { "id": "worker", "modelId": "memory", "name": "CPU worker" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "client", "to": "catalogue", "label": "Register recent replay", "kind": "call" },
+    { "id": "m2", "from": "catalogue", "to": "client", "label": "Replay version 2", "kind": "reply" },
+    { "id": "m3", "from": "client", "to": "driver", "label": "Select three versions", "kind": "call" },
+    { "id": "m4", "from": "driver", "to": "catalogue", "label": "Read each role", "kind": "call" },
+    { "id": "m5", "from": "catalogue", "to": "driver", "label": "Source and pins", "kind": "reply" },
+    { "id": "m6", "from": "driver", "to": "worker", "label": "Validate and train", "kind": "call" },
+    { "id": "m7", "from": "worker", "to": "driver", "label": "Epochs and calls", "kind": "reply" },
+    { "id": "m8", "from": "driver", "to": "client", "label": "Trial report", "kind": "reply" }
+  ],
+  "fragments": [
+    { "operator": "loop", "operands": [
+      { "guard": "A then B, fresh worker each time", "messageIds": ["m3", "m4", "m5", "m6", "m7", "m8"] }
+    ] }
+  ]
+}
+```
+
+| Observed in the [trial report](../../artifacts/e1-replay.json) | A · Uniform replay | B · Recent windows |
+| --- | --- | --- |
+| Calls to append | 172 | 195 |
+| Calls to sample | 4 | 4 |
+| Usable batches | 3 | 3 |
+| Loss at epoch 1 | null | null |
+| Loss at epoch 2 | 1.0171673 | 0.8555523 |
+| Final loss | 1.0047243 | 0.8323015 |
+
+A separate invocation of the original simulator reproduced all four records of A exactly. The same derived seeds appeared in B. Both trials returned a high score of zero. The first loss difference came with the first usable batch. This demonstrates that the replacement participated in learning. It gives no evidence of better long-term performance.
+
+### Reproduce E1
+
+All 307 tests passed without skips at `26f0471` with disposable MariaDB 11.8.9, Python 3.13.5, Torch 2.8.0+cpu and NumPy 2.5.2. The [trial report](../../artifacts/e1-replay.json) retains both submitted configurations, installed package inventories, observed records and the independent comparison.
+
+Use the project virtual environment on Linux with MariaDB test binaries, `prlimit`, Bubblewrap and user namespaces. Run `venv/bin/python -B scripts/run-database-tests.py --e1` from the checkout. Add `--all` for full discovery. The harness starts a temporary database, prints the comparison as JSON on the line containing `E1 report` and removes the database after testing. Use reviewed fixtures only. See [the local boundary](deployment.md#local-e1-boundary).
+
+| Check | Local observation |
+| --- | --- |
+| [T02 · Concurrent registration](../../tests/test_e1_catalogue.py) | One version, one duplicate and one original. A second connection read the original file. An independent registration succeeded during an occupied slot. |
+| T02 · Invalid source and dependencies | Rejections consumed no version. Two exact pins installed separately from local fixture wheels. Their conflict named both roles and left the versions intact. |
+| T03 · Validation | Two role errors returned together. The same request with reordered keys reused the rejection without a worker. A changed budget triggered fresh validation. |
+| [T03 · Isolation and output](../../tests/test_e1_runtime.py) | The host marker and environment canary were absent. Workers had private namespaces. Nested writes failed. Bad model and replay outputs identified the responsible role and operation. |
+
+### Scope of the evidence
+
+The driver exercises local Python calls, actual database transactions and separate workers. No production endpoint, K3s pod or durable result writer took part. The remaining integrated scenarios below are planned unless an observation is recorded explicitly.
 
 ## T01 paper review
 
