@@ -20,11 +20,18 @@ def main():
     if (data.get("application"), data.get("environment")) != (args.application, args.environment):
         sys.exit("Unexpected application or environment. Stop and check the scope.")
     services = data.get("services")
-    if not isinstance(services, dict) or not isinstance(services.get(args.service), dict):
-        sys.exit(f"{args.service} unavailable. Report the gap to BMOps and preserve existing services.")
-    operations = services[args.service].get("operations")
-    if not isinstance(operations, list) or not all(isinstance(op, str) for op in operations):
-        sys.exit("Invalid service operations. Stop and check the client and server versions.")
+    if not isinstance(services, dict):
+        sys.exit("Invalid catalog services. Stop and check the discovery result.")
+    for offer in services.values():
+        if not isinstance(offer, dict):
+            sys.exit("Invalid catalog services. Stop and check the discovery result.")
+        operations = offer.get("operations")
+        if not isinstance(operations, list) or not all(isinstance(op, str) for op in operations):
+            sys.exit("Invalid service operations. Stop and check the client and server versions.")
+    if args.service not in services:
+        sys.exit(f"{args.service} unavailable in this scope. Report the gap to the owner "
+                 "and preserve existing services.")
+    operations = services[args.service]["operations"]
     if args.operation and args.operation not in operations:
         sys.exit("Operation unavailable to this caller. Check the role and enrollment state.")
     print(json.dumps({"service": args.service, "operations": operations}))

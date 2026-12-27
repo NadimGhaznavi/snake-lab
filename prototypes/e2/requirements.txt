@@ -1,0 +1,2 @@
+# Transport version for the 4.x development sidecar only.
+PyMySQL==1.2.0

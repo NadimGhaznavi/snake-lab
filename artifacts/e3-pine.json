@@ -1,0 +1,73 @@
+{
+  "iteration": "E3",
+  "milestone": "Life Cycle Architecture open",
+  "date_utc": "2026-12-27",
+  "scope": "snakelab4/dev",
+  "pine": {
+    "repository": "https://github.com/NadimGhaznavi/bmops",
+    "source": "skills/bmops",
+    "release": "v0.6.0",
+    "commit": "1dd69fa69a4a29c69f177a2d978f8ca3d7c4850cdbffe931695f7b3f428d0ab5",
+    "client": "0.6.x",
+    "protocol": 1
+  },
+  "inputs": "6439b662e49162395d8dc2eb477c68f845e29326",
+  "live": {
+    "enrollment_event": 206,
+    "enrollment": "ready",
+    "attempt_offer": false,
+    "verified_publication": false,
+    "managed_migration": false,
+    "managed_attempt": false
+  },
+  "fixture": "Pine CLI and writer with simulated K3s and disposable MariaDB. Rootless Podman with synthetic stage files and SQL-free socket peer. Separate replicated and TLS fixtures.",
+  "pine_test": "Pine verified one creation, replay, drain, eviction and UID retirement",
+  "tests": {
+    "discovery": {
+      "passed": 345,
+      "skipped": 5
+    },
+    "storage": {
+      "passed": 26,
+      "skipped": 0
+    },
+    "pod": {
+      "passed": 5,
+      "skipped": 1
+    },
+    "tls": {
+      "passed": 6,
+      "skipped": 0
+    },
+    "publisher_fixture": {
+      "passed": 10,
+      "skipped": 0
+    }
+  },
+  "skips": "Three cross-member checks and one TLS check ran separately. The E2 opt-in three-trial test was not rerun. The new comparison accepted all three saved E2 exports.",
+  "local_image": {
+    "platform": "linux/amd64",
+    "initial_simulator_s": 190.4341738569783,
+    "final_run": {
+      "summary": {
+        "epochs": 1500,
+        "completed_epochs": 1500,
+        "total_steps": 359798,
+        "high_score": 43,
+        "total_reward": 561779.0,
+        "epsilon_injections": 2550,
+        "epsilon_nice_injections": 0,
+        "last_loss": 1.2022265195846558
+      },
+      "metrics": {
+        "simulator_s": 274.8992174329469,
+        "send_s": 0.12801553471945226,
+        "worker_peak_kib": 308584,
+        "startup_s": 0.08627230592537671,
+        "socket_bytes": 316659
+      },
+      "digest": "7270351192ea8a090756fa19052f2e321a56d4e46a85df34e22e220767d42210"
+    },
+    "note": "Both matched the E2 epoch digest. Host load differed. These timings do not size the managed workload."
+  }
+}

@@ -43,6 +43,32 @@ The service resolves identity before spending a simulation slot. MariaDB records
 
 Validate the request before comparison. Treat the match and slot reservation as one concurrency decision. A losing contender rechecks the winner before replying. An identical request recovers the active run, even after the first reply was lost. Other work receives `BUSY`. No waiting queue or client-generated submission key is needed. [UC-001](UC-001.md#duplicate-detection) defines the comparison order.
 
+### Matching a snapshot
+
+The [I3 decision model](implementation.md#the-admission-prototype) separates three facts. The comparison uses a snapshot of all settings except the top-level epoch budget. A stored result or active run supplies its **configured budget**. A known client execution error supplies the **observed failure epoch**. Validation rejection requires an exact budget. A nested module option named `epochs` remains an ordinary setting.
+
+Use the longest eligible completion first. Then check exact rejection, known client failure and the active owner, in that order. If no match exists, check the halt and slot state before proposing reservation. Only the transaction below can turn that proposal into an acknowledged ID. See [the overlapping cases](UC-001.md#completed-and-active-matches).
+
+## Interfaces and ordering
+
+The following operations are design responsibilities. Their wire formats are open. Each connects a [collaboration](analysis.md#responsibilities-shared-by-the-use-cases) to a point at which its answer becomes reliable.
+
+| Operation | Inputs and owner | When the caller may rely on the reply |
+| --- | --- | --- |
+| Register | The catalogue takes the role, source and pins. | After validation and a final uniqueness check agree on one registered pair. A concurrent winner supplies the duplicate response. |
+| Match or reserve | Admission takes the complete configuration. | Return a match against one consistent view, or acknowledge a new ID only after a durable reservation. Recheck ownership if state changed during matching. |
+| Claim an attempt | Execution management takes the simulation ID and previous owner, if any. | Start a replacement only after confirming loss and invalidating the previous owner's right to complete. |
+| Finish | The sidecar supplies the owning attempt and complete measurements. | A conditional transaction checks ownership, the right to complete and the exact epoch set. It commits the result and successful attempt together. |
+| Read | Retrieval takes an ID and optional bounds. | Report state and data from a consistent read of that simulation. A lost event cannot change the answer. |
+
+## Selecting the learning code
+
+In [E1](tests.md#e1-replay-substitution), the host validates the complete standard settings and resolves the three version references. Two exact pins for the same distribution must agree. An incompatible combination fails before launching the simulation. A new request can still use each valid module independently.
+
+The worker provisions the combined pins, loads the selected sources and passes deeply read-only settings to all three validators. If they return messages, the client sees the role and version for each message. A validator exception is an implementation error. Only a successful validation reaches the factories. Build the model and replay first, then pass both to the trainer. The game appends one transition per move. The trainer asks for a batch at the end of each game.
+
+The E1 driver keeps a single slot and exact rejections in process memory to test the [factory boundary](implementation.md#e1-component-interfaces). [E2](implementation.md#e2-execution-path) moves the reservation, attempt identity, diagnostics and completion into MariaDB.
+
 ## Executing a run
 
 | Phase | State owner and evidence |
@@ -63,10 +89,29 @@ Validate the request before comparison. Treat the match and slot reservation as 
 | Python error, invalid output or assigned resource limit exceeded | Stop the simulation. Report the offending role and operation with observed and expected values where applicable. No automatic infrastructure retry. |
 | Execution retries exhausted | Halt all execution for operator intervention. A wait for capacity consumes no retry. The retry limit is server configuration. |
 | Galera write or acknowledgement lost | Keep the sidecar alive. Confirm the outcome against authoritative storage before retrying. Retrying persistence consumes no execution attempt. Never publish a second result. |
-| Prolonged database outage | Enter `HALTED`, retain a healthy buffer, require operator recovery and provide diagnostics and historical reads where possible. |
+
+## Reconciling an uncertain outcome
+
+The [E2 activity diagram](iterations.md#after-a-lost-commit-reply) and [tests](tests.md#recovery-test-procedures) exercise the following procedure for D-72–D-75. After a lost commit reply, the immediate question is whether the result already exists. A broken connection cannot answer it.
+
+| Authoritative observation | Next action | What stays forbidden |
+| --- | --- | --- |
+| S completed under this attempt | Return the committed result and retire the pod. | Replaying the transaction as a new simulation. |
+| Another attempt owns S, or cancellation won | Reject this writer. Follow the [control outcome](UC-004.md#cancellation-during-the-final-write). | Accepting late data or clearing the current owner's slot. |
+| The previous transaction definitely did not commit and the current owner still holds the complete buffer | Retry the final transaction under the same attempt. | Counting a persistence retry as an execution retry. |
+| No commit, confirmed loss of the only complete buffer | Retire the attempt. Apply the infrastructure retry limit and restart from epoch 1 if allowed. | Publishing surviving fragments or blending attempts. |
+| The result or owner cannot yet be established | Hold the slot and preserve the live buffer until an authoritative read resolves the outcome. | Assuming a stale or unavailable read proves absence. |
+
+A lost reply leaves the transaction outcome uncertain. The simulation remains pending until the outcome is known. See [deployment assumptions](deployment.md#failure-boundaries) and [T06](tests.md#recovery-test-procedures).
+
+## Admission across database members
+
+A row lock on one writer did not serialize a second writer on another member in the [Galera experiment](tests.md#galera-demonstration). For a confirmed transaction abort with MariaDB error 1213, repeat lookup, comparison and reservation together in a fresh transaction. Limit that retry to one. A second conflict, an unknown commit result or a refusal propagates to the caller. A lost reply is resolved by resubmitting the original request under the [duplicate rules](UC-001.md). This does not consume an execution attempt.
 
 ## Ownership and history
 
-The proposed `simulation_execution` record identifies the current owner. A separate row per attempt records the simulation ID, attempt number, pod identity, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
+In the [local schema](../../prototypes/e2/execution.sql), `e2_slot` stores the reserved simulation and its current owner. The run retains its configuration and attempt number. A separate row per attempt records the simulation ID, attempt number, owner token, start and end times, state, failure category and diagnostics. Conditional completion prevents a retired attempt from writing after its replacement. Preserve all attempts, including unsuccessful ones. The only experimental rows come from the successful attempt.
 
-Three execution retries is a working default for review. The database outage threshold and resource budgets need operational measurements. See [implementation responsibilities](implementation.md), [deployment](deployment.md) and [T04–T07](tests.md).
+The controller records the provider's namespace and immutable UID in a separate binding for the attempt. A repeated identical binding is idempotent. Reject an attempt to repoint the binding or reuse the UID for another attempt. A restarted controller reads the binding without claiming work. Identity alone establishes neither health nor loss. The [recovery activity](../../prototypes/e2/activity/PodRecovery.py) accepts observations from a trusted adapter. A timeout, missing observation, different UID or unknown state leaves the decision pending. Preserve a healthy attempt or a draining sidecar. Confirmed eviction consumes the infrastructure retry allowance. A confirmed violation of an assigned limit ends the run. Recheck ownership before changing durable state so that a completion committed during observation wins. The [Pine controller](../../prototypes/e3/activity/Controller.py) replays the original start key when the owner has claimed an attempt but has no UID. The database binding survives slot release. Even after a terminal pod observation the controller reads the durable outcome. A successful exit with a missing result requires investigation. Repeat UID-conditional retirement when its reply is lost. Wait for retired before claiming a replacement. The [deployment check](deployment.md#target-demonstration) requires both database and provider evidence.
+
+Three execution retries is a working default for review. Resource budgets need operational measurements. See [implementation responsibilities](implementation.md), [deployment](deployment.md) and [T04–T07](tests.md).

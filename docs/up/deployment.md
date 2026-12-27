@@ -2,7 +2,65 @@
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
-**Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The release publishes documentation only. [D-42–D-48 and D-70–D-75](decisions.md) define the execution and persistence boundaries.
+**Target architecture.** BMOps provides K3s and a MariaDB Galera endpoint. This describes the requested environment. The [local experiment](implementation.md#checking-the-current-simulator) exercises the existing CPU runtime outside this environment. [D-42–D-48 and D-70–D-75](decisions.md) define the execution and persistence boundaries.
+
+## Target demonstration
+
+**Scope for 4.x.** Use [bmops.json](../../bmops.json) with the `snakelab4/dev` owner role. Leave Snake Lab 3.x and the running Ax3l 5.x experiment alone. Never run the native upgrade or reuse their credentials or research data for this demonstration.
+
+**Owner check.** From the 4.x checkout with a valid ticket and the Pine 0.6.x client, run the following read-only checks.
+
+```sh
+bmops validate --json
+bmops catalog --lab --json
+bmops inventory --lab --json
+bmops history --provisioning --lab --json
+```
+
+On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. Event 200 reserved `bmdevsnakelab4` and event 206 recorded it as ready. BMOps verified the TLS login after revoking temporary vault creation rights. The database was empty at handoff. Review the release migration separately. Keep the recorded enrollment and check its latest state before requesting any change. [BMOps issue #12][bmops-lca] tracks the remaining managed checks. A database inspection verifies the BMOps login path. Delivery and recovery through the managed endpoint remain open.
+
+**Earlier discovery.** With Maple 0.5.0 the manifest, catalog, detailed status and inventory agreed on the 4.x development enrollment. The database and credential both showed ready at event 206. Publication and workload history were empty. The catalog offered registry publication, activation submission and progress, and deployment or rollback for prepared workloads. It exposed no per-attempt start, observation or retirement operation.
+
+**E3 recheck.** The [Pine rollout][bmops-attempt] provides start, observation and retirement through a fixed template. The owner verified Pine 0.6.0 and protocol 1. The development catalog still withheld the attempt offer. Inventory showed ready enrollment 206 and no delivery records. The operator must verify the [candidate image](../../docs/container.md), [migration inputs](../../deploy/e3/README.md) and policy before enabling this scope. Follow the [joint procedure](../../docs/e3.md) and obtain a separate rollout decision.
+
+[bmops-lca]: https://github.com/NadimGhaznavi/bmops/issues/12
+[bmops-attempt]: https://github.com/NadimGhaznavi/bmops/issues/12#issuecomment-8111150699
+
+1. **Establish scope.** With the assigned role, verify protocol 1, application, environment and operations in the catalog. Reconcile inventory, existing enrollment and the approved workload path. Confirm an isolated database, migration owner, verified image digests and an authorized management channel.
+2. **T03 · Inspect the running boundary.** Record the pod namespace, UID, container image identities and effective limits. Verify the learner can use the shared Unix socket and cannot access the sidecar's credential mount, workload tokens or unauthorized destinations. Test with reviewed modules. Distinguish an assigned resource limit from infrastructure loss.
+3. **T04 and T06a · Reconnect.** Use the trusted provider's namespace and UID when binding a disposable attempt. Restart the controller at epoch 400. Reconcile the current binding and committed state before taking any action. A missing observation, changed UID or unknown health keeps recovery pending. An independent reader must see no partial dataset.
+4. **T05 and T06b–f · Recover.** Exercise a known client error, then confirmed eviction in a separate run. Observe a new UID and a restart at epoch one under the original simulation ID. Reject late writes. Interrupt only the demonstration connection on each side of commit. Confirm the sidecar survives normal learner exit, and independently verify the result through the assigned Galera endpoint. Exercise the operator-only recovery path.
+5. **T07 · Measure.** Repeat the 1,000, 1,500 and fresh 1,000 runs. Preserve all ten fields, runtime versions, actual CPU and memory limits, worker and sidecar peaks, startup and final commit timings. Compare against [local observations](tests.md#galera-demonstration). Retain diagnostics before managed cleanup of the test resources.
+
+**Delivery gap.** The [independent processes](tests.md#sidecar-rehearsal) now exercise the socket protocol, commit after learner exit and connect with verified TLS in a private fixture. For K3s, obtain the operator's approved runtime, image identities and trusted source of lifecycle observations. Exercise this boundary with actual workload credentials and the assigned endpoint.
+
+## Attempt handoff
+
+| Responsibility | Contract for the managed demonstration |
+| --- | --- |
+| Controller | Recover a start by simulation ID and attempt number after a lost reply. Bind the observed namespace and UID once. Only the controller can authorize a replacement. Disable automatic container and workload retries. Retire by UID. |
+| Learner | Run the [worker](../../prototypes/e1/worker.py) with `--pod`. Mount a fresh `/feed` read-only, with group access to the socket. Supply no database credentials or service account token. Verify effective egress for this container even though the two containers share a pod network. |
+| Persistence sidecar | Run [the companion](../../prototypes/e2/pod.py) with the trusted attempt identity. Give it write access to the socket volume and read access to a separate, private credential directory. Preserve its lifetime through the final commit. |
+| Migration owner | Review [catalogue](../../prototypes/e1/catalogue.sql) and [execution](../../prototypes/e2/execution.sql) together against an empty, isolated database. Keep schema creation and module registration separate from sidecar access. |
+| Operator | Verify the digest and template, delivery ownership and permissions, current reads after reconnect, container termination reasons, enforceable limits and cleanup. Confirm that replaying the original key returns the reserved pod after an interrupted start. |
+
+The [local fixture](../../tests/test_pod_attempt.py) uses temporary accounts. The companion can read modules and pod bindings, read and update the slot, runs and attempts, and read and insert results. The [connection adapter](../../prototypes/e2/interface/PodDb.py) expects direct private files named `value` and `ca.pem` with mode `0400` in a directory owned by the sidecar user. Verify the actual delivery format before activation.
+
+## Local E2 boundary
+
+The [client harness](../../tests/test_e2_live.py) submits to an independent database connection. A separate [sidecar process](../../tests/e2_sidecar.py) opens its own connection to the disposable MariaDB instance. The worker receives a read-only mount of a temporary directory containing one Unix socket. Its private network, package installation area and cleared environment follow the E1 setup. The worker never receives the database socket. The sidecar observes the worker exit before committing success and publishes completion only after confirmation.
+
+For the recovery exercise the harness terminates its own test sidecar after a live epoch. The supervisor waits for exit, rechecks ownership and starts a fresh attempt if eligible. [T06](tests.md#recovery-test-procedures) also exercises lost commit replies. The trial allows 900 seconds for the worker to accommodate 1,500 epochs. This is a local test limit.
+
+A Linux process handle demonstrates local ownership. A production controller still needs to verify a K3s workload identity, distinguish an isolated controller from a dead pod, confirm authoritative reads on Galera and validate operator access. The local test assumes available infrastructure under D-73.
+
+## Local E1 boundary
+
+The [test launcher](../../scripts/run-database-tests.py) creates a disposable MariaDB instance. Only the test host connects to its Unix socket. Each parse, inspection and execution starts a separate [Bubblewrap worker](../../prototypes/e1/interface/LocalWorker.py) on Linux. Read-only mounts expose Python, system libraries, the project virtual environment, application sources and E1 code. The worker starts with a cleared environment, private temporary storage and separate network and process namespaces. Optional wheels come from a read-only directory. Package installation uses no index.
+
+[The checks](../../tests/test_e1_runtime.py) place a synthetic credential in the parent environment and a marker in host temporary storage. Inspection and execution must see neither. The execution worker must also start without the marker left by inspection. A failed launch blocks that operation. The host has no fallback that imports supplied code.
+
+The 60-second timeout and 8 MiB file limit protect this short local exercise. These are fixture limits only. The tests run reviewed examples. They cannot establish safe execution of arbitrary hostile code, enforce production quotas or prove K3s isolation. R3 stays open for the target pod, network policy, package supply and sidecar credential boundary. [D-48](decisions.md#execution-and-evidence) still applies inside the game process.
 
 ## Runtime placement
 
@@ -14,19 +72,21 @@
   "nodes": [
     { "id": "service", "modelId": "service", "name": "Snake Lab service" },
     { "id": "checker", "modelId": "checker", "name": "Registration check" },
+    { "id": "pine", "modelId": "pine", "name": "BMOps Pine" },
     { "id": "pod", "modelId": "pod", "name": "K3s attempt pod" },
     { "id": "storage", "modelId": "storage", "name": "MariaDB Galera" }
   ],
   "artifacts": [
     { "id": "catalogue", "modelId": "catalogue", "name": "Catalogue API" },
     { "id": "loader", "modelId": "loader", "name": "Module inspector" },
-    { "id": "learning", "modelId": "learning", "name": "Simulation image" },
-    { "id": "sidecar", "modelId": "sidecar", "name": "Sidecar image" },
+    { "id": "learning", "modelId": "learning", "name": "Learner" },
+    { "id": "sidecar", "modelId": "sidecar", "name": "Persistence" },
     { "id": "records", "modelId": "records", "name": "Run database" }
   ],
   "relationships": [
     { "id": "link0", "source": "service", "target": "checker", "type": "communication" },
-    { "id": "link1", "source": "service", "target": "pod", "type": "communication" },
+    { "id": "link1", "source": "service", "target": "pine", "type": "communication" },
+    { "id": "link4", "source": "pine", "target": "pod", "type": "communication" },
     { "id": "link2", "source": "service", "target": "storage", "type": "communication" },
     { "id": "link3", "source": "pod", "target": "storage", "type": "communication" },
     { "id": "place0", "source": "service", "target": "catalogue", "type": "deploy" },
@@ -38,7 +98,7 @@
 }
 ```
 
-The service owns registration, admission and recovery. Isolated registration checks discard their state. Each execution attempt gets a fresh pod with two containers. Only its persistence sidecar receives database credentials. The simulation container holds neither database credentials nor cluster administration rights.
+The service owns registration, admission and recovery. Isolated registration checks discard their state. Pine manages each fresh pod. Its two containers run different commands from a single verified image digest. Only its persistence sidecar receives database credentials. The simulation container holds neither database credentials nor cluster administration rights.
 
 ## Result flow
 
@@ -52,9 +112,38 @@ The two containers share a socket volume. No results pass through a database sta
 | --- | --- | --- |
 | K3s execution | Provision and identify a pod per attempt, enforce resource limits, allow status lookup and retire obsolete attempts. | Reconnect to a healthy worker after a service restart. Distinguish eviction from exceeding an assigned limit. |
 | Isolated registration and packages | Inspect one file and its dependencies outside the service. Provide a working baseline and a controlled way to obtain pinned dependencies for the disposable runtime. | No import of submitted code by the server. No state from registration in the run. Record the resolved versions. |
-| Durable storage | Provide a highly available Galera endpoint, credential delivery, consistent recovery reads and restoration. | Fail a connection during commit and verify one authoritative result. Keep the buffer during a transient outage. |
+| Durable storage | Provide a highly available Galera endpoint, credential delivery, consistent recovery reads and restoration. | Fail a connection during commit and verify one authoritative result. Keep the buffer across a dropped connection. |
 | Access and operations | Restrict management operations, protect configuration and source, expose diagnostics and support operator recovery. | Verify access boundaries and prevent a client resume from clearing a system halt. |
+
+## Failure boundaries
+
+**Platform assumption (D-73).** Galera, FreeIPA and K3s are available. Site outages and restoration of those services are outside Snake Lab’s scope.
+
+The [recovery design](design.md#reconciling-an-uncertain-outcome) depends on the observations below. This is a list of evidence to obtain from a representative environment, not a claim about an existing K3s or Galera installation.
+
+| Failure | What may still exist | Evidence needed before action |
+| --- | --- | --- |
+| Server restart | A healthy pod, its buffer and a durable owner record | Match simulation, attempt and pod identity. A reused pod name alone cannot establish identity. |
+| Game process ends normally | A live sidecar persisting data | Confirm the complete epoch set and final commit before cleanup. The pod lifecycle must allow the sidecar to finish. |
+| Sidecar or pod lost | Operational history and possibly a completed transaction | Resolve the commit first. If the buffer is lost and no result exists, restart only after revoking the old attempt. |
+| Connection lost during commit | A complete volatile buffer or a transaction whose outcome is unknown | Demonstrate how to obtain an authoritative answer after connectivity returns. Preserve the pod while possible. |
+| ZeroMQ subscriber lost | An unaffected attempt and any committed observations | Reconnect by ID. No worker recovery is required. |
+
+**Limit of the design.** A live buffer can outlast a dropped connection. It cannot outlast destruction of the pod. If both failures coincide, D-17 permits fresh computation under the same ID once the outcome is known. [T06](tests.md#recovery-test-procedures) separates these cases.
 
 ## Delivery and recovery rehearsal
 
 Record the service and container revisions with the target environment. Submit baseline A then replacement B through an independent client. Lose a completion notification, reconnect and read both. Rehearse a service rollout with an active pod and verify that it keeps its attempt identity. Restore retained data and check source, configuration and measurements. Record failure evidence before removing disposable resources. See [T03, T06, T07 and T10](tests.md).
+
+## Operator recovery scenario
+
+**Goal.** Restore the ability to accept work without discarding a recoverable experiment. The operator intervenes after execution retries are exhausted. The following realization is proposed for D-20. Client controls remain separate.
+
+| Step | Responsible party | Required observation |
+| --- | --- | --- |
+| Contain | Snake Lab | Close admission. Expose the cause, simulation ID and last known attempt where possible. Keep a healthy result buffer alive. |
+| Reconcile | Snake Lab | Resolve the [commit outcome](design.md#reconciling-an-uncertain-outcome) and check actual pod identity. Distinguish a committed run, a surviving buffer, a healthy worker and confirmed loss. |
+| Authorize recovery | Operator | Review the cause and proposed action. Authorize recovery through a controlled management path. An ordinary client cannot grant this authority. |
+| Confirm | Snake Lab | Record the intervention, outcome and current owner. Resume admissible work only when the prior slot is known to be free. If a worker continues, keep its slot reserved. |
+
+**Scope.** If the operator addresses Snake Lab directly, model that exchange as an operator goal. If the operator works solely through BMOps, document the managed signal crossing the Snake Lab boundary. Do not equate either path with [resuming a paused game](UC-004.md#operator-recovery). Verify the halt in [T06f](tests.md#recovery-test-procedures).

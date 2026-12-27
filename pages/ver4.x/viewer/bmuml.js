@@ -2,7 +2,7 @@
 ((window, engine) => {
   'use strict';
 
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
   const roles = ['actor', 'boundary', 'control', 'entity'];
   const diagramTypes = {
     collaboration: 'collaboration', useCase: 'use-case', analysis: 'analysis-class',
@@ -280,11 +280,11 @@
   }
 
   // All coordinates below are diagram units, before zoom and pan.
-  const font = '15px system-ui, sans-serif', lineHeight = 20;
+  const font = '15px "DejaVu Sans", Arial, sans-serif', lineHeight = 20;
   const context = document.createElement('canvas').getContext('2d');
-  context.font = font;
   const measure = s => Math.ceil(context.measureText(s).width);
-  function wrap(value, limit) {
+  function wrap(value, limit, bold = false) {
+    context.font = bold ? '700 ' + font : font;
     const lines = [];
     for (const paragraph of value.split(/\r?\n/)) {
       let row = '';
@@ -298,7 +298,7 @@
       }
       lines.push(row);
     }
-    return { lines, w: Math.max(...lines.map(measure)) + 6, h: lines.length * lineHeight };
+    return { lines, bold, w: Math.max(...lines.map(measure)) + 6, h: lines.length * lineHeight };
   }
   const box = (x, y, w, h) => ({ x, y, w, h });
   const intersects = (a, b, pad = 0) => Math.abs(a.x - b.x) * 2 < a.w + b.w + pad * 2 &&
@@ -390,7 +390,7 @@
 
   // Measure each symbol and its compartments before positioning neighbours.
   function measureNode(item, compact = false) {
-    const caption = wrap(item.name || '', compact && item.type === 'use-case' ? 98 : 166);
+    const caption = wrap(item.name || '', compact && item.type === 'use-case' ? 98 : 166, true);
     let w = Math.max(126, caption.w + 30), h = caption.h + 32, shape = 'rectangle';
     const rows = [], rules = [];
     let title = caption;
@@ -405,7 +405,7 @@
         break;
       case 'class': case associationClass:
         title = wrap([item.stereotype && '«' + item.stereotype + '»', item.namePlacement !== 'path' && item.name]
-          .filter(Boolean).join('\n'), 216);
+          .filter(Boolean).join('\n'), 216, true);
         w = Math.max(172, title.w + 34);
         h = title.h + 24;
         for (const group of [item.attributes, item.operations]) {
@@ -437,7 +437,7 @@
         w += 40; h += 10;
         break;
       case 'artifact': case 'interface':
-        title = wrap('«' + item.type + '»\n' + item.name, 182);
+        title = wrap('«' + item.type + '»\n' + item.name, 182, true);
         w = Math.max(142, title.w + 32); h = title.h + 28;
         break;
       case 'node':
@@ -524,7 +524,7 @@
       const cases = [...scene.nodes.values()].filter(n => n.item.type === 'use-case');
       const inside = scene.edges.filter(e => e.points[0].item.type === 'use-case' && e.points.at(-1).item.type === 'use-case');
       const b = bounds([...cases, ...inside.flatMap(e => [...e.cells, ...e.sections])]);
-      const title = wrap(model.subject.name, b.w), side = vertical ? 1 : -1;
+      const title = wrap(model.subject.name, b.w, true), side = vertical ? 1 : -1;
       scene.boundary = box(b.x, b.y + side * (title.h + 16) / 2, b.w + (compact ? 26 : 66), b.h + title.h + 76);
       scene.boundary.item = model.subject;
       const label = { ...title, item: model.subject, x: b.x, y: b.y + side * (b.h / 2 + title.h / 2 + 23) };
@@ -811,13 +811,13 @@
     control: '<circle cy="2" r="21"/><path d="M10 -27L0 -19L9 -10"/>',
     entity: '<circle r="21"/><path d="M-28 21H28"/>'
   };
-  const symbol = role => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  const symbol = (role, stroke) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="132" height="132" viewBox="-33 -33 66 66">' +
-    '<g stroke="#f0f5ff" stroke-width="2.6" stroke-linecap="round" fill="none">' + art[role] + '</g></svg>');
-  function graphElements(scene) {
+    '<g stroke="' + stroke + '" stroke-width="2.6" stroke-linecap="round" fill="none">' + art[role] + '</g></svg>');
+  function graphElements(scene, icons) {
     const nodes = [...scene.nodes.values()].map(n => ({
       data: { id: n.key, w: n.w, h: n.h, shape: n.shape || 'rectangle',
-              ...(!n.shape || n.item.type === 'actor' ? { icon: symbol(n.item.type) } : {}) },
+              ...(!n.shape || n.item.type === 'actor' ? { icon: icons[n.item.type] } : {}) },
       position: { x: n.x, y: n.y }
     }));
     const edges = scene.edges.map(({ points, key, item }) => {
@@ -849,7 +849,7 @@
   function drawSymbol(g, node, bottom) {
     const { w, h, item, rules } = node, left = -w / 2, top = -h / 2;
     const line = d => svg(g, 'path', { d, stroke: 'currentColor', 'stroke-width': 1.7, fill: 'none' });
-    const frame = { stroke: 'currentColor', 'stroke-width': 1.8, fill: '#162641' };
+    const frame = { stroke: 'currentColor', 'stroke-width': 1.8, fill: 'var(--bmu-panel)' };
     const rect = { x: left, y: top, width: w, height: h };
     switch (item.type) {
       case 'actor': break; // bundled symbol on the graph node
@@ -885,6 +885,7 @@
 
   function drawText(g, cell, x = 0, y = 0, start = false) {
     const t = svg(g, 'text', { fill: 'currentColor', 'text-anchor': start ? 'start' : 'middle' });
+    if (cell.bold) t.setAttribute('class', 'bmu-caption');
     cell.lines.forEach((str, i) => {
       svg(t, 'tspan', { x, y: y + 5 + (i - (cell.lines.length - 1) / 2) * lineHeight }).textContent = str;
     });
@@ -907,12 +908,12 @@
     const g = svg(layer, 'g', { 'data-fragment': operator, class: 'bmu-fragment' });
     svg(g, 'rect', { x: left, y: top, width: right - left, height: bottom - top, fill: 'none',
       stroke: 'currentColor', 'stroke-width': 1.5 });
-    svg(g, 'path', { d: `M${left} ${top}h62v20l-11 11h-51Z`, fill: '#164473', stroke: 'currentColor' });
+    svg(g, 'path', { d: `M${left} ${top}h62v20l-11 11h-51Z`, fill: 'var(--bmu-charcoal)', stroke: 'currentColor' });
     drawText(g, { lines: [operator] }, left + 28, top + 16);
     for (const guard of guards) {
       if (guard.top !== top) svg(g, 'line', { x1: left, x2: right, y1: guard.top, y2: guard.top,
         stroke: 'currentColor', 'stroke-dasharray': '8 5' });
-      svg(g, 'rect', { x: guard.x - 4, y: guard.y - guard.h / 2, width: guard.w, height: guard.h, fill: '#111d30' });
+      svg(g, 'rect', { x: guard.x - 4, y: guard.y - guard.h / 2, width: guard.w, height: guard.h, fill: 'var(--bmu-midnight)' });
       drawText(g, guard, guard.x, guard.y, true);
     }
   }
@@ -938,6 +939,7 @@
       const { node, item, x, y } = cell;
       if (node) {
         const g = group(item, node.x, node.y);
+        g.classList.add('bmu-symbol');
         drawSymbol(g, node, scene.bottom);
         if (item.name && cell.lines.some(Boolean)) {
           const t = drawText(g, cell, x - node.x, y - node.y);
@@ -945,8 +947,9 @@
         }
       } else if (item.type === 'subject') {
         const g = group(item), b = scene.boundary;
+        g.classList.add('bmu-symbol');
         svg(g, 'rect', { x: b.x - b.w / 2, y: b.y - b.h / 2, width: b.w, height: b.h,
-          stroke: 'currentColor', opacity: .65, 'stroke-width': 1.4, fill: 'none' });
+          stroke: 'currentColor', 'stroke-width': 1.6, fill: 'none' });
         drawText(g, cell, x, y);
       } else if (item.type !== 'message') {
         const g = group(item, x, y);
@@ -961,7 +964,7 @@
       if (row.item.type !== 'message') continue;
       const cell = scene.labels.get(row.item.id), g = group(row.item);
       drawSequenceArrow(g, row);
-      svg(g, 'rect', { x: cell.x - cell.w / 2, y: cell.y - cell.h / 2, width: cell.w, height: cell.h, fill: '#111d30' });
+      svg(g, 'rect', { x: cell.x - cell.w / 2, y: cell.y - cell.h / 2, width: cell.w, height: cell.h, fill: 'var(--bmu-midnight)' });
       drawText(g, cell, cell.x, cell.y);
     }
     return marks;
@@ -980,13 +983,13 @@
         const r = target.item?.type === 'message' ? Math.abs(dy) * target.h / 2 + Math.abs(dx) * target.w / 2 :
                 scene.nodes.has(item.target) ? 34 : 0;
         svg(g, 'line', { x1: target.x - x + dx * r, y1: target.y - y + dy * r, x2: 0, y2: 0,
-                      stroke: '#b0bfd5', 'stroke-dasharray': '5 4', 'stroke-width': 1.5 });
+                      stroke: 'currentColor', 'stroke-dasharray': '5 4', 'stroke-width': 1.5 });
         svg(g, 'path', { d: `M${start} ${top}h${w - 13}l13 13v${h - 13}h-${w}Z M${w / 2 - 13} ${top}v13h13`,
-                      fill: '#162641', stroke: 'currentColor', 'stroke-width': 1.6 });
+                      fill: 'var(--bmu-panel)', stroke: 'currentColor', 'stroke-width': 1.6 });
       } else if (item.type === 'message') {
         const angle = (c.down ? 90 : 0) + (c.dir < 0 ? 180 : 0);
         svg(g, 'path', { d: c.down ? 'M-9 0H9 M4 -4L9 0L4 4' : 'M-15 0H15 M8 -5L15 0L8 5',
-          transform: `translate(${start + 20} 0) rotate(${angle})`, stroke: '#16d8ff',
+          transform: `translate(${start + 20} 0) rotate(${angle})`, stroke: 'currentColor',
           'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' });
         textX = start + 43;
       }
@@ -1045,6 +1048,13 @@
     stage.tabIndex = 0;
     let selected = null, keys = navigation(model, selected);
     let destroyed = false, marks, focus;
+    // Canvas strokes and embedded icons need concrete colours, unlike the SVG overlay.
+    const style = getComputedStyle(root);
+    const colors = Object.fromEntries(['snow', 'silver', 'orange', 'amber'].map(name =>
+      [name, style.getPropertyValue('--bmu-' + name).trim()]));
+    const icons = Object.fromEntries(roles.map(role =>
+      [role, symbol(role, role === 'actor' ? colors.silver : colors.orange)]));
+    const edgeColor = color => ({ 'line-color': color, 'target-arrow-color': color, 'source-arrow-color': color });
     const cy = engine({
       container: graph, elements: [], layout: { name: 'preset', fit: false },
       autoungrabify: true, autounselectify: true, boxSelectionEnabled: false,
@@ -1052,8 +1062,7 @@
       style: [
         { selector: 'node', style: { shape: 'data(shape)', width: 'data(w)', height: 'data(h)', 'background-opacity': 0 } },
         { selector: 'node[icon]', style: { 'background-image': 'data(icon)', 'background-fit': 'contain', 'background-image-smoothing': 'yes' } },
-        { selector: 'edge', style: { 'curve-style': 'straight', width: 2, 'line-color': '#81c4ff',
-          'target-arrow-color': '#81c4ff', 'source-arrow-color': '#81c4ff', 'arrow-scale': 1.25 } },
+        { selector: 'edge', style: { 'curve-style': 'straight', width: 2, ...edgeColor(colors.snow), 'arrow-scale': 1.25 } },
         { selector: 'edge.dashed', style: { 'line-style': 'dashed' } },
         { selector: 'edge.open', style: { 'target-arrow-shape': 'vee' } },
         { selector: 'edge.triangle', style: { 'target-arrow-shape': 'triangle', 'target-arrow-fill': 'hollow' } },
@@ -1061,10 +1070,10 @@
         { selector: 'edge.hollow', style: { 'source-arrow-fill': 'hollow' } },
         { selector: 'edge[weights]', style: { 'curve-style': 'segments', 'edge-distances': 'node-position',
           'segment-weights': e => e.data('weights'), 'segment-distances': e => e.data('distances') } },
-        { selector: 'edge.context', style: { width: 3, 'line-color': '#16d8ff' } },
-        { selector: 'node.context[icon]', style: { 'underlay-color': '#2997ff', 'underlay-opacity': 0.2, 'underlay-padding': 3 } },
-        { selector: 'node.chosen[icon]', style: { 'border-width': 2, 'border-color': '#16d8ff' } },
-        { selector: 'edge.chosen', style: { width: 5, 'line-color': '#f0f5ff' } }
+        { selector: 'edge.context', style: { width: 3, ...edgeColor(colors.orange) } },
+        { selector: 'node.context[icon]', style: { 'underlay-color': colors.orange, 'underlay-opacity': 0.2, 'underlay-padding': 3 } },
+        { selector: 'node.chosen[icon]', style: { 'border-width': 2, 'border-color': colors.amber } },
+        { selector: 'edge.chosen', style: { width: 5, ...edgeColor(colors.amber) } }
       ]
     });
     hosts.add(host);
@@ -1160,7 +1169,7 @@
       return true;
     }
     function draw() {
-      cy.batch(() => { cy.elements().remove(); cy.add(graphElements(scene)); });
+      cy.batch(() => { cy.elements().remove(); cy.add(graphElements(scene, icons)); });
       layer.replaceChildren();
       marks = model.type === diagramTypes.collaboration ? annotate(layer, scene) : annotateProjection(layer, scene);
       focus = svg(layer, 'rect', { class: 'bmu-focus', rx: 5 });
