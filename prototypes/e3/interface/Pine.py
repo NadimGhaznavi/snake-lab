@@ -1,10 +1,12 @@
-"""Owner-only Pine CLI adapter for the isolated Snake Lab development scope."""
+"""Owner-only BMOps CLI adapter for the isolated Snake Lab development scope."""
 
 import json
 from pathlib import Path
 import re
 import subprocess
 from uuid import UUID
+
+from prototypes.e2.entity import Approval
 
 ROOT = Path(__file__).resolve().parents[3]
 SCOPE = dict(application="snakelab4", environment="dev")
@@ -18,6 +20,10 @@ class Unconfirmed(RuntimeError):
     """Preserve the recorded key and ownership until an authoritative reply."""
 
 
+class Unrecorded(Unconfirmed):
+    """The writer proved that the consumed revision has no intent for this key."""
+
+
 def require(condition, message):
     if not condition:
         raise Unconfirmed(message)
@@ -26,12 +32,17 @@ def require(condition, message):
 def command(action, **options):
     argv = ["bmops", action, "bmops.json", "--lab", "--json"]
     for name, value in options.items():
-        argv.extend(["--" + name, str(value)])
+        argv.extend(["--" + name.replace("_", "-"), str(value)])
     try:
-        output = subprocess.run(argv, cwd=ROOT, capture_output=True, check=True, timeout=320)
+        output = subprocess.run(argv, cwd=ROOT, capture_output=True, timeout=320)
+        if output.returncode:
+            if (output.returncode == 1 and action in ("start-attempt", "observe-attempt")
+                    and not output.stdout and json.loads(output.stderr).get("error") == "attempt.unrecorded"):
+                raise Unrecorded("No recorded intent under closed approval")
+            raise Unconfirmed(f"No confirmed BMOps reply for {action}")
         return json.loads(output.stdout)
-    except (subprocess.SubprocessError, OSError, ValueError) as error:
-        raise Unconfirmed(f"No confirmed Pine reply for {action}") from error
+    except (subprocess.SubprocessError, OSError, ValueError, AttributeError) as error:
+        raise Unconfirmed(f"No confirmed BMOps reply for {action}") from error
 
 
 def scoped(data):
@@ -40,6 +51,7 @@ def scoped(data):
 
 class Pine:
     def __init__(self, tag, commit, digest, call=command):
+        self.approval = None
         if not (re.fullmatch(r"v4\.\d+\.\d+", tag)
                 and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit)
                 and re.fullmatch(r"sha256:[0-9a-f]{64}", digest)):
@@ -54,14 +66,20 @@ class Pine:
     def available(self, operation, key=None):
         """Require the offer and verified release. Only occupancy yields False."""
         catalog = self.call("catalog")
-        require(scoped(catalog) and catalog.get("protocol") == 1, "Wrong Pine catalog")
+        require(scoped(catalog) and catalog.get("protocol") == 1, "Wrong BMOps catalog")
         offer = catalog["services"].get("attempt", {})
         require(operation in OPERATIONS and isinstance(offer.get("operations"), list)
                 and operation in offer["operations"],
                 f"Missing snakelab4/dev offer for {operation}")
+        if self.approval is None:
+            try:
+                self.approval = Approval(offer.get("history"), offer.get("approval_revision"))
+            except ValueError as error:
+                raise Unconfirmed("Missing or malformed approval") from error
+        require(self.approval.matches(offer), "The approved history changed")
         require(offer.get("template") == TEMPLATE and all(
             offer.get(k) == self.image[k] for k in ("repository", "tag", "digest")),
-            "The approved template or release differs from Pine")
+            "The approved template or release differs from BMOps")
         return self.verify_publication(operation, key)
 
     def verify_publication(self, operation=None, key=None):
@@ -78,7 +96,8 @@ class Pine:
                             and self.image.items() <= item.items(), "Image publication mismatch")
                     verified = True
                 if operation == "start-attempt" and item.get("service") == "attempt":
-                    require(scoped(item) and self.image.items() <= item.items(),
+                    require(scoped(item) and self.image.items() <= item.items()
+                            and self.approval.matches(item.get("attempt")),
                             "Outstanding attempt belongs to a different release or scope")
                     if key != item["resource"]:
                         available = False
@@ -97,13 +116,15 @@ class Pine:
         params = dict(simulation=run_id, attempt=number)
         if operation == "start-attempt":
             params.update(template=TEMPLATE, tag=self.image["tag"], digest=self.image["digest"])
+            params["approval_revision"] = self.approval.approval_revision
         elif operation == "retire-attempt":
             require(uid, "Cannot retire without the recorded UID")
             params["uid"] = uid
         event = self.call(operation, **params)
         require(scoped(event) and event.get("service") == "attempt" and event.get("resource") == key
                 and self.image.items() <= event.items(), "Unexpected attempt or image")
-        detail = event["attempt"]
+        detail = event.get("attempt")
+        require(self.approval.matches(detail), "Mismatched attempt approval")
         require(dict(simulation=run_id, number=number, namespace=NAMESPACE, template=TEMPLATE).items()
                 <= detail.items(), "Mismatched attempt identity")
         observed = detail.get("uid")

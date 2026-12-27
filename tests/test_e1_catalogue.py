@@ -22,7 +22,7 @@ from tests.test_e1_runtime import fixture_wheel, settings
 from prototypes.e1.entity import Role, normalize
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e1.interface.LocalWorker import LocalWorker, WorkerUnavailable
-from snakelab.database.DbMgr import DbMgr
+from tests.e2_support import connect, seed_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = """def validate_config(config): return []
@@ -55,14 +55,13 @@ class CatalogueTests(unittest.TestCase):
             for statement in (ROOT / "prototypes/e1/catalogue.sql").read_text().split(";"):
                 if statement.strip():
                     cursor.execute(statement)
+            seed_gate(admin, self.database)
         self.store = self.connect()
         self.worker = LocalWorker()
         self.catalogue = Catalogue(self.store, self.worker)
 
     def connect(self):
-        manager = DbMgr(pymysql.connect(unix_socket=self.socket, user="root",
-                                        database=self.database, autocommit=False,
-                                        cursorclass=pymysql.cursors.DictCursor))
+        manager = connect(self.database)
         self.addCleanup(manager.close)
         return CatalogueDb(manager)
 
@@ -75,7 +74,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("build_replay", register(Role.REPLAY, SOURCE.replace("(config): return None",
                                                                           "(): return None")).error)
         self.assertTrue(register(Role.REPLAY, SOURCE, "x>=1").error)
-        self.assertEqual(len(self.store.db.select("e1_rejections", ("source", "error"))), 3)
+        self.assertEqual(len(self.store.db.manager.query("SELECT source FROM e1_rejections")), 3)
         first = register(Role.REPLAY, SOURCE, builtin=True)
         self.assertEqual((first.version, first.duplicate), (1, False))
         duplicate = register(Role.REPLAY, "# comment\n" + SOURCE)
@@ -186,5 +185,5 @@ class CatalogueTests(unittest.TestCase):
         with patch("subprocess.run", side_effect=FileNotFoundError):
             with self.assertRaises(WorkerUnavailable):
                 self.catalogue.register(Role.REPLAY, SOURCE)
-        self.assertEqual(self.store.db.select("e1_rejections", ("source",)), [])
-        self.assertEqual(self.store.db.select("e1_modules", ("source",)), [])
+        self.assertEqual(self.store.db.manager.query("SELECT source FROM e1_rejections"), [])
+        self.assertEqual(self.store.db.manager.query("SELECT source FROM e1_modules"), [])

@@ -10,8 +10,7 @@ from prototypes.e1.interface.LocalWorker import WorkerLimitExceeded
 from prototypes.e2.activity.Sidecar import Sidecar, persist
 from prototypes.e2.activity.Supervisor import Supervisor
 from prototypes.e2.entity import RetiredAttempt
-from snakelab.database.DbMgr import DatabaseError
-from tests.e2_support import E2Fixture, member_sockets, report
+from tests.e2_support import E2Fixture, member_sockets, report, socket_manager
 
 
 class RecoveryTests(E2Fixture):
@@ -23,7 +22,7 @@ class RecoveryTests(E2Fixture):
         self.attempt = self.store.claim(uuid4().hex)
 
     def drop_reply(self, committed, *, switch_member=False):
-        connection = self.store.db._connection
+        connection = self.store.db.manager._connection
         original_session = connection.thread_id()
         commit = connection.commit
         count = 0
@@ -38,13 +37,14 @@ class RecoveryTests(E2Fixture):
             # Force reconciliation to open a new database session in both cases.
             connection.close()
             if switch_member:
-                connection.unix_socket = member_sockets()[1]
+                self.store.db.connect = lambda: socket_manager(self.database, 1)
             raise pymysql.OperationalError(2013, "injected loss of commit reply")
 
         with patch.object(connection, "commit", interrupted), patch.object(
                 self.store, "finish", wraps=self.store.finish) as writes:
             persist(self.store, self.attempt, report(self.config["epochs"]), retry_delay=0)
             self.assertEqual(writes.call_count, 1 if committed else 2)
+            connection = self.store.db.manager._connection
             if switch_member:
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT @@wsrep_node_name AS member, @@wsrep_sync_wait AS wait_mode")
@@ -97,7 +97,7 @@ class RecoveryTests(E2Fixture):
             nonlocal reads
             reads += 1
             if reads == 1:
-                raise DatabaseError("injected read fault")
+                raise pymysql.OperationalError(2013, "injected read fault")
             return current(run_id)
 
         finish = self.store.finish
@@ -107,7 +107,7 @@ class RecoveryTests(E2Fixture):
             nonlocal writes
             writes += 1
             if writes == 1:
-                raise DatabaseError("injected write fault")
+                raise pymysql.OperationalError(2013, "injected write fault")
             return finish(attempt, result)
 
         with patch.object(self.store, "read", interrupted_read), patch.object(
@@ -138,8 +138,8 @@ class RecoveryTests(E2Fixture):
         self.assertNotIn("result", record)
 
     def test_permanent_commit_fault_is_not_retried(self):
-        with patch.object(self.store.db, "insert", side_effect=pymysql.DataError(1406, "too long")):
-            with self.assertRaises(DatabaseError):
+        with patch.object(self.store.db.manager, "insert", side_effect=pymysql.DataError(1406, "too long")):
+            with self.assertRaises(pymysql.Error):
                 persist(self.store, self.attempt, report(self.config["epochs"]), retry_delay=0)
         self.assertEqual(self.store.read(self.run_id)["status"], "running")
 

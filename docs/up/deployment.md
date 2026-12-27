@@ -8,21 +8,19 @@
 
 **Scope for 4.x.** Use [bmops.json](../../bmops.json) with the `snakelab4/dev` owner role. Leave Snake Lab 3.x and the running Ax3l 5.x experiment alone. Never run the native upgrade or reuse their credentials or research data for this demonstration.
 
-**Owner check.** From the 4.x checkout with a valid ticket and the Pine 0.6.x client, run the following read-only checks.
-
-```sh
-bmops validate --json
-bmops catalog --lab --json
-bmops inventory --lab --json
-bmops history --provisioning --lab --json
-```
+**Owner check.** Use the [history-aware owner procedure](../../docs/e3.md#owner-operation) with the standing grant after the [DBA handoff](../../deploy/e3/README.md). Registration, control and persistence have separate identities. The learner has no database delivery.
 
 On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. Event 200 reserved `bmdevsnakelab4` and event 206 recorded it as ready. BMOps verified the TLS login after revoking temporary vault creation rights. The database was empty at handoff. Review the release migration separately. Keep the recorded enrollment and check its latest state before requesting any change. [BMOps issue #12][bmops-lca] tracks the remaining managed checks. A database inspection verifies the BMOps login path. Delivery and recovery through the managed endpoint remain open.
 
 **Earlier discovery.** With Maple 0.5.0 the manifest, catalog, detailed status and inventory agreed on the 4.x development enrollment. The database and credential both showed ready at event 206. Publication and workload history were empty. The catalog offered registry publication, activation submission and progress, and deployment or rollback for prepared workloads. It exposed no per-attempt start, observation or retirement operation.
 
-**E3 recheck.** The [Pine rollout][bmops-attempt] provides start, observation and retirement through a fixed template. The owner verified Pine 0.6.0 and protocol 1. The development catalog still withheld the attempt offer. Inventory showed ready enrollment 206 and no delivery records. The operator must verify the [candidate image](../../docs/container.md), [migration inputs](../../deploy/e3/README.md) and policy before enabling this scope. Follow the [joint procedure](../../docs/e3.md) and obtain a separate rollout decision.
+**Quince publication · 27 December 2026 UTC.** [Request 326][quince-1] entered publication at event 329 and replication at 332. At 07:20 UTC event **335** verified [v4.0.2][quince-2]. [BMOps iteration 54][quince-3] reports identical copies on Wintermute and Neuromancer. The owner's history and inventory agreed on the [commit and digest](../../artifacts/quince-release.json). This supersedes the publication status in the earlier [local rehearsal](../../artifacts/e3-pine.json).
 
+**Quince preflight · 27 December 2026 UTC.** The clean Quince checkout matched the tag and passed all eight input checks for that tag. [Pine][bmops-attempt] 0.6.0 reported protocol 1 and ready enrollment 206. The catalog omitted the attempt service. The [owner procedure](../../docs/e3.md) stopped before submission with `Missing snakelab4/dev offer for start-attempt` (exit 2). No managed registration, migration or pod ran.
+
+[quince-1]: https://github.com/NadimGhaznavi/bmops/issues/12#issuecomment-8114332522
+[quince-2]: https://github.com/NadimGhaznavi/snake-lab/tree/v4.0.2
+[quince-3]: https://github.com/NadimGhaznavi/bmops/blob/dabadf3fa129ecf8ed4aa11793558034ec813751df9f4e8aa707024d0df4c980/docs/up/UC-033.md#iteration-54--publish-quince
 [bmops-lca]: https://github.com/NadimGhaznavi/bmops/issues/12
 [bmops-attempt]: https://github.com/NadimGhaznavi/bmops/issues/12#issuecomment-8111150699
 
@@ -32,7 +30,7 @@ On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. E
 4. **T05 and T06b–f · Recover.** Exercise a known client error, then confirmed eviction in a separate run. Observe a new UID and a restart at epoch one under the original simulation ID. Reject late writes. Interrupt only the demonstration connection on each side of commit. Confirm the sidecar survives normal learner exit, and independently verify the result through the assigned Galera endpoint. Exercise the operator-only recovery path.
 5. **T07 · Measure.** Repeat the 1,000, 1,500 and fresh 1,000 runs. Preserve all ten fields, runtime versions, actual CPU and memory limits, worker and sidecar peaks, startup and final commit timings. Compare against [local observations](tests.md#galera-demonstration). Retain diagnostics before managed cleanup of the test resources.
 
-**Delivery gap.** The [independent processes](tests.md#sidecar-rehearsal) now exercise the socket protocol, commit after learner exit and connect with verified TLS in a private fixture. For K3s, obtain the operator's approved runtime, image identities and trusted source of lifecycle observations. Exercise this boundary with actual workload credentials and the assigned endpoint.
+**Delivery gap.** The [independent processes](tests.md#sidecar-rehearsal) now exercise the socket protocol, commit after learner exit and connect with verified TLS in a private fixture. For K3s, check the running containers against the verified digest and confirm their identities through the approved runtime. Exercise this boundary with actual workload credentials and the assigned endpoint.
 
 ## Attempt handoff
 
@@ -72,7 +70,7 @@ The 60-second timeout and 8 MiB file limit protect this short local exercise. Th
   "nodes": [
     { "id": "service", "modelId": "service", "name": "Snake Lab service" },
     { "id": "checker", "modelId": "checker", "name": "Registration check" },
-    { "id": "pine", "modelId": "pine", "name": "BMOps Pine" },
+    { "id": "pine", "modelId": "pine", "name": "BMOps Spruce" },
     { "id": "pod", "modelId": "pod", "name": "K3s attempt pod" },
     { "id": "storage", "modelId": "storage", "name": "MariaDB Galera" }
   ],
@@ -98,7 +96,7 @@ The 60-second timeout and 8 MiB file limit protect this short local exercise. Th
 }
 ```
 
-The service owns registration, admission and recovery. Isolated registration checks discard their state. Pine manages each fresh pod. Its two containers run different commands from a single verified image digest. Only its persistence sidecar receives database credentials. The simulation container holds neither database credentials nor cluster administration rights.
+The service owns registration, admission and recovery. Isolated registration checks discard their state. BMOps manages each fresh pod. Its two containers run different commands from a single verified image digest. Only its persistence sidecar receives database credentials. The simulation container holds neither database credentials nor cluster administration rights.
 
 ## Result flow
 

@@ -1,4 +1,6 @@
 CREATE TABLE e2_runs (
+    history ENUM('primary','control') NOT NULL,
+    approval_revision CHAR(32) NOT NULL,
     simulation_id CHAR(32) PRIMARY KEY,
     identity_key BINARY(32) NOT NULL,
     config JSON NOT NULL,
@@ -37,6 +39,7 @@ CREATE TABLE e2_pods (
     simulation_id CHAR(32) NOT NULL,
     attempt INT UNSIGNED NOT NULL,
     namespace VARBINARY(255) NOT NULL,
+    retired BOOLEAN NOT NULL DEFAULT FALSE,
     pod_uid VARBINARY(255) NOT NULL UNIQUE,
     PRIMARY KEY (simulation_id, attempt),
     FOREIGN KEY (simulation_id, attempt) REFERENCES e2_attempts(simulation_id, attempt)

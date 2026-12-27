@@ -5,22 +5,25 @@
   "registration": {
     "e1_sequences": "SELECT, UPDATE",
     "e1_modules": "SELECT, INSERT",
-    "e1_rejections": "SELECT, INSERT"
+    "e1_rejections": "SELECT, INSERT",
+    "e3_approval": "SELECT, UPDATE (write_seq)"
   },
   "controller": {
     "e1_modules": "SELECT",
-    "e2_runs": "SELECT, INSERT, UPDATE",
+    "e2_runs": "SELECT, INSERT, UPDATE (attempt, status, diagnostic, ended_at)",
     "e2_slot": "SELECT, UPDATE",
-    "e2_attempts": "SELECT, INSERT, UPDATE",
-    "e2_pods": "SELECT, INSERT",
-    "e2_results": "SELECT"
+    "e2_attempts": "SELECT, INSERT, UPDATE (status, diagnostic, ended_at)",
+    "e2_pods": "SELECT, INSERT (simulation_id, attempt, namespace, pod_uid), UPDATE (retired)",
+    "e2_results": "SELECT",
+    "e3_approval": "SELECT, UPDATE (write_seq)"
   },
   "sidecar": {
     "e1_modules": "SELECT",
     "e2_pods": "SELECT",
     "e2_slot": "SELECT, UPDATE",
-    "e2_runs": "SELECT, UPDATE",
-    "e2_attempts": "SELECT, UPDATE",
-    "e2_results": "SELECT, INSERT"
+    "e2_runs": "SELECT, UPDATE (status, diagnostic, ended_at, failed_at)",
+    "e2_attempts": "SELECT, UPDATE (status, diagnostic, ended_at)",
+    "e2_results": "SELECT, INSERT",
+    "e3_approval": "SELECT, UPDATE (write_seq)"
   }
 }

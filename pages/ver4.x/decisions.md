@@ -132,6 +132,10 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | <a id="D-75" href="#D-75">D-75</a> | Retain every execution attempt, including infrastructure failures, with its outcome and timings. Only the successful attempt contributes experimental results. |
 
 
+## Elaboration decisions
+
+**E3 · T07, 27 December 2026.** The architect selected a [second DBA-owned catalogue on the existing Galera cluster]({{ '/ver4.x/design/' | relative_url }}#independent-control-history) for the independent control. Preserve the original history and normal duplicate decisions. The selection is operator-controlled and scoped to the demonstration. Managed rollout remains subject to DBA and BMOps review.
+
 ## Engineering defaults for Elaboration
 
 Use one-based inclusive epoch ranges, retain an attempt number per simulation and test three automatic retries as an initial server default. Enforce one result per simulation and confirm uncertain commits before replacement. Keep [control semantics]({{ '/ver4.x/uc-004/' | relative_url }}) provisional. Test the [evidence plan]({{ '/ver4.x/tests/' | relative_url }}) before fixing operational limits. The [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) records deferred work.

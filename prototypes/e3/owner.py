@@ -12,7 +12,7 @@ from prototypes.e1.entity import Role
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e1.interface.LocalWorker import LocalWorker
 from prototypes.e2.activity.Admission import Admission
-from prototypes.e2.interface.PodDb import connect_galera
+from prototypes.e2.interface.PodDb import BindingError, ENDPOINT, check_target, connect_galera, private_file
 from prototypes.e3.activity.Controller import Controller
 from prototypes.e3.interface.AttemptDb import AttemptDb
 from prototypes.e3.interface.Pine import Pine, ROOT, Unconfirmed, require
@@ -34,7 +34,12 @@ def verify_checkout(pine):
     def output(*args):
         return subprocess.check_output(args, cwd=ROOT, text=True).strip()
 
-    require(re.fullmatch(r"0\.6\.\d+", output("bmops", "--version")), "Use Pine 0.6.x")
+    receipt = json.loads((ROOT / ".agents/skills/bmops/adoption.json").read_text())
+    version = output("bmops", "--version")
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+            and version.rsplit(".", 1)[0] + ".x" == receipt["client"]
+            and "--approval-revision" in output("bmops", "start-attempt", "--help"),
+            "Use the approved history-aware BMOps client")
     commit = pine.image["git_commit"]
     require(output("git", "rev-parse", f"refs/tags/{pine.image['tag']}^{{commit}}") == commit
             and output("git", "rev-parse", "HEAD") == commit
@@ -46,13 +51,20 @@ def execute(args):
     verify_checkout(pine)
     if args.action == "preflight":
         pine.check("start-attempt")
-        return {"publication": "verified", "start_offer": True}
-    if args.action == "submit":
-        allow_new = pine.available("start-attempt")
-    if args.action == "register":
-        pine.verify_publication()
-    db = connect_galera(host=args.host, port=3306, delivery=args.delivery,
-                        user=args.user, database="bmdevsnakelab4")
+        return dict(publication="verified", start_offer=True, history=pine.approval.history,
+                    approval_revision=pine.approval.approval_revision)
+
+    operation = "start-attempt" if args.action in ("register", "submit") else "observe-attempt"
+    allow_new = pine.available(operation)
+    approval = pine.approval
+    require(approval.approval_revision == args.approval_revision, "Repeat preflight after an approval change")
+    role = "registrar" if args.action == "register" else "controller"
+    delivery = Path("/run/snakelab4") / role
+    identity = json.loads(private_file(delivery / "binding.json").read_text())
+    require(approval.matches(identity) and identity.get("role") == role, "Wrong consumer delivery")
+    check_target(approval, identity["database"])
+    db = connect_galera(host=ENDPOINT, port=3306, delivery=delivery, user=identity["user"],
+                        database=identity["database"], role=role, approval=approval)
     try:
         catalogue = CatalogueDb(db)
         store = AttemptDb(db)
@@ -81,9 +93,7 @@ def main():
     commands.add_parser("preflight")
     for name in ("register", "submit", "step", "read"):
         cmd = commands.add_parser(name)
-        cmd.add_argument("--host", default="db.lab.osoyalce.com", choices=["db.lab.osoyalce.com"])
-        cmd.add_argument("--user", required=True)
-        cmd.add_argument("--delivery", required=True, type=Path)
+        cmd.add_argument("--approval-revision", required=True, help="Revision returned by preflight")
         if name in ("step", "read"):
             cmd.add_argument("--simulation", required=True)
         if name == "read":
@@ -95,7 +105,7 @@ def main():
         parser.error("Expected a lowercase simulation ID")
     try:
         print(json.dumps(execute(args), default=str, allow_nan=False))
-    except Unconfirmed as error:
+    except (Unconfirmed, BindingError) as error:
         parser.exit(2, f"Pending operator or database reconciliation. {error}\n")
 
 

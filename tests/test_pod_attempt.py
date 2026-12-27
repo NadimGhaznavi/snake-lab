@@ -24,8 +24,8 @@ from prototypes.e1.entity import Role
 from prototypes.e1.interface.LocalWorker import LocalWorker
 from prototypes.e2.activity.PodSidecar import PodSidecar
 from prototypes.e2.entity import RetiredAttempt
-from prototypes.e2.interface.PodDb import connect_galera
-from tests.e2_support import E2Fixture, member_sockets, report
+from prototypes.e2.interface.PodDb import BindingError, connect_galera
+from tests.e2_support import LOCAL, E2Fixture, member_sockets, report
 from tests.pod_sidecar import runtime_db
 
 
@@ -58,6 +58,9 @@ class StreamTests(unittest.TestCase):
 
 
 class PodTests(E2Fixture):
+    def gate(self):
+        return dict(sidecar="side_" + self.database)
+
     def migrate(self, admin):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -83,11 +86,10 @@ class PodTests(E2Fixture):
                 super().migrate(ddl)
             cursor.execute("SHOW TABLES")
             self.assertEqual({row[0] for row in cursor.fetchall()}, {
-                "e1_sequences", "e1_modules", "e1_rejections", "e2_runs", "e2_slot",
+                "e3_approval", "e1_sequences", "e1_modules", "e1_rejections", "e2_runs", "e2_slot",
                 "e2_attempts", "e2_pods", "e2_interventions", "e2_results"})
-            for table, rights in {"e1_modules": "SELECT", "e2_pods": "SELECT",
-                                  "e2_slot": "SELECT, UPDATE", "e2_runs": "SELECT, UPDATE",
-                                  "e2_attempts": "SELECT, UPDATE", "e2_results": "SELECT, INSERT"}.items():
+            package = Path(__file__).resolve().parents[1] / "deploy/e3/grants.json"
+            for table, rights in json.loads(package.read_text())["sidecar"].items():
                 cursor.execute(f"GRANT {rights} ON {self.database}.{table} TO '{runtime}'@'{runtime_host}'")
         self.delivery = self.directory / "delivery"
         self.delivery.mkdir(mode=0o700)
@@ -105,13 +107,17 @@ class PodTests(E2Fixture):
         self.addCleanup(db.close)
         for reconnect in (False, True):
             if reconnect:
-                db._connection.close()
-            with db.transaction(read_only=True), db._connection.cursor() as cursor:
+                db.close()
+            with db.transaction(read_only=True), db.manager._connection.cursor() as cursor:
                 cursor.execute("SELECT @@wsrep_sync_wait AS causal, @@collation_connection AS coll")
                 self.assertEqual(cursor.fetchone(), dict(causal=1, coll="utf8mb4_unicode_ci"))
                 cursor.execute("SHOW SESSION STATUS LIKE 'Ssl_version'")
                 self.assertEqual(cursor.fetchone()["Value"], "TLSv1.3")
-        params = dict(delivery=self.delivery, user="side_" + self.database, database=self.database)
+        self.store.db.manager.execute("UPDATE e3_approval SET approval_revision=REPEAT('b',32)")
+        db.close()
+        with self.assertRaises(BindingError), db.transaction():
+            self.fail("A replaced TLS session wrote under an obsolete revision")
+        params = dict(approval=LOCAL, role="sidecar", delivery=self.delivery, user="side_" + self.database, database=self.database)
         for host, port, problem in [("localhost", 33306, ssl.SSLCertVerificationError),
                                     ("127.0.0.1", 33307, ssl.SSLError),
                                     ("127.0.0.1", 33308, None)]:
@@ -138,7 +144,7 @@ class PodTests(E2Fixture):
     def test_runtime_denials_and_stale_pod(self):
         db = runtime_db(self.database, self.directory)
         self.addCleanup(db.close)
-        with db._connection.cursor() as cursor:
+        with db.manager._connection.cursor() as cursor:
             for query in ("CREATE TABLE forbidden (id INT)", "ALTER TABLE e2_runs ADD extra INT",
                           "DELETE FROM e2_results", "UPDATE e1_modules SET version = 9",
                           "SELECT * FROM e2_interventions"):
@@ -148,7 +154,7 @@ class PodTests(E2Fixture):
             # The restricted sidecar cannot pass its own privileges on.
             cursor.execute("SHOW GRANTS")
             self.assertNotIn("WITH GRANT OPTION", str(cursor.fetchall()))
-        db._connection.rollback()
+        db.manager._connection.rollback()
         self.seed_catalogue()
         run_id = self.client.submit(self.config)["simulation_id"]
         attempt = self.store.claim(uuid4().hex)

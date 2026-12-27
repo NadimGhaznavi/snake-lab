@@ -14,8 +14,7 @@
 !prototypes/e3/smoke.py
 !snakelab/__init__.py
 !snakelab/constants/*.py
-!snakelab/database/__init__.py
-!snakelab/database/DbMgr.py
+!prototypes/interface/DbMgr.py
 !snakelab/game/*.py
 !snakelab/nn/*.py
 !snakelab/server/__init__.py

@@ -8,12 +8,12 @@ import tempfile
 import time
 from uuid import uuid4
 
+import pymysql
 import zmq
 
 from prototypes.e1.entity import VERSIONS, combine
 from prototypes.e1.interface.LocalWorker import WorkerLimitExceeded, WorkerUnavailable
 from prototypes.e2.entity import RetiredAttempt, validate_epoch
-from snakelab.database.DbMgr import DatabaseError
 
 
 def persist(store, attempt, report, retry_delay=0.1):
@@ -31,11 +31,10 @@ def persist(store, attempt, report, retry_delay=0.1):
                     raise RetiredAttempt(attempt.simulation_id)
             store.finish(attempt, report)
             return
-        except DatabaseError as error:
+        except pymysql.Error as error:
             # Lost connections and transaction conflicts can be reconciled. A bad
             # schema, grant or payload requires intervention, not an endless retry.
-            cause = error.__cause__
-            if cause and cause.args and cause.args[0] not in (0, 1205, 1213, 2006, 2013):
+            if not error.args or error.args[0] not in (0, 1205, 1213, 2006, 2013):
                 raise
             uncertain = True
             time.sleep(retry_delay)
