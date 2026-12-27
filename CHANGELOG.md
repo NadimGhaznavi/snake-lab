@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.3] - 2026-12-27 @ 06:32
+
 ### Summary
 
 The Snake Lab 4.x owner can distinguish an independent control from a repeat in the original history. Managed execution awaits the coordinated BMOps and DBA handoff.
