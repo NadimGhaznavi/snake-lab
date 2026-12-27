@@ -1,4 +1,4 @@
-"""Owner-only Pine CLI adapter for the isolated Snake Lab development scope."""
+"""Owner-only BMOps CLI adapter for the isolated Snake Lab development scope."""
 
 import json
 from pathlib import Path
@@ -39,10 +39,10 @@ def command(action, **options):
             if (output.returncode == 1 and action in ("start-attempt", "observe-attempt")
                     and not output.stdout and json.loads(output.stderr).get("error") == "attempt.unrecorded"):
                 raise Unrecorded("No recorded intent under closed approval")
-            raise Unconfirmed(f"No confirmed Pine reply for {action}")
+            raise Unconfirmed(f"No confirmed BMOps reply for {action}")
         return json.loads(output.stdout)
     except (subprocess.SubprocessError, OSError, ValueError, AttributeError) as error:
-        raise Unconfirmed(f"No confirmed Pine reply for {action}") from error
+        raise Unconfirmed(f"No confirmed BMOps reply for {action}") from error
 
 
 def scoped(data):
@@ -66,7 +66,7 @@ class Pine:
     def available(self, operation, key=None):
         """Require the offer and verified release. Only occupancy yields False."""
         catalog = self.call("catalog")
-        require(scoped(catalog) and catalog.get("protocol") == 1, "Wrong Pine catalog")
+        require(scoped(catalog) and catalog.get("protocol") == 1, "Wrong BMOps catalog")
         offer = catalog["services"].get("attempt", {})
         require(operation in OPERATIONS and isinstance(offer.get("operations"), list)
                 and operation in offer["operations"],
@@ -79,7 +79,7 @@ class Pine:
         require(self.approval.matches(offer), "The approved history changed")
         require(offer.get("template") == TEMPLATE and all(
             offer.get(k) == self.image[k] for k in ("repository", "tag", "digest")),
-            "The approved template or release differs from Pine")
+            "The approved template or release differs from BMOps")
         return self.verify_publication(operation, key)
 
     def verify_publication(self, operation=None, key=None):

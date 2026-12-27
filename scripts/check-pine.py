@@ -1,4 +1,4 @@
-"""Offline contract test with the Pine release's CLI, MariaDB and simulated K3s."""
+"""Offline contract test with the BMOps release's CLI, MariaDB and simulated K3s."""
 
 from contextlib import redirect_stderr, redirect_stdout
 import io
@@ -78,7 +78,7 @@ def main():
         test.assertEqual(pine.request("observe-attempt", run_id, 1, uid)["state"], "evicted")
         test.assertEqual(pine.request("retire-attempt", run_id, 1, uid)["state"], "retiring")
         test.assertEqual(pine.request("observe-attempt", run_id, 1, uid)["state"], "retired")
-        print("Pine verified one creation, replay, definitive no-intent during drain, eviction and UID retirement")
+        print("BMOps verified one creation, replay, definitive no-intent during drain, eviction and UID retirement")
     finally:
         test.doCleanups()
 

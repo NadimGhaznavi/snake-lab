@@ -32,11 +32,11 @@
 
 An arrow means that a component uses the target. The engine and all three learning roles share a Python process. The trainer uses the model and replay object. A Unix domain socket carries measurements from the simulation to the sidecar. MariaDB and ZeroMQ serve different purposes. [See where components run](deployment.md).
 
-## Pine controller
+## BMOps controller
 
 | Responsibility | Implementation | Evidence |
 | --- | --- | --- |
-| Confirm owner authority | [Owner entry point](../../prototypes/e3/owner.py) and [Pine adapter](../../prototypes/e3/interface/Pine.py) | Check the release, scoped offer, template, image and current revision. Start echoes the revision. Every attempt response must match the recorded binding. |
+| Confirm owner authority | [Owner entry point](../../prototypes/e3/owner.py) and [BMOps adapter](../../prototypes/e3/interface/Pine.py) | Check the release, scoped offer, template, image and current revision. Start echoes the revision. Every attempt response must match the recorded binding. |
 | Fence writes | [Session and gate](../../prototypes/e2/interface/PodDb.py) and [BMForge DbMgr](../../prototypes/interface/DbMgr.py) | Validate target and account, serialize writes with DBA closure and deny stale delivery after reconnect. |
 | Recover an attempt | [Controller](../../prototypes/e3/activity/Controller.py) and [restart lookup](../../prototypes/e3/interface/AttemptDb.py) | Observe the original key after losing a start reply. Recover the bound UID after slot release. Preserve a draining companion and reconcile before retirement. |
 | Verify compute and persistence | [Offline image](../../Containerfile), [DBA package](../../deploy/e3/README.md) and [comparison](../../prototypes/e3/compare.py) | Exercise the socket under separate user identities. Compare independent CPU trials and review the separate database privileges. |
@@ -47,7 +47,7 @@ An arrow means that a component uses the target. The engine and all three learni
 | --- | --- | --- |
 | Validate and admit | [Admission](../../prototypes/e2/activity/Admission.py) and [comparison rules](../../prototypes/admission.py) | Verify explicit versions and a complete configuration, then return a match, a refusal or one committed reservation. |
 | Establish authority | [ExecutionDb](../../prototypes/e2/interface/ExecutionDb.py) and [schema](../../prototypes/e2/execution.sql) | Lock the single slot before the history lookup. A claim binds one attempt number and worker identity. |
-| Recover a binding | [ExecutionDb](../../prototypes/e2/interface/ExecutionDb.py) and [matches_pod](../../prototypes/e2/entity.py) | Record the namespace and UID under the active owner. Compare trusted metadata from the same cluster with a read-only lookup after restart. The [test](../../tests/test_e2_execution.py) supplies metadata. E3 also exercises the Pine service against a simulated Kubernetes API. |
+| Recover a binding | [ExecutionDb](../../prototypes/e2/interface/ExecutionDb.py) and [matches_pod](../../prototypes/e2/entity.py) | Record the namespace and UID under the active owner. Compare trusted metadata from the same cluster with a read-only lookup after restart. The [test](../../tests/test_e2_execution.py) supplies metadata. E3 also exercises the BMOps service against a simulated Kubernetes API. |
 | Manage loss | [Local supervisor](../../prototypes/e2/activity/Supervisor.py) and [bound pod recovery](../../prototypes/e2/activity/PodRecovery.py) | Local execution requires confirmed process exit. In the pod model a trusted observer must confirm eviction for the exact UID. Recheck ownership after observation. |
 | Run independent processes | [Learner](../../prototypes/e1/worker.py), [pod sidecar](../../prototypes/e2/activity/PodSidecar.py) and [TLS connection](../../prototypes/e2/interface/PodDb.py) | Wait for a matching binding. Send the resolved inputs once over the private socket. Validate each measurement, the final report and end of stream. A disconnect without a report leaves the controller to determine what happened. |
 | Collect measurements | [Simulation callback](../../prototypes/e1/runtime.py), [private socket writer](../../prototypes/e1/worker.py) and [sidecar](../../prototypes/e2/activity/Sidecar.py) | One ordered record per epoch. Keep measurements in memory until the worker reports success. Publish progress independently. |

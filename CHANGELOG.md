@@ -15,6 +15,7 @@ The Snake Lab 4.x owner can distinguish an independent control from a repeat in 
 
 ### Changed
 
+- Adopt the BMOps Spruce 0.7.x owner contract and exercise its pinned bootstrap offline.
 - Bind registration, reservation, claim and recovery to the operator-approved history and revision. Serialize every write with closure and verify the actual target after reconnect.
 - Recover a lost start by observing the original key. Keep uncertain outcomes blocked through UID retirement and preserve duplicate reuse on return to primary.
 - Use the current BMForge database manager in the 4.x image and restrict runtime grants by role and column.

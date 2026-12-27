@@ -1,4 +1,4 @@
-"""Exercise Pine's bootstrap with synthetic files and a database-free socket peer."""
+"""Exercise the approved BMOps bootstrap with synthetic files and a database-free socket peer."""
 
 import argparse
 import hashlib
@@ -37,12 +37,14 @@ print(json.dumps(dict(summary=report["summary"], metrics=report["metrics"],
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pine", type=Path, required=True, help="Verified Pine Git source")
+    parser.add_argument("--pine", type=Path, required=True, help="Verified BMOps release source")
     parser.add_argument("--image", default="localhost/snakelab4:e3-review")
     parser.add_argument("--epochs", type=int, choices=(4, 1500), default=4)
     args = parser.parse_args()
+    receipt = json.loads((ROOT / ".agents/skills/bmops/adoption.json").read_text())
     bootstrap = subprocess.check_output(
-        ["git", "-C", args.pine, "show", "HEAD:bmops/interface/AttemptBootstrap.py"], text=True)
+        ["git", "-C", args.pine, "show", receipt["commit"] + ":bmops/interface/AttemptBootstrap.py"],
+        text=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         for name in ("feed", "private", "projection"):

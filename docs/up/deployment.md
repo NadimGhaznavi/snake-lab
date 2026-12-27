@@ -70,7 +70,7 @@ The 60-second timeout and 8 MiB file limit protect this short local exercise. Th
   "nodes": [
     { "id": "service", "modelId": "service", "name": "Snake Lab service" },
     { "id": "checker", "modelId": "checker", "name": "Registration check" },
-    { "id": "pine", "modelId": "pine", "name": "BMOps Pine" },
+    { "id": "pine", "modelId": "pine", "name": "BMOps Spruce" },
     { "id": "pod", "modelId": "pod", "name": "K3s attempt pod" },
     { "id": "storage", "modelId": "storage", "name": "MariaDB Galera" }
   ],
@@ -96,7 +96,7 @@ The 60-second timeout and 8 MiB file limit protect this short local exercise. Th
 }
 ```
 
-The service owns registration, admission and recovery. Isolated registration checks discard their state. Pine manages each fresh pod. Its two containers run different commands from a single verified image digest. Only its persistence sidecar receives database credentials. The simulation container holds neither database credentials nor cluster administration rights.
+The service owns registration, admission and recovery. Isolated registration checks discard their state. BMOps manages each fresh pod. Its two containers run different commands from a single verified image digest. Only its persistence sidecar receives database credentials. The simulation container holds neither database credentials nor cluster administration rights.
 
 ## Result flow
 

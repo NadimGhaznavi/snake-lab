@@ -1,6 +1,6 @@
 # E3 · DBA handoff for snakelab4/dev
 
-BMOps owns [approval and switching](https://github.com/NadimGhaznavi/bmops/blob/main/docs/attempts.md). The DBA controls both catalogues at `db.lab.osoyalce.com:3306`. The [owner](../../docs/e3.md) has no target selector. No changes to existing histories, 3.x or Ax3l are part of initial provisioning.
+BMOps owns [approval and switching](https://github.com/NadimGhaznavi/bmops/blob/v0.7.0/docs/attempts.md). The DBA controls both catalogues at `db.lab.osoyalce.com:3306`. The [owner](../../docs/e3.md) has no target selector. No changes to existing histories, 3.x or Ax3l are part of initial provisioning.
 
 ## Prepare the selected catalogue
 

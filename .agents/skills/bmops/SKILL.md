@@ -14,9 +14,9 @@ Never replace it or fall back to it. Read these files offline without a ticket.
 ## Before live BMOps work
 
 Identify the application goal, environment, endpoint and authorized role.
-Check `bmops --version` offline. Pine requires a stable 0.6.x client
-and catalog protocol 1. Stop on an incompatible or missing client and report
-the required version. Skill adoption grants no permission to contact a service.
+Check `bmops --version` offline against the approved adoption receipt and
+require catalog protocol 1. Check `bmops start-attempt --help` for
+`--approval-revision`. Stop on an incompatible or missing client. Skill adoption grants no permission to contact a service.
 
 For authorized discovery use `klist`. If needed, the owner runs
 `kinit bmopsdeploy` interactively or uses their assigned principal.
@@ -214,18 +214,25 @@ with BMOps. Never run a direct push or sync as a client.
 
 ## Run a disposable Snake Lab 4.x attempt
 
-Only the authorized `snakelab4/dev` owner may use these operations. Require
-the `attempt` catalog offer and the specific operation before each call.
-Compare the approved template, repository, tag and digest with the verified
-publication. Keep placement, database grants and credential delivery with
-the operator. Never submit pod specifications or credentials.
+Use the standing owner grant for `snakelab4/dev`. A routine call needs
+no additional operator approval. BMOps owns the procedure, pod, delivery
+and grants. Keep SQL, physical targets, credentials and history selection
+out of requests. Stop if the authorized catalog lacks the operation.
 
-Use `--lab --json` with the 4.x manifest and the controller's durable
-`--simulation` and `--attempt` values. For `start-attempt` also supply the
-approved `--template`, `--tag` and `--digest`. After a lost reply use
-`observe-attempt` with the original key or replay the exact start. Bind
-the namespace and UID once. Preserve healthy or draining work and hold
-uncertain outcomes for reconciliation. A missing observation cannot establish
-eviction. Snake Lab owns result verification and retries. After a terminal
-observation and database reconciliation, use `retire-attempt` with the
-original key and `--uid`. Require `retired` before the next attempt.
+1. Use `bmops catalog --lab --json` with the 4.x manifest. Before a new
+   reservation, compare `services.attempt` with the verified publication
+   and local delivery. Persist its `history` (`primary` or `control`) and
+   `approval_revision` (32 lowercase hex characters) with the key. Require
+   the application to verify its actual database and open write fence.
+2. Use `bmops start-attempt --lab --json --simulation "$simulation" --attempt "$number" --template "$template" --tag "$tag" --digest "$digest" --approval-revision "$revision"`.
+   Echo the saved revision, even when the same image is approved again.
+3. After a lost reply, use `observe-attempt` with the original key. Compare
+   each nested `attempt` binding, key, template, digest and any bound UID.
+   Recover existing work during drain. Never substitute a new revision.
+   Only `attempt.unrecorded` under closure can establish no intent for
+   reconciliation by the application. On a mismatch, conflict, missing
+   observation or unknown outcome, keep the slot and resolve the exception.
+4. Verify the application result independently. After terminal evidence
+   and database reconciliation, use `retire-attempt` with the original key
+   and `--uid`. Confirm `retired` before the next attempt. Escalate unresolved
+   intent to BMOps. Never initiate a switch or grant change as the owner.
