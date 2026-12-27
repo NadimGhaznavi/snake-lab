@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The independent learner and sidecar reproduced all 1,500 E2 epochs on three local Galera members. BMOps verified the 4.x development database login. The managed K3s demonstration remains open.
 
+### Fixed
+
+- Return the original simulation ID for covered requests while Pine is running or retiring a pod. Keep the slot closed to new work until retirement.
+
 ### Changed
 
 - Updated the deployment diagram and E3 review with Pine ownership, trial evidence and the remaining managed acceptance checks.

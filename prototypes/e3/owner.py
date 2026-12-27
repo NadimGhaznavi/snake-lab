@@ -44,10 +44,11 @@ def verify_checkout(pine):
 def execute(args):
     pine = Pine(**json.loads(args.release.read_text()))
     verify_checkout(pine)
-    if args.action in ("preflight", "submit"):
-        pine.check("start-attempt")
     if args.action == "preflight":
+        pine.check("start-attempt")
         return {"publication": "verified", "start_offer": True}
+    if args.action == "submit":
+        allow_new = pine.available("start-attempt")
     if args.action == "register":
         pine.verify_publication()
     db = connect_galera(host=args.host, port=3306, delivery=args.delivery,
@@ -58,7 +59,8 @@ def execute(args):
         if args.action == "register":
             return register(catalogue)
         if args.action == "submit":
-            return Admission(catalogue, store).submit(json.loads(args.config.read_text()))
+            config = json.loads(args.config.read_text())
+            return Admission(catalogue, store).submit(config, allow_new=allow_new)
         if args.action == "step":
             state = Controller(store, pine).step(args.simulation)
             return dict(simulation_id=args.simulation, state=state)

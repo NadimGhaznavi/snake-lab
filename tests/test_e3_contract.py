@@ -36,7 +36,7 @@ class OwnerTests(unittest.TestCase):
 
     def test_no_start_for_unverified_or_unretired(self):
         for records in ([], [self.item | {"state": "requested"}], [self.item | {"digest": "other"}],
-                        [self.item, dict(service="attempt", resource="other")]):
+                        [self.item, dict(**SCOPE, **self.image, service="attempt", resource="other")]):
             self.call.side_effect = [self.cat, self.inventory | {"records": records}]
             with self.assertRaises(Unconfirmed):
                 self.pine.request("start-attempt", self.run_id, 1)

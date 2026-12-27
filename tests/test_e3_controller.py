@@ -1,12 +1,15 @@
 """UC-001 and UC-002. A fresh controller and a separate database reader on every step."""
 
-from unittest.mock import Mock
+import json
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from prototypes.e2.entity import RetiredAttempt
 from prototypes.e3.activity.Controller import Controller
 from prototypes.e3.interface.AttemptDb import AttemptDb
-from prototypes.e3.interface.Pine import NAMESPACE, Unconfirmed
+from prototypes.e3 import owner
+from prototypes.e3.interface.Pine import NAMESPACE, OPERATIONS, Pine, SCOPE, TEMPLATE, Unconfirmed
 from tests.e2_support import E2Fixture, report
 
 
@@ -53,6 +56,40 @@ class ControllerTests(E2Fixture):
         self.assertEqual(self.step(self.event("completed"), self.event("retired")), "completed")
         self.assertEqual(self.store.read(self.run_id)["result"], report(4))
         self.pine.request.assert_called_with("retire-attempt", self.run_id, 2, self.uid)
+
+    def test_owner_resubmission_while_active_and_awaiting_retirement(self):
+        self.assertEqual(self.step(self.event("healthy")), "bound")
+        release = dict(tag="v4.0.2", commit="c" * 40, digest="sha256:" + "a" * 64)
+        pine = Pine(**release, call=Mock())
+        offer = dict(template=TEMPLATE, operations=list(OPERATIONS), **pine.image)
+        catalog = dict(**SCOPE, protocol=1, services={"attempt": offer})
+        image = dict(**SCOPE, **pine.image, resource=release["tag"], service="image", state="verified")
+        pod = dict(**SCOPE, **pine.image, resource=self.run_id + "-1", service="attempt", state="healthy")
+        inventory = dict(**SCOPE, protocol=1, view="inventory", before=None,
+                         enrollment={"state": "ready"}, records=[image, pod])
+
+        def submit(epochs):
+            args = SimpleNamespace(action="submit", release=Mock(), config=Mock(),
+                                   host="fixture", user="controller", delivery=None)
+            args.release.read_text.return_value = json.dumps(release)
+            args.config.read_text.return_value = json.dumps(self.config | {"epochs": epochs})
+            pine.call.side_effect = [catalog, inventory]
+            with patch.object(owner, "verify_checkout"), patch.object(owner, "Pine", return_value=pine), \
+                    patch.object(owner, "connect_galera", return_value=self.connection(member=-1).db):
+                return owner.execute(args)
+
+        for expected in ("running", "completed"):
+            duplicate = submit(3)
+            self.assertTrue(duplicate["duplicate"])
+            self.assertEqual(duplicate["simulation_id"], self.run_id)
+            self.assertEqual(duplicate["status"], expected)
+            self.assertEqual(submit(5), {"status": "busy", "duplicate": False})
+            if expected == "running":
+                attempt = self.store.pod_attempt(self.run_id, 1, NAMESPACE, self.uid)
+                self.store.finish(attempt, report(4))
+                pod["state"] = "retiring"
+        inventory["records"] = [image]
+        self.assertEqual(submit(5)["status"], "reserved")
 
     def test_unconfirmed_commit_never_retires(self):
         self.assertEqual(self.step(self.event("healthy")), "bound")

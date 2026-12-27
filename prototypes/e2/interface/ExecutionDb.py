@@ -35,18 +35,18 @@ class ExecutionDb:
                 "attempt": row["attempt"], "config": json.loads(row["config"]),
                 "diagnostic": json.loads(row["diagnostic"]) if row["diagnostic"] else None}
 
-    def reserve(self, config):
+    def reserve(self, config, *, allow_new=True):
         # Two members can hold local slot locks. Galera can abort one transaction
         # at commit. Re-evaluate the entire decision once with a fresh snapshot.
         try:
-            return self._reserve(config)
+            return self._reserve(config, allow_new)
         except DatabaseError as error:
             cause = error.__cause__
             if not cause or not cause.args or cause.args[0] != ER.LOCK_DEADLOCK:
                 raise
-            return self._reserve(config)
+            return self._reserve(config, allow_new)
 
-    def _reserve(self, config):
+    def _reserve(self, config, allow_new):
         request = request_for(config)
         key = hashlib.sha256(request.identity.encode()).digest()
         with self.db.transaction():
@@ -73,6 +73,9 @@ class ExecutionDb:
                 return self._status(self._run(decision.simulation_id)) | {"duplicate": True}
             if decision.outcome != Outcome.RESERVE:
                 return {"status": decision.outcome.value, "duplicate": False}
+            # The database slot can be free while Pine is still retiring the pod.
+            if not allow_new:
+                return {"status": Outcome.BUSY.value, "duplicate": False}
             run_id = uuid4().hex
             self.db.insert("e2_runs", dict(simulation_id=run_id, identity_key=key,
                                           config=encode(config), status="reserved"))

@@ -49,6 +49,10 @@ class Pine:
         self.call = call
 
     def check(self, operation, key=None):
+        require(self.available(operation, key), "Reconcile the outstanding attempt first")
+
+    def available(self, operation, key=None):
+        """Require the offer and verified release. Only occupancy yields False."""
         catalog = self.call("catalog")
         require(scoped(catalog) and catalog.get("protocol") == 1, "Wrong Pine catalog")
         offer = catalog["services"].get("attempt", {})
@@ -58,11 +62,12 @@ class Pine:
         require(offer.get("template") == TEMPLATE and all(
             offer.get(k) == self.image[k] for k in ("repository", "tag", "digest")),
             "The approved template or release differs from Pine")
-        self.verify_publication(operation, key)
+        return self.verify_publication(operation, key)
 
     def verify_publication(self, operation=None, key=None):
         params = {}
         verified = False
+        available = True
         while True:
             page = self.call("inventory", **params)
             require(scoped(page) and page.get("protocol") == 1 and page.get("view") == "inventory"
@@ -73,8 +78,10 @@ class Pine:
                             and self.image.items() <= item.items(), "Image publication mismatch")
                     verified = True
                 if operation == "start-attempt" and item.get("service") == "attempt":
-                    require(key == item["resource"] and self.image.items() <= item.items(),
-                            "Reconcile the outstanding attempt first")
+                    require(scoped(item) and self.image.items() <= item.items(),
+                            "Outstanding attempt belongs to a different release or scope")
+                    if key != item["resource"]:
+                        available = False
             cursor = page["before"]
             if cursor is None:
                 break
@@ -82,6 +89,7 @@ class Pine:
                     "Invalid inventory cursor")
             params = dict(before=cursor)
         require(verified, "Missing verified image publication")
+        return available
 
     def request(self, operation, run_id, number, uid=None):
         key = f"{run_id}-{number}"

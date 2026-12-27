@@ -12,9 +12,9 @@ class Admission:
         self.catalogue = catalogue
         self.executions = executions
 
-    def submit(self, config):
+    def submit(self, config, *, allow_new=True):
         snapshot = deepcopy(config)
         check_config(snapshot)
         for role, field in VERSIONS.items():
             self.catalogue.read(role, snapshot[field])
-        return self.executions.reserve(snapshot)
+        return self.executions.reserve(snapshot, allow_new=allow_new)
