@@ -117,7 +117,7 @@ The recovery activity now handles confirmed eviction, an assigned limit and a co
 
 **Local result.** The [history checks](tests.md#quince-control-review) preserve both originals, admit an independent control and recover a lost start without another creation. The [decision](design.md#independent-control-history) binds every consumer before its first write.
 
-**Next operation.** After the coordinated [handoff](../../deploy/e3/README.md), run [owner preflight](../../docs/e3.md#owner-operation). The [target demonstration](deployment.md#target-demonstration) still requires actual placement, delivery, recovery, comparison and retirement on assigned hardware. Life Cycle Architecture remains open.
+**Next operation.** Use the [split owner and database roles](design.md#owner-and-database-authority) for T07. After the coordinated [handoff](../../deploy/e3/README.md), run [owner preflight](../../docs/e3.md#owner-operation). The [target demonstration](deployment.md#target-demonstration) still requires actual placement, delivery, recovery, comparison and retirement on assigned hardware. Life Cycle Architecture remains open.
 
 ### E2 assessment
 

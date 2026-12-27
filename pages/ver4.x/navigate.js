@@ -26,7 +26,8 @@
     checker: [['Registration', 'uc-005/#model-checker'], ['Deployment', 'deployment/#model-checker']],
     loader: [['Python interface', 'uc-005/#python-interface']],
     sidecar: [['Sidecar rehearsal', 'tests/#sidecar-rehearsal'], ['Commit', 'uc-002/#model-sidecar'], ['Result flow', 'deployment/#result-flow'], ['Components', 'implementation/#model-sidecar']],
-    pine: [['Owner contract', 'implementation/#pine-controller'], ['Local evidence', 'tests/#pine-rehearsal'], ['E3 assessment', 'iterations/#e3-assessment']],
+    controller: [['Role separation', 'design/#owner-and-database-authority'], ['Evidence', 'tests/#owner-isolation']],
+    pine: [['Owner contract', 'implementation/#bmops-controller'], ['Local evidence', 'tests/#pine-rehearsal'], ['E3 assessment', 'iterations/#e3-assessment']],
     pod: [['Attempt handoff', 'deployment/#attempt-handoff'], ['Execution', 'design/#executing-a-run'], ['Components', 'implementation/']],
     service: [['BMOps services', 'deployment/#services-requested-from-bmops'], ['Recovery', 'design/#recovery']],
   };
