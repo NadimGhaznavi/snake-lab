@@ -102,7 +102,9 @@ wsrep_sync_wait=1
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--long", action="store_true", help="Include the E2 full CPU budgets")
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--storage-only", action="store_true", help="Skip CPU workloads")
+    suite.add_argument("--long", action="store_true", help="Include the E2 full CPU budgets")
     args = parser.parse_args()
     if not PROVIDER.is_file():
         parser.error(f"Missing Galera provider {PROVIDER}")
@@ -123,7 +125,9 @@ def main():
                        SNAKELAB_TEST_GALERA=json.dumps(members))
             if args.long:
                 env["SNAKELAB_E2_LONG"] = "1"
-            selection = ["tests.test_e2_execution", "tests.test_e2_recovery", "tests.test_e2_live"]
+            selection = ["tests.test_e2_execution", "tests.test_e2_recovery"]
+            if not args.storage_only:
+                selection.append("tests.test_e2_live")
             return subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", *selection],
                                   cwd=ROOT, env=env).returncode
         except Exception:

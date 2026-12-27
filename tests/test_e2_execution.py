@@ -1,13 +1,17 @@
 """T04–T06 exercises through independent SQL connections."""
 
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 from uuid import uuid4
 
+import pymysql
+
+from snakelab.database.DbMgr import DatabaseError
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
 from prototypes.e2.entity import RetiredAttempt
-from tests.e2_support import E2Fixture, report
+from tests.e2_support import E2Fixture, member_sockets, report
 
 
 class ExecutionTests(E2Fixture):
@@ -32,6 +36,49 @@ class ExecutionTests(E2Fixture):
         self.assertNotIn("result", fresh.read(attempt.simulation_id))
         for extra in ({"epochs": 2000}, {"seed": 5}):
             self.assertEqual(other.submit(self.config | extra)["status"], "busy")
+
+    def test_admission_retries_only_a_known_conflict_once(self):
+        for code, expected in ((1213, 2), (2013, 1), (1142, 1)):
+            with self.subTest(code=code):
+                fault = pymysql.OperationalError(code, "admission failure")
+                with patch.object(self.store.db, "insert", side_effect=fault) as write:
+                    with self.assertRaises(DatabaseError):
+                        self.client.submit(self.config)
+                    self.assertEqual(write.call_count, expected)
+        self.assertEqual(self.store.db.select("e2_runs", ("simulation_id",)), [])
+
+    def test_two_members_admit_one_id(self):
+        if len(member_sockets()) == 1:
+            self.skipTest("Requires the three-member Galera harness")
+        remote = self.connection(member=1)
+        other = Admission(CatalogueDb(remote.db), remote)
+        barrier = Barrier(2, timeout=10)
+
+        def submit(client):
+            # Both members hold their local slot lock before either can commit.
+            lock = client.executions._slot
+            first = True
+
+            def synchronize():
+                nonlocal first
+                row = lock()
+                if first:
+                    first = False
+                    barrier.wait()
+                return row
+
+            with patch.object(client.executions, "_slot", synchronize):
+                return client.submit(self.config)
+
+        with ThreadPoolExecutor(2) as pool:
+            replies = list(pool.map(submit, (self.client, other)))
+        self.assertEqual(sorted(r["duplicate"] for r in replies), [False, True])
+        run_id = replies[0]["simulation_id"]
+        self.assertEqual(replies[1]["simulation_id"], run_id)
+        observer = self.connection(member=2)
+        self.assertEqual(observer.db.select("e2_runs", ("simulation_id",)),
+                         [{"simulation_id": run_id}])
+        self.assertEqual(observer.read(run_id)["status"], "reserved")
 
     def test_worker_loss_and_late_writer(self):
         run_id = self.client.submit(self.config)["simulation_id"]

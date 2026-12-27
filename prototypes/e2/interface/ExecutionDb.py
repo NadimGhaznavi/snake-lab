@@ -4,9 +4,11 @@ import hashlib
 import json
 from uuid import uuid4
 
+from pymysql.constants import ER
+
 from prototypes.admission import Outcome, Record, decide
 from prototypes.e2.entity import Attempt, RetiredAttempt, encode, request_for, validate_report
-from snakelab.database.DbMgr import DbMgr, SqlValue
+from snakelab.database.DbMgr import DatabaseError, DbMgr, SqlValue
 
 SLOT = {"slot_id": 1}
 NOW = SqlValue.CURRENT_TIMESTAMP
@@ -34,6 +36,17 @@ class ExecutionDb:
                 "diagnostic": json.loads(row["diagnostic"]) if row["diagnostic"] else None}
 
     def reserve(self, config):
+        # Two members can hold local slot locks. Galera can abort one transaction
+        # at commit. Re-evaluate the entire decision once with a fresh snapshot.
+        try:
+            return self._reserve(config)
+        except DatabaseError as error:
+            cause = error.__cause__
+            if not cause or not cause.args or cause.args[0] != ER.LOCK_DEADLOCK:
+                raise
+            return self._reserve(config)
+
+    def _reserve(self, config):
         request = request_for(config)
         key = hashlib.sha256(request.identity.encode()).digest()
         with self.db.transaction():
