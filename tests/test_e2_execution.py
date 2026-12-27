@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import pymysql
@@ -10,6 +10,7 @@ import pymysql
 from snakelab.database.DbMgr import DatabaseError
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
+from prototypes.e2.activity.PodRecovery import PodRecovery
 from prototypes.e2.entity import RetiredAttempt, matches_pod
 from tests.e2_support import E2Fixture, member_sockets, report
 
@@ -113,6 +114,58 @@ class ExecutionTests(E2Fixture):
         self.assertTrue(matches_pod(controller.active_pod(), replacement))
         self.store.finish(second, report(1500))
         self.assertIsNone(controller.active_pod())
+
+    def bound_controller(self):
+        run_id = self.client.submit(self.config)["simulation_id"]
+        attempt = self.store.claim(uuid4().hex)
+        controller = PodRecovery(self.connection(member=-1), Mock())
+        self.assertEqual(controller.reconcile(run_id), "pending")
+        controller.observe.assert_not_called()
+        self.store.bind_pod(attempt, "demo", "uid1")
+        return controller, attempt, run_id
+
+    def test_observe_before_replacing(self):
+        controller, first, run_id = self.bound_controller()
+        pod = dict(namespace="demo", uid="uid1", state="evicted")
+        controller.observe.side_effect = [None, TimeoutError(), ConnectionError(),
+                                          pod | {"namespace": "other"}, pod | {"uid": "uid2"},
+                                          pod | {"state": "unknown"}, pod | {"state": "healthy"},
+                                          pod | {"state": "draining"}, pod]
+        for expected in ["pending"] * 6 + ["healthy", "draining"]:
+            self.assertEqual(controller.reconcile(run_id), expected)
+            controller.observe.assert_called_with("demo", "uid1")
+            self.assertEqual(self.store.claim(first.owner), first)
+        self.assertEqual(controller.reconcile(run_id), "reserved")
+        second = self.store.claim(uuid4().hex)
+        self.assertEqual((second.simulation_id, second.number), (run_id, 2))
+        self.store.bind_pod(second, "demo", "uid2")
+        controller.observe.side_effect = None
+        controller.observe.return_value = pod
+        self.assertEqual(controller.reconcile(run_id), "pending")
+        with self.assertRaises(RetiredAttempt):
+            self.store.finish(first, report(1500))
+        self.store.finish(second, report(1500))
+        self.assertEqual(controller.reconcile(run_id), "completed")
+        self.assertEqual([a["status"] for a in self.store.read(run_id)["attempts"]], ["lost", "completed"])
+
+    def test_assigned_limit_ends_the_run(self):
+        controller, _, run_id = self.bound_controller()
+        controller.observe.return_value = dict(namespace="demo", uid="uid1", state="limit_exceeded")
+        self.assertEqual(controller.reconcile(run_id), "failed")
+        self.assertEqual(self.store.read(run_id)["diagnostic"]["operation"], "resource_limit")
+        self.assertIsNone(self.store.claim(uuid4().hex))
+
+    def test_commit_during_eviction_lookup(self):
+        controller, first, run_id = self.bound_controller()
+
+        def observe(namespace, uid):
+            self.store.finish(first, report(1500))
+            return dict(namespace=namespace, uid=uid, state="evicted")
+
+        controller.observe.side_effect = observe
+        self.assertEqual(controller.reconcile(run_id), "completed")
+        self.assertIsNone(self.store.claim(uuid4().hex))
+        self.assertEqual(self.store.read(run_id)["result"], report(1500))
 
     def test_worker_loss_and_late_writer(self):
         run_id = self.client.submit(self.config)["simulation_id"]
