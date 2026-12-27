@@ -44,7 +44,7 @@ class E2Fixture(unittest.TestCase):
                                 user="root", autocommit=True)
         self.addCleanup(admin.close)
         with admin.cursor() as cursor:
-            cursor.execute(f"CREATE DATABASE {self.database}")
+            cursor.execute(f"CREATE DATABASE {self.database} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
             self.addCleanup(admin.query, f"DROP DATABASE {self.database}")
             admin.select_db(self.database)
             self.migrate(admin)

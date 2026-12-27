@@ -2,8 +2,11 @@
 
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import secrets
+import shutil
+import ssl
 import select
 import subprocess
 import sys
@@ -12,6 +15,7 @@ import unittest
 from uuid import uuid4
 
 import pymysql
+from pymysql.constants import CR
 
 from prototypes.e1.activity.Catalogue import Catalogue
 from prototypes.e1.demo import HERE
@@ -19,6 +23,7 @@ from prototypes.e1.entity import Role
 from prototypes.e1.interface.LocalWorker import LocalWorker
 from prototypes.e2.activity.PodSidecar import PodSidecar
 from prototypes.e2.entity import RetiredAttempt
+from prototypes.e2.interface.PodDb import connect_galera
 from tests.e2_support import E2Fixture, member_sockets, report
 from tests.pod_sidecar import runtime_db
 
@@ -63,10 +68,14 @@ class PodTests(E2Fixture):
         runtime = "side_" + self.database
         secret = secrets.token_hex(32)
         ddl_secret = secrets.token_hex(32)
+        tls = os.environ.get("SNAKELAB_POD_TLS_FIXTURE")
+        runtime_host = "127.0.0.1" if tls else "localhost"
         with admin.cursor() as cursor:
             for name, password in ((migration, ddl_secret), (runtime, secret)):
-                cursor.execute("CREATE USER %s@localhost IDENTIFIED BY %s", (name, password))
-                self.addCleanup(admin.query, f"DROP USER '{name}'@localhost")
+                host = runtime_host if name == runtime else "localhost"
+                require = " REQUIRE SSL" if tls and name == runtime else ""
+                cursor.execute("CREATE USER %s@%s IDENTIFIED BY %s" + require, (name, host, password))
+                self.addCleanup(admin.query, f"DROP USER '{name}'@'{host}'")
             cursor.execute(f"GRANT CREATE, INSERT, REFERENCES ON {self.database}.* TO '{migration}'@localhost")
             with pymysql.connect(unix_socket=member_sockets()[0], database=self.database, user=migration,
                                  password=ddl_secret, autocommit=True) as ddl:
@@ -78,10 +87,52 @@ class PodTests(E2Fixture):
             for table, rights in {"e1_modules": "SELECT", "e2_pods": "SELECT",
                                   "e2_slot": "SELECT, UPDATE", "e2_runs": "SELECT, UPDATE",
                                   "e2_attempts": "SELECT, UPDATE", "e2_results": "SELECT, INSERT"}.items():
-                cursor.execute(f"GRANT {rights} ON {self.database}.{table} TO '{runtime}'@localhost")
-        credential = self.directory / "value"
+                cursor.execute(f"GRANT {rights} ON {self.database}.{table} TO '{runtime}'@'{runtime_host}'")
+        self.delivery = self.directory / "delivery"
+        self.delivery.mkdir(mode=0o700)
+        if tls:
+            ca = self.delivery / "ca.pem"
+            shutil.copyfile(Path(tls) / "loopback.pem", ca)
+            ca.chmod(0o400)
+        credential = self.delivery / "value"
         credential.write_text(secret)
         credential.chmod(0o400)
+
+    @unittest.skipUnless(os.environ.get("SNAKELAB_POD_TLS_FIXTURE"), "Requires Galera --pod-tls")
+    def test_tls_delivery(self):
+        db = runtime_db(self.database, self.directory)
+        self.addCleanup(db.close)
+        for reconnect in (False, True):
+            if reconnect:
+                db._connection.close()
+            with db.transaction(read_only=True), db._connection.cursor() as cursor:
+                cursor.execute("SELECT @@wsrep_sync_wait AS causal, @@collation_connection AS coll")
+                self.assertEqual(cursor.fetchone(), dict(causal=1, coll="utf8mb4_unicode_ci"))
+                cursor.execute("SHOW SESSION STATUS LIKE 'Ssl_version'")
+                self.assertEqual(cursor.fetchone()["Value"], "TLSv1.3")
+        params = dict(delivery=self.delivery, user="side_" + self.database, database=self.database)
+        for host, port, problem in [("localhost", 33306, ssl.SSLCertVerificationError),
+                                    ("127.0.0.1", 33307, ssl.SSLError),
+                                    ("127.0.0.1", 33308, None)]:
+            with self.subTest(host=host, port=port):
+                with self.assertRaises(pymysql.OperationalError) as error:
+                    connect_galera(host=host, port=port, **params)
+                if problem:
+                    self.assertIsInstance(error.exception.original_exception, problem)
+                else:
+                    self.assertEqual(error.exception.args[0], CR.CR_SSL_CONNECTION_ERROR)
+        ca = self.delivery / "ca.pem"
+        ca.unlink()
+        with self.assertRaises(FileNotFoundError):
+            connect_galera(host="127.0.0.1", port=33306, **params)
+        shutil.copyfile(Path(os.environ["SNAKELAB_POD_TLS_FIXTURE"]) / "untrusted.pem", ca)
+        ca.chmod(0o400)
+        with self.assertRaises(pymysql.OperationalError) as error:
+            connect_galera(host="127.0.0.1", port=33306, **params)
+        self.assertIsInstance(error.exception.original_exception, ssl.SSLCertVerificationError)
+        (self.delivery / "value").chmod(0o600)
+        with self.assertRaises(ValueError):
+            connect_galera(host="127.0.0.1", port=33306, **params)
 
     def test_runtime_denials_and_stale_pod(self):
         db = runtime_db(self.database, self.directory)
@@ -93,6 +144,9 @@ class PodTests(E2Fixture):
                 with self.subTest(query=query), self.assertRaises(pymysql.Error) as raised:
                     cursor.execute(query)
                 self.assertEqual(raised.exception.args[0], 1142)
+            # The restricted sidecar cannot pass its own privileges on.
+            cursor.execute("SHOW GRANTS")
+            self.assertNotIn("WITH GRANT OPTION", str(cursor.fetchall()))
         db._connection.rollback()
         self.seed_catalogue()
         run_id = self.client.submit(self.config)["simulation_id"]
@@ -159,6 +213,8 @@ if Path('/feed').exists():
         self.assertEqual(record["status"], "completed")
         self.assertEqual(len(record["result"]["epochs"]), self.config["epochs"])
         self.assertGreater(record["result"]["replay_calls"]["batches"], 0)
-        self.assertEqual(self.client.submit(self.config)["simulation_id"], run_id)
+        duplicate = self.client.submit(self.config)
+        self.assertTrue(duplicate["duplicate"])
+        self.assertEqual(duplicate["simulation_id"], run_id)
         self.assertIsNone(fresh.active_pod())
         self.assertEqual(record, self.connection().read(run_id))

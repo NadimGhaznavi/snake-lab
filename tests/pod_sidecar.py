@@ -11,6 +11,7 @@ import pymysql
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.PodSidecar import PodSidecar
 from prototypes.e2.interface.ExecutionDb import ExecutionDb
+from prototypes.e2.interface.PodDb import connect_galera
 from snakelab.database.DbMgr import DbMgr
 from tests.e2_support import member_sockets
 
@@ -18,8 +19,11 @@ from tests.e2_support import member_sockets
 def runtime_db(database, directory):
     if not os.environ.get("SNAKELAB_E2_LOCAL") or not re.fullmatch("e2_[0-9a-f]{32}", database):
         raise ValueError("Expected a disposable database")
+    if os.environ.get("SNAKELAB_POD_TLS_FIXTURE"):
+        return connect_galera(delivery=directory / "delivery", user="side_" + database,
+                              host="127.0.0.1", port=33306, database=database)
     return DbMgr(pymysql.connect(unix_socket=member_sockets()[0], user="side_" + database,
-                                 password=(directory / "value").read_text(),
+                                 password=(directory / "delivery/value").read_text(),
                                  database=database, autocommit=False,
                                  cursorclass=pymysql.cursors.DictCursor,
                                  init_command="SET time_zone = '+00:00'"))
