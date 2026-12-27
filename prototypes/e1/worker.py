@@ -62,6 +62,14 @@ def handle(request):
         except Exception as exc:
             return {"error": f"{type(exc).__name__}: {exc}"}
         return {"checked": True}
+    if operation == "run":
+        from prototypes.e1.runtime import execute
+
+        environment = {}
+        for dist in importlib.metadata.distributions():
+            environment.setdefault(dist.metadata["Name"], dist.version)
+        result = execute(request["config"], request["sources"], load)
+        return result | {"packages": environment, "python": sys.version.split()[0]}
     raise ValueError("Unknown worker request")
 
 

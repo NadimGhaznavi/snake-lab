@@ -2,7 +2,9 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import version
+import json
 import os
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import threading
 import unittest
@@ -12,6 +14,9 @@ import uuid
 import pymysql
 
 from prototypes.e1.activity.Catalogue import Catalogue
+from prototypes.e1.activity.Experiment import Experiment
+from prototypes.e1.demo import run_pair
+from tests.test_e1_runtime import fixture_wheel, settings
 from prototypes.e1.entity import Role, normalize
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e1.interface.LocalWorker import LocalWorker, WorkerUnavailable
@@ -33,7 +38,8 @@ class PinTests(unittest.TestCase):
                 normalize(bad)
 
 
-@unittest.skipUnless(os.getenv("SNAKELAB_TEST_DB_SOCKET"), "requires disposable MariaDB")
+@unittest.skipUnless(os.getenv("SNAKELAB_TEST_DB_SOCKET") and os.getenv("SNAKELAB_E1_LOCAL"),
+                     "requires disposable MariaDB and isolated workers")
 class CatalogueTests(unittest.TestCase):
     def setUp(self):
         self.socket = os.environ["SNAKELAB_TEST_DB_SOCKET"]
@@ -99,6 +105,73 @@ class CatalogueTests(unittest.TestCase):
             replies = list(pool.map(submit, [self.store, self.connect()]))
         self.assertEqual(sorted((r.version, r.duplicate) for r in replies), [(1, False), (1, True)])
         self.assertEqual(self.catalogue.register(Role.REPLAY, SOURCE + "x=1").version, 2)
+
+    def test_replacement_exercises_real_training(self):
+        demo = run_pair(self.store, self.worker, self.connect())
+        self.assertTrue(demo["source_recovered"])
+        self.assertEqual(demo["replacement"], demo["baseline"] | {"replay_memory_version": 2})
+        self.assertEqual(demo["A"]["packages"], demo["B"]["packages"])
+        for label in ("A", "B"):
+            run = demo[label]
+            self.assertEqual(run["status"], "completed")
+            self.assertEqual(len(run["epochs"]), 4)
+            self.assertEqual(run["replay_calls"]["append"], run["summary"]["total_steps"])
+            self.assertEqual(run["replay_calls"]["sample"], 4)
+            self.assertGreater(run["replay_calls"]["batches"], 0)
+        self.assertEqual([row["seed"] for row in demo["A"]["epochs"]],
+                         [row["seed"] for row in demo["B"]["epochs"]])
+        self.assertNotEqual(demo["A"]["epochs"], demo["B"]["epochs"])
+        print("E1 report " + json.dumps(demo), flush=True)
+
+    def test_combination_conflict_preserves_original_registrations(self):
+        with TemporaryDirectory() as directory:
+            worker = LocalWorker(Path(directory))
+            catalogue = Catalogue(self.store, worker)
+            for number, role in enumerate((Role.MODEL, Role.REPLAY), 1):
+                fixture_wheel(directory, number)
+                source = f"import e1_marker\nassert e1_marker.VALUE == {number}\n" + SOURCE
+                self.assertEqual(catalogue.register(role, source, f"e1-marker=={number}").version, 1)
+            trainer = SOURCE + "def build_trainer(config, model, replay): pass\n"
+            self.assertEqual(catalogue.register(Role.TRAINING, trainer).version, 1)
+            with self.assertRaisesRegex(ValueError, "model==1 and replay==2"):
+                Experiment(self.store, worker).run(settings())
+            for role in Role:
+                self.assertEqual(self.store.read(role, 1).version, 1)
+
+    def test_registration_while_busy_and_exact_validation_cache(self):
+        started = threading.Event()
+        resume = threading.Event()
+
+        class PausedWorker(LocalWorker):
+            def call(self, operation, **payload):
+                if operation == "run":
+                    started.set()
+                    if not resume.wait(15):
+                        raise TimeoutError
+                return super().call(operation, **payload)
+
+        for role in Role:
+            source = SOURCE + "def build_trainer(config, model, replay): pass\n"
+            if role != Role.REPLAY:
+                source = source.replace("return []", f"return ['{role} setting']")
+            self.assertEqual(self.catalogue.register(role, source).version, 1)
+        driver = Experiment(self.store, PausedWorker())
+        other = Catalogue(self.connect(), self.worker)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(driver.run, settings())
+            try:
+                self.assertTrue(started.wait(10))
+                self.assertEqual(driver.run(settings() | {"seed": 43})["status"], "busy")
+                self.assertEqual(other.register(Role.REPLAY, SOURCE + "x = 7").version, 2)
+            finally:
+                resume.set()
+            rejected = first.result()
+        self.assertEqual(rejected["status"], "rejected")
+        self.assertEqual([e["role"] for e in rejected["errors"]], ["model", "training"])
+        self.assertFalse(rejected["duplicate"])
+        with patch.object(driver.worker, "call", side_effect=AssertionError):
+            self.assertTrue(driver.run(dict(reversed(settings().items())))["duplicate"])
+        self.assertFalse(driver.run(settings() | {"epochs": 5})["duplicate"])
 
     def test_worker_failure_cannot_reject_or_register_source(self):
         with patch("subprocess.run", side_effect=FileNotFoundError):

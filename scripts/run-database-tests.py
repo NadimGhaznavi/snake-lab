@@ -2,10 +2,12 @@
 """Run DAL tests on a disposable local MariaDB, then remove its data.
 
 Run with: venv/bin/python scripts/run-database-tests.py
+Add --e1 to include the local architecture fixtures (Linux bubblewrap required).
 Requires mariadb-install-db and mariadbd, plus permission to open local sockets.
 No installed Snake Lab database or credentials are used.
 """
 
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -18,6 +20,9 @@ import pymysql
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--e1", action="store_true", help="Include isolated Elaboration E1 checks")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix='snake-live-dal-', dir='/tmp') as directory:
         work = Path(directory)
@@ -54,10 +59,12 @@ def main():
                             raise RuntimeError((work / 'server.log').read_text())
                         time.sleep(0.1)
                 env = dict(os.environ, SNAKELAB_TEST_DB_SOCKET=db_socket, SNAKELAB_TEST_DB_PORT=str(port))
+                if args.e1:
+                    env["SNAKELAB_E1_LOCAL"] = "1"
                 result = subprocess.run([
                     sys.executable, '-m', 'unittest',
                     'tests.test_database_integration', 'tests.test_database_migration',
-                    'tests.test_e1_catalogue',
+                    *(['tests.test_e1_catalogue', 'tests.test_e1_runtime'] if args.e1 else []),
                     'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark', '-v',
                 ], cwd=root, env=env)
             finally:
