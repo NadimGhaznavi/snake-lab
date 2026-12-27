@@ -131,8 +131,10 @@ def main():
     suite.add_argument("--pod-tls", action="store_true", help="Test TLS independently of replication")
     suite.add_argument("--pod", action="store_true", help="Run the independent learner and sidecar rehearsal")
     suite.add_argument("--storage-only", action="store_true", help="Skip CPU workloads")
-    suite.add_argument("--long", action="store_true", help="Include the E2 full CPU budgets")
+    parser.add_argument("--long", action="store_true", help="Include full CPU budgets in the selected suite")
     args = parser.parse_args()
+    if args.long and args.storage_only:
+        parser.error("--long requires CPU workloads")
     if not PROVIDER.is_file():
         parser.error(f"Missing Galera provider {PROVIDER}")
     if "SNAKELAB_PARENT_NET" not in os.environ:
@@ -157,8 +159,10 @@ def main():
                 env["SNAKELAB_POD_TLS_FIXTURE"] = str(work)
             else:
                 env["SNAKELAB_TEST_GALERA"] = json.dumps(members)
+            env.pop("SNAKELAB_POD_LONG", None)
+            env.pop("SNAKELAB_E2_LONG", None)
             if args.long:
-                env["SNAKELAB_E2_LONG"] = "1"
+                env["SNAKELAB_POD_LONG" if args.pod or args.pod_tls else "SNAKELAB_E2_LONG"] = "1"
             selection = ["tests.test_e2_execution", "tests.test_e2_recovery"]
             if not args.storage_only:
                 selection.extend(["tests.test_e2_live", "tests.test_pod_attempt"])

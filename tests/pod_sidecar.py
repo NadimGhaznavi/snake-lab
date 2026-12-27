@@ -38,10 +38,10 @@ class DelayedFinish(ExecutionDb):
         super().finish(attempt, report)
 
 
-def main(directory, run_id, uid):
+def main(directory, run_id, uid, feed):
     db = runtime_db(directory.name, directory)
     try:
-        sidecar = PodSidecar(DelayedFinish(db), CatalogueDb(db), directory / "feed", timeout=60)
+        sidecar = PodSidecar(DelayedFinish(db), CatalogueDb(db), Path(feed))
         print(json.dumps(sidecar.run_once(run_id, 1, "demo", uid)), flush=True)
     finally:
         db.close()

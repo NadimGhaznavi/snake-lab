@@ -11,6 +11,7 @@ import select
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from uuid import uuid4
 
@@ -189,18 +190,29 @@ if Path('/feed').exists():
         registered = catalogue.register(Role.REPLAY, replacement)
         self.assertEqual(registered.version, 2, registered)
         self.config["replay_memory_version"] = registered.version
+        self.run_bound_trial()
+        if os.environ.get("SNAKELAB_POD_LONG"):
+            self.config.update(epochs=1500, replay_memory_version=1)
+            record = self.run_bound_trial()
+            if target := os.environ.get("SNAKELAB_POD_EVIDENCE"):
+                with Path(target).open("x") as evidence:
+                    json.dump(record, evidence, allow_nan=False, default=str)
+
+    def run_bound_trial(self):
+        started = time.monotonic()
+        feed = Path(tempfile.mkdtemp(dir=self.directory))
         run_id = self.client.submit(self.config)["simulation_id"]
         attempt = self.store.claim(uuid4().hex)
         uid = str(uuid4())
-        learner = subprocess.Popen(LocalWorker().command(self.feed) + ["--pod"], env={},
+        learner = subprocess.Popen(LocalWorker().command(feed) + ["--pod"], env={},
                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
         self.addCleanup(self.stop, learner)
         sidecar = subprocess.Popen([sys.executable, "-B", "-m", "tests.pod_sidecar",
-                                    str(self.directory), run_id, uid],
+                                    str(self.directory), run_id, uid, str(feed)],
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.addCleanup(self.stop, sidecar)
         self.store.bind_pod(attempt, "demo", uid)
-        self.assertEqual(learner.wait(timeout=80), 0)
+        self.assertEqual(learner.wait(timeout=950 if self.config["epochs"] == 1500 else 80), 0)
         self.assertTrue(select.select([sidecar.stdout], [], [], 10)[0])
         self.assertEqual(sidecar.stdout.readline().strip(), "buffered")
         fresh = self.connection(member=-1)
@@ -218,3 +230,7 @@ if Path('/feed').exists():
         self.assertEqual(duplicate["simulation_id"], run_id)
         self.assertIsNone(fresh.active_pod())
         self.assertEqual(record, self.connection().read(run_id))
+        print("Pod trial", json.dumps(dict(epochs=self.config["epochs"],
+                                           steps=record["result"]["summary"]["total_steps"],
+                                           elapsed_s=round(time.monotonic() - started, 3))), flush=True)
+        return record
