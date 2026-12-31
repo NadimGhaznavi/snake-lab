@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.5] - 2026-12-31 @ 15:47
+
+### Summary
+
+The sidebar now names Bear & Moose so readers know where the link leads.
+
+### Changed
+
+- Rename the sidebar link from “My Website” to “Bear & Moose” and keep its destination unchanged.
+
 ## [4.0.4] - 2026-12-27 @ 08:52
 
 ### Summary
