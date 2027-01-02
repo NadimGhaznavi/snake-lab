@@ -23,12 +23,19 @@ class ActionPolicy:
         self.device = device
 
     def select_action(self, history: Iterable[tuple[float, ...]], state: GameState) -> int:
+        return self.decision(history, state)[0]
+
+    def decision(self, history: Iterable[tuple[float, ...]], state: GameState
+                 ) -> tuple[int, int | None, torch.Tensor | None]:
+        """Return executed action, suggestion and output from the same decision."""
         random_action = self.epsilon.maybe_random_action()
         if random_action is not None:
-            return random_action
+            return random_action, None, None
 
         states = torch.as_tensor(tuple(history), dtype=torch.float32, device=self.device)
         self.model.eval()
         with torch.inference_mode():
-            suggested = int(self.model(states).argmax(dim=1).item())
-        return self.epsilon_nice.select_action(suggested, state, self.epsilon.current)
+            output = self.model(states)
+            suggested = int(output.argmax(dim=1).item())
+        action = self.epsilon_nice.select_action(suggested, state, self.epsilon.current)
+        return action, suggested, output

@@ -68,7 +68,7 @@ def main():
                     env["SNAKELAB_E1_LOCAL"] = "1"
                 selection = [
                     'tests.test_database_integration', 'tests.test_database_migration',
-                    'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark',
+                    'tests.test_dbmgr', 'tests.test_database', 'tests.test_benchmark', 'tests.test_reporting',
                 ]
                 if args.e1:
                     selection.extend(['tests.test_e1_catalogue', 'tests.test_e1_runtime'])

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/socat STDIO UNIX-CONNECT:/run/snakelab4-report/mcp.sock

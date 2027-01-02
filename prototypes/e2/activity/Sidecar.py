@@ -14,6 +14,8 @@ import zmq
 from prototypes.e1.entity import VERSIONS, combine
 from prototypes.e1.interface.LocalWorker import WorkerLimitExceeded, WorkerUnavailable
 from prototypes.e2.entity import RetiredAttempt, validate_epoch
+from prototypes.reporting.interface.ReportDb import public_record
+from prototypes.reporting.queue import enqueue
 
 
 def persist(store, attempt, report, retry_delay=0.1):
@@ -41,7 +43,9 @@ def persist(store, attempt, report, retry_delay=0.1):
 
 
 class Sidecar:
-    def __init__(self, store, catalogue, worker, publisher=None, retries=3, timeout=900):
+    def __init__(self, store, catalogue, worker, publisher=None, retries=3, timeout=900,
+                 *, report_directory: Path | None = None):
+        self.report_directory = report_directory
         self.store = store
         self.catalogue = catalogue
         self.worker = worker
@@ -128,6 +132,12 @@ class Sidecar:
         before_commit = time.monotonic()
         persist(self.store, attempt, report)
         commit_s = time.monotonic() - before_commit
+        if report["status"] == "completed" and self.report_directory is not None:
+            # Re-read the confirmed successful attempt, including after an uncertain commit.
+            record = self.store.read(attempt.simulation_id)
+            if record["attempt"] != attempt.number or record["status"] != "completed":
+                raise RetiredAttempt(attempt.simulation_id)
+            enqueue(self.report_directory, attempt.simulation_id, public_record(record))
         self._event(attempt, report["status"])
         return {"status": report["status"], "simulation_id": attempt.simulation_id,
                 "attempt": attempt.number, "commit_s": commit_s}

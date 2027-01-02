@@ -25,3 +25,6 @@
 !snakelab/zmq/__init__.py
 !snakelab/zmq/Protocol.py
 !snakelab/zmq/FrameTelemetry.py
+!prototypes/reporting/*.py
+!prototypes/reporting/interface/*.py
+!prototypes/reporting/rules.md

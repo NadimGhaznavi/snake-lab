@@ -13,8 +13,9 @@ MAX_REPORT = 8 * 1024 * 1024
 
 
 class PodSidecar(Sidecar):
-    def __init__(self, store, catalogue, volume=Path("/feed"), publisher=None, timeout=900):
-        super().__init__(store, catalogue, None, publisher, timeout=timeout)
+    def __init__(self, store, catalogue, volume=Path("/feed"), publisher=None, timeout=900,
+                 *, report_directory: Path | None = None):
+        super().__init__(store, catalogue, None, publisher, timeout=timeout, report_directory=report_directory)
         self.volume = volume
 
     def run_once(self, simulation_id, number, namespace, uid, bind_timeout=45):

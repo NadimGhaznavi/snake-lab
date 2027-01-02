@@ -2,6 +2,12 @@
 
 [Decisions](decisions.md) · [Analysis](analysis.md) · [Design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Iterations](iterations.md) · [Tests](tests.md)
 
+**UC-002 · [Search simulation history](UC-002.md#search-simulation-history).**
+Snake Lab serves independent simulation clients. It owns the reporting
+database and publishes a read-only MCP contract. Ax3l is the first client.
+Its experiment policy, inference bridge, conversations and token accounting
+stay outside Snake Lab.
+
 **4.x design · Elaboration E3.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
 **Life Cycle Architecture remains open.** [The Galera exercise](tests.md#galera-demonstration) exposed a race between database writers. The [sidecar rehearsal](tests.md#sidecar-rehearsal) checks how a complete dataset survives learner exit. [The assessment](iterations.md#life-cycle-architecture) separates that evidence from the remaining [K3s and managed database checks](deployment.md#target-demonstration).
@@ -12,7 +18,7 @@
 
 **E1 result.** [The replay substitution](tests.md#e1-replay-substitution) ran four epochs with built-ins and four with a registered replacement. The baseline matched the existing simulator exactly. The replacement supplied three training batches. See [what ran locally](implementation.md#e1-component-interfaces) and [the E1 assessment](iterations.md#e1-assessment).
 
-These guides describe the planned rewrite. The [current server](../../pages/architecture.md) still uses the existing configuration and execution protocol. Read the [decision register](decisions.md) for D-01 through D-75 and the [iteration plan](iterations.md) for the evidence still needed.
+These guides describe the planned rewrite. The [current server](../../pages/architecture.md) still uses the existing configuration and execution protocol. Read the [decision register](decisions.md) for D-01 through D-77 and the [iteration plan](iterations.md) for the evidence still needed.
 
 Follow the domain model from [module registration](UC-006.md#catalogue-model) to [a simulation and its attempts](UC-001.md#domain-model). See the [ranked use cases](iterations.md#use-case-priorities), [supplementary requirements](decisions.md#supplementary-requirements) and [risk list](iterations.md#risk-list). The [T01 review](tests.md#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
 
@@ -20,7 +26,7 @@ Follow the domain model from [module registration](UC-006.md#catalogue-model) to
 
 ## System boundary
 
-The simulation client is the primary actor. Ax3l is the intended first client. It owns experiment planning, package screening and interpretation. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps is the proposed provider of K3s and Galera services.
+The simulation client is the primary actor. Ax3l is the first client. Its researcher chooses the experiment and interprets results. Ax3l handles deterministic orchestration, accounting and package screening. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps is the proposed provider of K3s and Galera services.
 
 Snake Lab assumes Galera, FreeIPA and K3s are available (D-73). An operator intervenes when execution retries are exhausted (D-20). Whether that interaction occurs directly in Snake Lab or through BMOps remains an architectural boundary to settle. The diagram covers the six client goals.
 

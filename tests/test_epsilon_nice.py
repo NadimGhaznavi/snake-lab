@@ -107,7 +107,10 @@ class ActionPolicyTests(unittest.TestCase):
         nice.reset_episode()
         # The first eligible move schedules a detour; the next move takes it.
         self.assertEqual(policy.select_action(history, state), Action.STRAIGHT)
-        action = policy.select_action(history, state)
+        action, suggested, values = policy.decision(history, state)
+        self.assertEqual(suggested, Action.STRAIGHT)
+        self.assertIs(values, model.return_value)
+        self.assertEqual(model.call_count, 3)
         self.assertNotEqual(action, Action.STRAIGHT)
         self.assertFalse(GameRules.would_collide(state, action))
         self.assertEqual(nice.episode_injections, 1)

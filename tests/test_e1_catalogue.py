@@ -123,6 +123,13 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual([row["seed"] for row in demo["A"]["epochs"]],
                          [row["seed"] for row in demo["B"]["epochs"]])
         self.assertNotEqual(demo["A"]["epochs"], demo["B"]["epochs"])
+        self.assertNotIn("replay_batches", demo["B"])
+        observed = Experiment(self.store, self.worker).run(demo["replacement"], observe_replay=True)
+        rows = observed.pop("replay_batches")
+        self.assertEqual(observed, demo["B"])
+        self.assertEqual(len(rows), observed["replay_calls"]["batches"])
+        self.assertEqual([row["episode"] for row in rows],
+                         [row["episode"] for row in observed["epochs"] if row["loss"] is not None])
         # A separate process uses the shipped setup without any versioned factories.
         original = json.loads((ROOT / "examples/transformer-epsilon.json").read_text())
         with ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn")) as pool:

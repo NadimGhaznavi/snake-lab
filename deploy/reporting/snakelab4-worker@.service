@@ -1,0 +1,10 @@
+[Unit]
+Description=Snake Lab 4.x worker with durable reporting
+RequiresMountsFor=/var/lib/snakelab4-report
+
+[Service]
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/snakelab4-report/worker.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=7200

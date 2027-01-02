@@ -151,6 +151,7 @@ class Simulator:
         self._provided_log = log
         self._on_episode = on_episode
         self._on_frame = on_frame
+        self.trace_episode = None
         self._frame_enabled = frame_enabled
         self._frame_telemetry_active: bool | None = None
         self.runtime_control = runtime_control or SimulationControl()
@@ -271,9 +272,16 @@ class Simulator:
         episode_epsilon = self.epsilon.current
         self.epsilon_nice.reset_episode()
 
+        trace = self.trace_episode(episode) if self.trace_episode else None
         while True:
-            action = self.policy.select_action(history, game.state)
-            step = game.step(action)
+            if trace is None:
+                action = self.policy.select_action(history, game.state)
+                step = game.step(action)
+            else:
+                before = game.state
+                action, suggested, output = self.policy.decision(history, before)
+                step = game.step(action)
+                trace(before, observation, suggested, output, action, step)
             frames.append(HighScoreSnapshot(episode, step.new_state))
             if step.new_state.score > current_board.score:
                 current_board = step.new_state

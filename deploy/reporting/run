@@ -1,0 +1,42 @@
+#!/bin/bash
+# Installed as a root-owned systemd entry point. No public listener.
+set -euo pipefail
+cd /usr/local/lib/snakelab4-report
+. ./images
+APPLICATION=$(cat application.id)
+DATABASE=$(cat database.image)
+state=/var/lib/snakelab4-report
+run=/run/snakelab4-report
+socket=/run/snakelab4-report-db/socket
+name=snakelab4-report-$1
+common=(run --rm --name "$name" --sdnotify=conmon --pull=never --network=none
+        --read-only --cap-drop=all --pids-limit=96 --memory=768m --cpus=1)
+case "$1" in
+  db)
+    install -d -m 700 /run/snakelab4-report-db
+    install -d -m 755 -o 65531 -g 65531 "$socket"
+    # Set no_new_privs inside the default AppArmor profile to allow thread shutdown.
+    exec podman "${common[@]}" --user=999:999 --uidmap=0:0:1 --uidmap=999:65531:1 \
+      --gidmap=0:0:1 --gidmap=999:65531:1 -v "$state/data:/var/lib/mysql" \
+      -v "$socket:/socket" --entrypoint /usr/bin/setpriv "$DATABASE" \
+      --no-new-privs /usr/sbin/mariadbd --no-defaults --skip-networking --skip-name-resolve \
+      --datadir=/var/lib/mysql --socket=/socket/db.sock --pid-file=/socket/db.pid \
+      --innodb-buffer-pool-size=128M --max-connections=32 --local-infile=0 \
+      --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ;;
+  ingest)
+    role=writer
+    mounts=(-v "$state/queue:/queue")
+    command=(watch /queue)
+    ;;
+  mcp)
+    role=reader
+    install -d -m 750 -o 65532 -g "$CLIENT_GID" "$run"
+    mounts=(-v "$run:/listen")
+    command=(listen /listen/mcp.sock)
+    ;;
+  *) exit 2 ;;
+esac
+exec podman "${common[@]}" --user="65532:$CLIENT_GID" --security-opt=no-new-privileges \
+    -v "$socket:/socket:ro" -v "$state/$role.json:/connection.json:ro" \
+    "${mounts[@]}" "$APPLICATION" -B -m prototypes.reporting --connection /connection.json "${command[@]}"

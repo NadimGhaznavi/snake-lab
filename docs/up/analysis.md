@@ -69,6 +69,13 @@ If B's trainer rejects a replay setting, preserve the full combination and diagn
 
 A fresh connection reads B and then A. Return original settings and module identities even if the client missed every live event. The reader may slice B by epoch and rank games by reward. Only complete data can be sliced. A zero-score game remains distinct from a trainer failure before the first score.
 
+For [cross-run analysis](UC-002.md#search-simulation-history), a client
+can start with a question and discover matching IDs through the reporting
+contract. It decides which games to compare. Snake Lab preserves the
+simulation identity and exposes what was recorded. A missing trace differs
+from a recorded move that bypassed the policy. [D-76 and D-77](decisions.md#D-76)
+cover this distinction.
+
 ## Observation and control
 
 [UC-003](UC-003.md) follows the current attempt independently of the stored result. [UC-004](UC-004.md) targets a specific active simulation. Neither operation may transfer unfinished observations into the historical dataset. [T04–T09](tests.md) test those distinctions.

@@ -149,6 +149,33 @@ From the checkout, run `venv/bin/python -B scripts/run-database-tests.py --e2` f
 
 A separate invocation of the original simulator reproduced all four records of A exactly. The same derived seeds appeared in B. Both trials returned a high score of zero. The first loss difference came with the first usable batch. This demonstrates that the replacement participated in learning. It gives no evidence of better long-term performance.
 
+### T03 · Replay batch observation
+
+**Question.** Can an E1 client distinguish a terminal move from a positive
+reward in the batch that reached training without changing that batch?
+[UC-001](UC-001.md#proposed-python-contract) requests the observation.
+[UC-002](UC-002.md#inspect-replay-batches) defines the result.
+
+**Check.** In the [worker fixture](../../tests/test_e1_runtime.py), skip the
+first sample, then return three batches of eight across two episodes.
+One negative terminal entry and one positive nonterminal entry must give
+counts of one each. Make the positive entry terminal too on the last
+call. Expect two terminal entries and one positive reward. Mutating the
+rewards inside training must leave the reported counts intact. A training
+failure after sampling must return no partial observations. Compare the
+[registered replacement](../../tests/test_e1_catalogue.py) with observation
+off and on, removing only the new field.
+
+**Observed on 1 January 2027.** In the checkout based on `12e77b5`, samples
+2, 3 and 4 belonged to episodes 1, 2 and 2. The counts and failure path
+matched. All original report fields matched in both comparisons. Ax3l
+UC-06-02 also verified both of its four-episode policies at seed 1970.
+The Linux CPU suite below with `--all --e2` ran 374 tests against disposable
+MariaDB 11.8.10. The six separate Galera, TLS and long-run checks were
+skipped. All ten worker module tests passed again with the failure check.
+This settles the local question. [Managed history](deployment.md#target-demonstration)
+still has no batch observations.
+
 ### Reproduce E1
 
 All 307 tests passed without skips at `26f0471` with disposable MariaDB 11.8.9, Python 3.13.5, Torch 2.8.0+cpu and NumPy 2.5.2. The [trial report](../../artifacts/e1-replay.json) retains both submitted configurations, installed package inventories, observed records and the independent comparison.
@@ -295,3 +322,60 @@ The runner checks the full length and numbering of each run, compares exact fiel
 All ten recorded fields agreed at every compared ordinal. These include the derived seed and nullable training loss. The same-budget control repeated, and the longer run preserved the shared prefix in this sample. The [synthetic schedule and archived data](../../tests/test_epoch_prefix.py) both produced the expected differences. The [admission examples](tests.md#executable-admission-examples) passed separately at `eb9d037`.
 
 **Limits.** The report contains inputs, counts, timings and comparison results. Re-run the experiment for fresh observations. The check uses the existing built-ins and one seed. It does not exercise a 4.x registration, ID, sidecar or commit. D-64 remains the client's obligation. [E2](tests.md#e2-results) repeats T07 locally through registration, admission, execution and retrieval. A deployment trial remains open.
+
+## Automatic reporting acceptance
+
+Follow [UC-002](UC-002.md#automatic-ingestion). Complete an isolated
+simulation with the database offline. Verify a durable handoff, restore
+service and read the exact score and moves through a new MCP session.
+Redeliver identical evidence after losing acknowledgement. Verify one
+dataset. Try a conflicting ID and a malformed record, then a valid report.
+Verify quarantine, rollback and subsequent progress. Restart all processes
+and check that registered results survive and access remains read-only.
+
+### Neuromancer result
+
+The installed worker returned a 61-move, one-epoch diagnostic at seed
+90422001 while the three reporting containers were stopped. A pending
+file existed before MariaDB came back. After startup, a new MCP session
+read the matching ID and recovered the exact result including every move.
+The three 1,500-epoch archives remained at 4,500 games. The diagnostic adds
+one game to the reporting dataset. Redelivery of archive-1970 left four
+simulations and 4,501 episodes. The remote reader refused a delete.
+
+Startup originally raced MariaDB. A database readiness check now gates
+the consumer units. Explicit SIGTERM handling lets both Python processes
+exit cleanly as PID 1. A second stop and start showed normal database
+shutdown, successful units and zero restart attempts. Boot enablement was
+checked without rebooting the shared host. [Automated tests](../../tests/test_reporting.py)
+cover lost acknowledgements, malformed files, duplicate delivery, conflicts
+and continued progress. The [E2 test](../../tests/test_e2_execution.py)
+checks handoff after a committed success and excludes failed runs.
+
+## Cross-run reporting
+
+From [UC-002](UC-002.md#search-simulation-history), verify that two
+independent clients can discover data and query across complete runs.
+Compare grouped results with original episodes. Check duplicate delivery,
+incomplete data, conflicting IDs, transaction rollback and write refusal.
+Compare an observed episode with its unobserved control. Verify absent
+traces, ordinary exploration without inference, detours and actual choices.
+
+### Reporting observations
+
+On Neuromancer an independent Python MCP client negotiated 2025-06-18
+with the read-only container after a database restart. Three archived
+1,500-epoch reports yielded peaks of 18, 13 and 12 across 1,208,778 moves.
+All 480 episodes without either type of intervention ended at max_moves.
+No historical move records existed. A separate one-episode worker fixture
+returned all 61 moves through MCP, including the terminal move. A delete
+request was refused. The first client check used the wire name isError
+instead of the SDK attribute is_error. Fixing the check required no change
+to the service or archived reports.
+
+[Database and protocol tests](../../tests/test_reporting.py) exercise
+reader grants, paging, digest identity, atomic rollback and malformed
+requests. [History tests](../../tests/test_e2_execution.py) cover a lost
+attempt and a partial read. [Worker tests](../../tests/test_e1_runtime.py)
+compare observed and unobserved runs. The rehearsal used local socket-only
+MariaDB. That earlier rehearsal did not cover managed credentials, Galera or persistent services. The separate Neuromancer result above covers the local services.

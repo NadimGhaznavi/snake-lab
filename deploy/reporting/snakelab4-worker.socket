@@ -1,0 +1,13 @@
+[Unit]
+Description=Snake Lab 4.x isolated worker requests
+
+[Socket]
+ListenStream=/run/snakelab4-worker.sock
+SocketMode=0600
+SocketUser=nadim
+Accept=yes
+MaxConnections=1
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target
