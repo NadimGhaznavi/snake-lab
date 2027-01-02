@@ -120,7 +120,9 @@ def handle(request, channel=None):
                 stream.settimeout(30)
                 result = run_stream(request, stream)
         else:
-            result = execute(request["config"], request["sources"], load)
+            result = execute(request["config"], request["sources"], load,
+                             observe_replay=request.get("observe_replay", False),
+                             trace_episodes=request.get("trace_episodes", ()))
         return result | {"packages": environment, "python": sys.version.split()[0]}
     raise ValueError("Unknown worker request")
 

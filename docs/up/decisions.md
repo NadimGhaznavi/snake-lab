@@ -1,4 +1,4 @@
-# Decision register · D-01 to D-75
+# Decision register · D-01 to D-77
 
 [Use cases](README.md) · [Decisions](decisions.md) · [Design](design.md) · [Test scenarios](tests.md)
 
@@ -12,7 +12,7 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 
 | ID | Decision |
 | --- | --- |
-| D-01 | Snake Lab is an independent service. Ax3l owns experiment planning, sequencing and comparison. |
+| D-01 | Snake Lab is an independent service. Clients own experiments, sequencing and comparison. Ax3l acts on its researcher’s choices. |
 | D-02 | Each role can use built-in or client Python. D-36 and D-37 replace inline code and implicit defaults with explicit references. |
 | D-03 | Automatically run accepted work in isolation. Structural validation does not assess learning quality. |
 | D-04 | Target disposable execution on K3s through BMOps. |
@@ -34,7 +34,7 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | D-13 | The server configures the retry limit. Waiting for infrastructure consumes no execution retry. |
 | D-14 | A client implementation error terminates execution and returns diagnostics without infrastructure retries. |
 | D-15 | Exceeding an assigned limit is terminal. Infrastructure exhaustion is recoverable. |
-| D-16 | Epoch count is mandatory. Ax3l chooses 1,500. A longer run covers a shorter request. A larger uncovered request starts a new simulation. |
+| D-16 | The client supplies the epoch count. No scoring budget is assumed. A longer run covers a shorter request. A larger uncovered request starts a new simulation. |
 | D-17 | No checkpoints. A replacement attempt starts at epoch 1 with the original ID, configuration, versions and seed. Never mix attempts. |
 | D-18 | UC-002 supports all epochs or a selected range. |
 | D-19 | Only successful, complete datasets enter the experimental results tables. Operational records are separate. |
@@ -83,7 +83,7 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | D-48 | Run the game and all learning modules in one process. Client code can affect scoring. The sidecar cannot independently establish game integrity. |
 | D-49 | Preserve numerical run, configuration and epoch data. D-50 narrows replay scope. |
 | D-50 | Defer historical game replay and selection of a best game. Live board telemetry remains available. |
-| D-51 | Snake Lab owns the fixed metric set. Refine it with Ax3l before the campaign and then freeze it. |
+| D-51 | Snake Lab defines a stable measurement contract. D-76 extends access to all clients while preserving the meanings of previously recorded fields. |
 | D-52 | Use null for inapplicable algorithm measurements. Preserve real zeros. Game measurements remain mandatory. |
 | D-53 | Persist each epoch's actual derived seed alongside the master seed. |
 | D-54 | Retain run timestamps. Defer detailed game and training timing to Ax3l development. |
@@ -122,6 +122,8 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | D-73 | Assume Galera, FreeIPA and K3s are available. A site outage is outside Snake Lab’s scope. If a connection drops during persistence, retain the live buffer, resolve the commit outcome and retry persistence separately from execution when needed. |
 | D-74 | Commit configuration, summary, all epoch measurements and completed execution state atomically. Publish completion only after confirmation. |
 | D-75 | Retain every execution attempt, including infrastructure failures, with its outcome and timings. Only the successful attempt contributes experimental results. |
+| D-76 | Snake Lab owns generic reporting across completed runs. Publish discoverable read-only relations and artifacts through MCP. Clients own grouping, ranking, analysis and budgets. |
+| D-77 | A client can opt into recording selected episodes for diagnosis. Preserve actual decisions and outcomes without extra policy calls. Missing traces stay unknown. D-50 still defers best-game selection and replay. |
 
 
 ## Elaboration decisions

@@ -150,3 +150,21 @@ Record the service and container revisions with the target environment. Submit b
 | Confirm | Snake Lab | Record the intervention, outcome and current owner. Resume admissible work only when the prior slot is known to be free. If a worker continues, keep its slot reserved. |
 
 **Scope.** If the operator addresses Snake Lab directly, model that exchange as an operator goal. If the operator works solely through BMOps, document the managed signal crossing the Snake Lab boundary. Do not equate either path with [resuming a paused game](UC-004.md#operator-recovery). Verify the halt in [T06f](tests.md#recovery-test-procedures).
+
+## Reporting processes
+
+The simulation worker, report importer and MCP reader are separate
+processes. The worker never receives database credentials. The importer
+can append to a dedicated MariaDB schema. The reader communicates over
+stdio with an authorized client and has read-only access to that schema.
+The [Neuromancer installation](../../deploy/reporting/README.md) runs MariaDB,
+the importer and the listener as three non-root processes in separate
+containers. A systemd socket launches the trusted relay and an isolated
+worker. SSH provides the client boundary. MariaDB uses a private Unix
+socket. Database files, role settings, pending reports, accepted archives
+and rejected evidence survive container replacement. Local systemd units
+are enabled at boot and check database readiness before starting consumers.
+
+The designer authorized a host-local development installation outside
+BMOps. This leaves the managed E3 scope, native server and older clients
+unchanged. See [automatic reporting acceptance](tests.md#automatic-reporting-acceptance).

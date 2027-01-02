@@ -108,6 +108,21 @@ The controller records the provider's namespace and immutable UID in a separate 
 
 Three execution retries is a working default for review. Resource budgets need operational measurements. See [implementation responsibilities]({{ '/ver4.x/implementation/' | relative_url }}), [deployment]({{ '/ver4.x/deployment/' | relative_url }}) and [T04–T07]({{ '/ver4.x/tests/' | relative_url }}).
 
+## Simulation reporting
+
+[UC-002]({{ '/ver4.x/uc-002/' | relative_url }}#search-simulation-history) has a separate read path.
+Snake Lab indexes a complete successful report under its simulation ID in
+one transaction after execution. The reporting database can be rebuilt
+from retained evidence. A failed import leaves the authoritative result
+intact. A conflicting ID cannot replace previously accepted evidence.
+
+The reader has SELECT access to the published reporting dataset only.
+The MCP process uses a separate account from import and execution. Each
+client installation sees only its authorized dataset. The public contract
+describes simulation facts and their meaning. Private catalogue and
+operation tables stay behind the server boundary. Container placement
+does not change ownership. See [deployment]({{ '/ver4.x/deployment/' | relative_url }}#reporting-processes).
+
 
 {% include ver4-viewer.html %}
 

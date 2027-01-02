@@ -2,11 +2,13 @@
 
 from copy import deepcopy
 import json
+from pathlib import Path
 from threading import Lock
 from typing import Final
 
 from prototypes.e1.entity import Role, VERSIONS, combine
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
+from prototypes.reporting.queue import completed
 from snakelab.server.Configuration import simulation_config_template
 
 OPTIONS: Final = ("model_options", "replay_options", "training_options")
@@ -26,15 +28,22 @@ def check_config(config):
 
 
 class Experiment:
-    def __init__(self, store: CatalogueDb, worker):
+    def __init__(self, store: CatalogueDb, worker, *, report_directory: Path | None = None):
+        self.report_directory = report_directory
         self.store = store
         self.worker = worker
         self.slot = Lock()
         self.rejections = {}
 
-    def run(self, config: dict) -> dict:
+    def run(self, config: dict, *, observe_replay: bool = False, trace_episodes: tuple[int, ...] = ()) -> dict:
+        if type(observe_replay) is not bool:
+            raise ValueError("observe_replay must be a boolean")
         config = deepcopy(config)
         check_config(config)
+        if (not isinstance(trace_episodes, (list, tuple))
+                or any(type(i) is not int or not 1 <= i <= config["epochs"] for i in trace_episodes)
+                or len(set(trace_episodes)) != len(trace_episodes)):
+            raise ValueError("trace_episodes requires distinct episode numbers in the simulation")
         key = json.dumps(config, sort_keys=True, allow_nan=False)
         if key in self.rejections:
             return deepcopy(self.rejections[key]) | {"duplicate": True}
@@ -43,8 +52,11 @@ class Experiment:
         if not self.slot.acquire(blocking=False):
             return {"status": "busy"}
         try:
-            report = self.worker.call("run", config=config, pins=pins,
-                                      sources={m.role: m.source for m in modules})
+            request = dict(config=config, pins=pins, observe_replay=observe_replay,
+                           sources={m.role: m.source for m in modules}, trace_episodes=trace_episodes)
+            report = self.worker.call("run", **request)
+            if self.report_directory is not None and "simulation_id" not in report:
+                report = completed(self.report_directory, dict(operation="run", **request), report)
             if report["status"] == "rejected":
                 self.rejections[key] = deepcopy(report)
             return report | {"duplicate": False}

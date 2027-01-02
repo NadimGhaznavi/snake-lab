@@ -12,6 +12,12 @@ from prototypes.e2.entity import validate_report
 
 
 def main():
+    from prototypes.reporting.interface.Mcp import RULES, TOOLS
+    from prototypes.reporting.interface.ReportDb import ReportDb
+
+    if not RULES or "query" not in TOOLS or not callable(ReportDb.publish):
+        raise RuntimeError("Missing reporting payload")
+
     if os.geteuid() == 0 or Path.cwd() != Path("/app") or not callable(pod.main):
         raise RuntimeError("Expected an unprivileged working directory at /app")
     ctypes.CDLL("libseccomp.so.2")

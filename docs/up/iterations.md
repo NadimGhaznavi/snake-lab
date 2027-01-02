@@ -274,3 +274,14 @@ T1 rehearses delivery and restoration with BMOps. An independent client checks t
 ## I1 review record
 
 The earlier draft assumed inline Python, automatic defaults, queued work and partial historical reads. The reviewed contract replaces those assumptions with [registration](UC-005.md), explicit versions, immediate admission decisions and complete results. Ax3l owns experiment selection and the 1,500-epoch convention. Catalogue discovery, historical replay and detailed timing remain deferred. Freeze the standard metrics before the campaign. [Control](UC-004.md) details remain proposed.
+
+## UC-002 reporting assessment
+
+D-76 and D-77 extend the existing retrieval goal. The [cross-run checks](tests.md#cross-run-reporting)
+show that a client can answer its own questions using the published
+relations and inspect a selected episode. The experiment designer owns
+the comparison. Operational recovery and managed rollout still require
+their own E3 evidence. [Automatic reporting](UC-002.md#automatic-ingestion) now covers the
+Neuromancer worker path. An offline handoff survived a restart. A fresh
+MCP client recovered the entire observed episode. Managed E3 integration
+and host reboot testing are separate from that result.

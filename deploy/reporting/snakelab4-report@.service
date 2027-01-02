@@ -1,0 +1,18 @@
+[Unit]
+Description=Snake Lab 4.x reporting container (%i)
+After=local-fs.target
+RequiresMountsFor=/var/lib/snakelab4-report
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=/usr/local/lib/snakelab4-report/run %i
+ExecStartPost=/usr/local/lib/snakelab4-report/ready %i
+ExecStop=/usr/bin/podman stop --ignore --time=35 snakelab4-report-%i
+Restart=always
+RestartSec=5
+TimeoutStopSec=50
+
+[Install]
+WantedBy=multi-user.target

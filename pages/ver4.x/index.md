@@ -10,6 +10,12 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 ---
 {% include ver4-nav.html %}
 
+**UC-002 · [Search simulation history]({{ '/ver4.x/uc-002/' | relative_url }}#search-simulation-history).**
+Snake Lab serves independent simulation clients. It owns the reporting
+database and publishes a read-only MCP contract. Ax3l is the first client.
+Its experiment policy, inference bridge, conversations and token accounting
+stay outside Snake Lab.
+
 **4.x design · Elaboration E3.** Ax3l wants to change one part of a learning algorithm and compare the outcome with a baseline. It registers the replacement once, runs a simulation by version number and comes back later for the results. Any simulation client can follow the same contract.
 
 **Life Cycle Architecture remains open.** [The Galera exercise]({{ '/ver4.x/tests/' | relative_url }}#galera-demonstration) exposed a race between database writers. The [sidecar rehearsal]({{ '/ver4.x/tests/' | relative_url }}#sidecar-rehearsal) checks how a complete dataset survives learner exit. [The assessment]({{ '/ver4.x/iterations/' | relative_url }}#life-cycle-architecture) separates that evidence from the remaining [K3s and managed database checks]({{ '/ver4.x/deployment/' | relative_url }}#target-demonstration).
@@ -20,7 +26,7 @@ description: "Snake Lab Server 4.x · Unified Process Elaboration E2"
 
 **E1 result.** [The replay substitution]({{ '/ver4.x/tests/' | relative_url }}#e1-replay-substitution) ran four epochs with built-ins and four with a registered replacement. The baseline matched the existing simulator exactly. The replacement supplied three training batches. See [what ran locally]({{ '/ver4.x/implementation/' | relative_url }}#e1-component-interfaces) and [the E1 assessment]({{ '/ver4.x/iterations/' | relative_url }}#e1-assessment).
 
-These guides describe the planned rewrite. The [current server]({{ '/pages/architecture/' | relative_url }}) still uses the existing configuration and execution protocol. Read the [decision register]({{ '/ver4.x/decisions/' | relative_url }}) for D-01 through D-75 and the [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) for the evidence still needed.
+These guides describe the planned rewrite. The [current server]({{ '/pages/architecture/' | relative_url }}) still uses the existing configuration and execution protocol. Read the [decision register]({{ '/ver4.x/decisions/' | relative_url }}) for D-01 through D-77 and the [iteration plan]({{ '/ver4.x/iterations/' | relative_url }}) for the evidence still needed.
 
 Follow the domain model from [module registration]({{ '/ver4.x/uc-006/' | relative_url }}#catalogue-model) to [a simulation and its attempts]({{ '/ver4.x/uc-001/' | relative_url }}#domain-model). See the [ranked use cases]({{ '/ver4.x/iterations/' | relative_url }}#use-case-priorities), [supplementary requirements]({{ '/ver4.x/decisions/' | relative_url }}#supplementary-requirements) and [risk list]({{ '/ver4.x/iterations/' | relative_url }}#risk-list). The [T01 review]({{ '/ver4.x/tests/' | relative_url }}#t01-paper-review) walks through all eight selections and the case of a longer run failing after a shorter request has matched it.
 
@@ -32,7 +38,7 @@ Follow the domain model from [module registration]({{ '/ver4.x/uc-006/' | relati
 
 ## System boundary
 
-The simulation client is the primary actor. Ax3l is the intended first client. It owns experiment planning, package screening and interpretation. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps is the proposed provider of K3s and Galera services.
+The simulation client is the primary actor. Ax3l is the first client. Its researcher chooses the experiment and interprets results. Ax3l handles deterministic orchestration, accounting and package screening. Snake Lab owns the catalogue, a single execution slot, operational history and complete experimental datasets. BMOps is the proposed provider of K3s and Galera services.
 
 Snake Lab assumes Galera, FreeIPA and K3s are available (D-73). An operator intervenes when execution retries are exhausted (D-20). Whether that interaction occurs directly in Snake Lab or through BMOps remains an architectural boundary to settle. The diagram covers the six client goals.
 

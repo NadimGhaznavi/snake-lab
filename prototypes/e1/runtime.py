@@ -64,7 +64,8 @@ class Model(torch.nn.Module):
 
 
 class Replay:
-    def __init__(self, replay, settings, calls):
+    def __init__(self, replay, settings, calls, on_batch=None):
+        self.on_batch = on_batch
         self.replay = replay
         self.calls = calls
         if not all(callable(getattr(replay, key, None)) for key in ("append", "sample")):
@@ -89,6 +90,7 @@ class Replay:
             return None
         if not isinstance(result, Mapping):
             raise ImplementationError(Role.REPLAY, "sample", "Expected a batch mapping or None")
+        batch = {}
         for name, (dtype, shape) in self.fields.items():
             field = result.get(name)
             if not isinstance(field, np.ndarray) or field.dtype != dtype or field.shape != shape:
@@ -96,10 +98,13 @@ class Replay:
                           if isinstance(field, np.ndarray) else type(field).__name__)
                 raise ImplementationError(Role.REPLAY, "sample",
                                           f"Expected {name} {np.dtype(dtype)} {shape}, got {actual}")
-        if np.any(result["actions"] < 0) or np.any(result["actions"] >= DGameDef.ACTION_COUNT):
+            batch[name] = field
+        if np.any(batch["actions"] < 0) or np.any(batch["actions"] >= DGameDef.ACTION_COUNT):
             raise ImplementationError(Role.REPLAY, "sample", "Expected actions in the range 0–2")
         self.calls["batches"] += 1
-        return {key: result[key] for key in self.fields}
+        if self.on_batch is not None:
+            self.on_batch(batch)
+        return batch
 
 
 class Training:
@@ -115,8 +120,22 @@ class Training:
         return value
 
 
+def move_record(state, observation, suggested, output, action, step):
+    """Input geometry precedes the move. Score, reward and outcome follow it."""
+    head, food = state.snake_head, state.food_position
+    source = "epsilon" if suggested is None else "model" if action == suggested else "epsilon_nice"
+    return dict(step=state.move_count + 1, head=[head.x, head.y],
+                body=[[p.x, p.y] for p in state.snake_body], food=[food.x, food.y],
+                heading=[state.direction.dx, state.direction.dy], observation=list(observation),
+                model_output=None if output is None else output[0].tolist(),
+                model_action=suggested, executed_action=action, action_source=source,
+                remaining_moves=state.move_limit - state.move_count, reward=step.reward,
+                score=step.new_state.score, terminal=step.done, outcome=step.outcome.value)
+
+
 class SelectedSimulator(Simulator):
-    def __init__(self, config, modules, emit=None):
+    def __init__(self, config, modules, emit=None, *, observe_replay=False):
+        self.replay_batches = [] if observe_replay else None
         self.modules = modules
         self.calls = Counter()
         self.rows = []
@@ -128,12 +147,23 @@ class SelectedSimulator(Simulator):
 
         super().__init__(config, log=logging.getLogger(__name__), on_episode=record)
 
+    def _record_batch(self, batch):
+        self.replay_batches.append({
+            "episode": self.completed + 1,
+            "sample": self.calls["sample"],
+            "size": len(batch["dones"]),
+            "terminal": int(np.count_nonzero(batch["dones"])),
+            "positive_reward": int(np.count_nonzero(batch["rewards"] > 0)),
+        })
+
     def _setup(self):
         config = freeze(self.config)
         model = invoke(Role.MODEL, "build_model", self.modules[Role.MODEL].build_model, config)
         self.model = invoke(Role.MODEL, "build_model", Model, model)
         replay = invoke(Role.REPLAY, "build_replay", self.modules[Role.REPLAY].build_replay, config)
-        self.replay = invoke(Role.REPLAY, "build_replay", Replay, replay, config["training"], self.calls)
+        on_batch = self._record_batch if self.replay_batches is not None else None
+        self.replay = invoke(Role.REPLAY, "build_replay", Replay, replay, config["training"],
+                             self.calls, on_batch)
         trainer = invoke(Role.TRAINING, "build_trainer", self.modules[Role.TRAINING].build_trainer,
                          config, self.model, self.replay)
         self.trainer = invoke(Role.TRAINING, "build_trainer", Training, trainer)
@@ -146,7 +176,7 @@ class SelectedSimulator(Simulator):
                                    epsilon_nice=self.epsilon_nice, device=self.device)
 
 
-def execute(config, sources, load, emit=None):
+def execute(config, sources, load, emit=None, *, observe_replay=False, trace_episodes=()):
     modules = {}
     errors = []
     settings = freeze(config)
@@ -162,7 +192,17 @@ def execute(config, sources, load, emit=None):
                           for message in messages)
         if errors:
             return {"status": "rejected", "errors": errors}
-        simulation = SelectedSimulator(config, modules, emit)
+        simulation = SelectedSimulator(config, modules, emit, observe_replay=observe_replay)
+        if trace_episodes:
+            traces = {str(i): [] for i in trace_episodes}
+
+            def recorder(episode):
+                rows = traces.get(str(episode))
+                if rows is not None:
+                    return lambda *args: rows.append(move_record(*args))
+                return None
+
+            simulation.trace_episode = recorder
         torch.set_num_threads(1)
         state = asyncio.run(simulation.run())
     except ImplementationError as exc:
@@ -170,6 +210,11 @@ def execute(config, sources, load, emit=None):
                 "operation": exc.operation, "error": str(exc),
                 "epoch": (simulation.completed + 1 if simulation and exc.operation in
                           ("append", "sample", "train", "forward") else None)}
-    return {"status": "completed", "epochs": simulation.rows, "summary": state.summary(),
-            "replay_calls": dict(simulation.calls), "torch_threads": torch.get_num_threads(),
-            "interop_threads": torch.get_num_interop_threads()}
+    report = {"status": "completed", "epochs": simulation.rows, "summary": state.summary(),
+              "replay_calls": dict(simulation.calls), "torch_threads": torch.get_num_threads(),
+              "interop_threads": torch.get_num_interop_threads()}
+    if trace_episodes:
+        report["traces"] = traces
+    if observe_replay:
+        report["replay_batches"] = simulation.replay_batches
+    return report

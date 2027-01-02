@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from prototypes.e1.activity.Experiment import check_config
+from prototypes.e1.activity.Experiment import Experiment, check_config
 from prototypes.e1.demo import baseline, HERE
 from prototypes.e1.entity import Module, Role, VERSIONS, combine
 from prototypes.e1.interface.LocalWorker import LocalWorker
@@ -32,6 +32,15 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_config(incomplete)
 
+    def test_observation_requires_a_boolean_before_catalogue_access(self):
+        with self.assertRaisesRegex(ValueError, "observe_replay"):
+            Experiment(None, None).run(settings(), observe_replay="false")
+
+    def test_trace_bounds_checked_before_registration(self):
+        for selection in [[0], [5], [1, 1], [True], "1"]:
+            with self.assertRaisesRegex(ValueError, "trace_episodes"):
+                Experiment(None, None).run(settings(), trace_episodes=selection)
+
     def test_same_pin_is_shared_between_roles(self):
         modules = [Module(role, 1, "", "A-B==1" if role == Role.MODEL else "a_b==1", "client")
                    for role in Role]
@@ -54,6 +63,81 @@ class RuntimeTests(unittest.TestCase):
     def run_modules(self, **updates):
         sources = {role: (HERE / "builtin" / f"{role}.py").read_text() for role in Role}
         return LocalWorker().call("run", config=settings(), sources=sources | updates, pins={})
+
+    def test_trace_observes_real_actions_without_changing_run(self):
+        sources = {role: (HERE / "builtin" / f"{role}.py").read_text() for role in Role}
+        worker = LocalWorker()
+        control = worker.call("run", config=settings(), sources=sources, pins={})
+        observed = worker.call("run", config=settings(), sources=sources, pins={}, trace_episodes=[2])
+        traces = observed.pop("traces")
+        self.assertEqual(observed, control)
+        self.assertEqual(list(traces), ["2"])
+        rows = traces["2"]
+        episode = control["epochs"][1]
+        self.assertEqual(len(rows), episode["steps"])
+        self.assertEqual(rows[-1]["outcome"], episode["outcome"])
+        self.assertTrue(rows[-1]["terminal"])
+        self.assertEqual(sum(m["action_source"] == "epsilon" for m in rows), episode["epsilon_injections"])
+        for move in rows:
+            self.assertEqual(len(move["observation"]), 24)
+            if move["action_source"] == "epsilon":
+                self.assertIsNone(move["model_action"])
+                self.assertIsNone(move["model_output"])
+            else:
+                self.assertEqual(len(move["model_output"]), 3)
+                self.assertEqual(move["model_action"], move["executed_action"])
+
+    def test_batch_counts_skip_empty_samples_and_capture_before_training(self):
+        config = settings()
+        config["epochs"] = 2
+        config["training"]["batch_size"] = 8
+        sources = {Role.MODEL: (HERE / "builtin/model.py").read_text(), Role.REPLAY: """
+import numpy as np
+def validate_config(config): return []
+class Replay:
+    calls = 0
+    def append(self, transition): pass
+    def sample(self):
+        self.calls += 1
+        if self.calls == 1:
+            return None
+        states = np.zeros((8, 4, 24), dtype=np.float32)
+        return dict(states=states, next_states=states, actions=np.zeros(8, dtype=np.int64),
+                    rewards=np.array([-10, 10, 0, 0, 0, 0, 0, 0], dtype=np.float32),
+                    dones=np.array([True, self.calls == 4] + [False] * 6))
+def build_replay(config): return Replay()
+""", Role.TRAINING: """
+def validate_config(config): return []
+def build_trainer(config, model, replay):
+    class Trainer:
+        def train(self):
+            for _ in range(2):
+                batch = replay.sample()
+                if batch is not None:
+                    assert batch["rewards"].tolist() == [-10, 10, 0, 0, 0, 0, 0, 0]
+                    batch["rewards"].fill(0)
+            return 0.0
+    return Trainer()
+"""}
+        worker = LocalWorker()
+        control = worker.call("run", config=config, sources=sources, pins={})
+        result = worker.call("run", config=config, sources=sources, pins={}, observe_replay=True)
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["replay_calls"]["sample"], 4)
+        self.assertEqual(result["replay_calls"]["batches"], 3)
+        self.assertEqual(result.pop("replay_batches"), [
+            dict(episode=1, sample=2, size=8, terminal=1, positive_reward=1),
+            dict(episode=2, sample=3, size=8, terminal=1, positive_reward=1),
+            dict(episode=2, sample=4, size=8, terminal=2, positive_reward=1),
+        ])
+        self.assertEqual(result, control)
+
+        # A later failure must discard previously observed batches.
+        sources[Role.TRAINING] = sources[Role.TRAINING].replace(
+            "return 0.0", "raise RuntimeError('after sampling')")
+        failed = worker.call("run", config=config, sources=sources, pins={}, observe_replay=True)
+        self.assertEqual((failed["status"], failed["operation"]), ("failed", "train"))
+        self.assertNotIn("replay_batches", failed)
 
     def test_inspection_and_execution_have_disposable_namespaces(self):
         with NamedTemporaryFile() as marker, patch.dict(os.environ, {"E1_CREDENTIAL": "canary"}):

@@ -42,7 +42,7 @@ class PublishedGuides(unittest.TestCase):
     def test_review_decisions_have_stable_targets(self):
         register = (SITE['DEST'] / 'decisions.md').read_text()
         self.assertEqual(re.findall(r'id="(D-\d+)"', register),
-                         [f'D-{i:02}' for i in range(1, 76)])
+                         [f'D-{i:02}' for i in range(1, 78)])
 
     def test_diagram_routes_resolve_to_published_models(self):
         models = {}
