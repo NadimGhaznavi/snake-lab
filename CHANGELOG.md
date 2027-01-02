@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.6] - 2027-01-01 @ 19:55
+
 ### Summary
 
 Neuromancer now indexes completed Snake Lab 4.x simulations automatically.
