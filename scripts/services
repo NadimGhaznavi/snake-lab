@@ -1,0 +1,16 @@
+#!/bin/sh
+# Local development reporting stack. The managed services have independent lifecycles.
+set -eu
+case "${1:-}" in
+    start)
+        systemctl start snakelab4-report@db
+        systemctl start snakelab4-report@ingest
+        systemctl start snakelab4-report@mcp
+        systemctl start snakelab4-worker.socket ;;
+    stop)
+        systemctl stop snakelab4-worker.socket
+        systemctl stop snakelab4-report@mcp
+        systemctl stop snakelab4-report@ingest
+        systemctl stop snakelab4-report@db ;;
+    *) echo 'Usage: services start|stop' >&2; exit 2 ;;
+esac

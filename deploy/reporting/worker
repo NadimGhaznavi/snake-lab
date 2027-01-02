@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/socat -t 7200 STDIO UNIX-CONNECT:/run/snakelab4-worker.sock

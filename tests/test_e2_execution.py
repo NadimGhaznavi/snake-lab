@@ -1,6 +1,9 @@
 """T04–T06 exercises through independent SQL connections."""
 
 from concurrent.futures import ThreadPoolExecutor
+import json
+from tempfile import TemporaryDirectory
+from pathlib import Path
 from threading import Barrier
 from unittest.mock import Mock, patch
 from uuid import uuid4
@@ -9,9 +12,11 @@ import pymysql
 
 from prototypes.e1.interface.CatalogueDb import CatalogueDb
 from prototypes.e2.activity.Admission import Admission
+from prototypes.e2.activity.Sidecar import Sidecar
 from prototypes.e2.activity.PodRecovery import PodRecovery
 from prototypes.e2.entity import RetiredAttempt, matches_pod
-from tests.e2_support import E2Fixture, member_sockets, report
+from prototypes.reporting.interface.ReportDb import ReportDb
+from tests.e2_support import E2Fixture, member_sockets, report, socket_manager
 
 
 class ExecutionTests(E2Fixture):
@@ -165,6 +170,44 @@ class ExecutionTests(E2Fixture):
         self.assertEqual(controller.reconcile(run_id), "completed")
         self.assertIsNone(self.store.claim(uuid4().hex))
         self.assertEqual(self.store.read(run_id)["result"], report(1500))
+
+    def test_sidecar_automatically_queues_committed_history(self):
+        with TemporaryDirectory() as tmp:
+            queue = Path(tmp)
+            self.config["epochs"] = 1
+            sidecar = Sidecar(self.store, self.catalogue, None, report_directory=queue)
+            for status in ("failed", "completed"):
+                self.config["seed"] += 1
+                run_id = self.client.submit(self.config)["simulation_id"]
+                outcome = report(1) if status == "completed" else dict(status="failed", operation="test")
+                with patch.object(sidecar, "_run", return_value=outcome):
+                    self.assertEqual(sidecar.run_once()["status"], status)
+                if status == "failed":
+                    self.assertEqual(list(queue.iterdir()), [])
+            [path] = list(queue.iterdir())
+            item = json.loads(path.read_bytes())
+            self.assertEqual(item["simulation_id"], run_id)
+            self.assertEqual(item["record"]["result"], self.store.read(run_id)["result"])
+            self.assertNotIn("diagnostic", item["record"]["attempts"][0])
+
+    def test_completed_history_exports_to_reporting_only_after_success(self):
+        run_id = self.client.submit(self.config)["simulation_id"]
+        first = self.store.claim(uuid4().hex)
+        self.store.lost(first, "private diagnostic")
+        self.store.finish(self.store.claim(uuid4().hex), report(1500))
+        with socket_manager(self.database, 0) as db:
+            for sql in (Path(__file__).parents[1] / "prototypes/reporting/schema.sql").read_text().split(";"):
+                if sql.strip():
+                    db.execute(sql)
+            store = ReportDb(db)
+            with self.assertRaises(ValueError):
+                store.publish(run_id, self.store.read(run_id, (1, 3)))
+            store.publish(run_id, self.store.read(run_id))
+            rows = db.query("SELECT content FROM artifacts ORDER BY part")
+            saved = json.loads("".join(row["content"] for row in rows))
+            self.assertEqual(saved["result"], report(1500))
+            self.assertEqual([a["status"] for a in saved["attempts"]], ["lost", "completed"])
+            self.assertNotIn("diagnostic", saved["attempts"][0])
 
     def test_worker_loss_and_late_writer(self):
         run_id = self.client.submit(self.config)["simulation_id"]

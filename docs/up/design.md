@@ -129,3 +129,18 @@ In the [local schema](../../prototypes/e2/execution.sql), `e2_slot` stores the r
 The controller records the provider's namespace and immutable UID in a separate binding for the attempt. A repeated identical binding is idempotent. Reject an attempt to repoint the binding or reuse the UID for another attempt. A restarted controller reads the binding without claiming work. Identity alone establishes neither health nor loss. The [recovery activity](../../prototypes/e2/activity/PodRecovery.py) accepts observations from a trusted adapter. A timeout, missing observation, different UID or unknown state leaves the decision pending. Preserve a healthy attempt or a draining sidecar. Confirmed eviction consumes the infrastructure retry allowance. A confirmed violation of an assigned limit ends the run. Recheck ownership before changing durable state so that a completion committed during observation wins. The [controller](../../prototypes/e3/activity/Controller.py) observes the original key when the owner has claimed an attempt but has no UID. The database binding survives slot release. Even after a terminal pod observation the controller reads the durable outcome. A successful exit with a missing result requires investigation. Repeat UID-conditional retirement when its reply is lost. Wait for retired before claiming a replacement. The [deployment check](deployment.md#target-demonstration) requires both database and provider evidence.
 
 Three execution retries is a working default for review. Resource budgets need operational measurements. See [implementation responsibilities](implementation.md), [deployment](deployment.md) and [T04–T07](tests.md).
+
+## Simulation reporting
+
+[UC-002](UC-002.md#search-simulation-history) has a separate read path.
+Snake Lab indexes a complete successful report under its simulation ID in
+one transaction after execution. The reporting database can be rebuilt
+from retained evidence. A failed import leaves the authoritative result
+intact. A conflicting ID cannot replace previously accepted evidence.
+
+The reader has SELECT access to the published reporting dataset only.
+The MCP process uses a separate account from import and execution. Each
+client installation sees only its authorized dataset. The public contract
+describes simulation facts and their meaning. Private catalogue and
+operation tables stay behind the server boundary. Container placement
+does not change ownership. See [deployment](deployment.md#reporting-processes).

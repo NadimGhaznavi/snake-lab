@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+case "$1" in
+    db)
+        for i in {1..45}; do
+            if podman exec snakelab4-report-db mariadb --no-defaults -umysql \
+                --socket=/socket/db.sock -e 'SELECT 1' >/dev/null 2>&1; then
+                exit 0
+            fi
+            sleep 1
+        done ;;
+    mcp)
+        for i in {1..30}; do
+            if socat -u /dev/null UNIX-CONNECT:/run/snakelab4-report/mcp.sock 2>/dev/null; then
+                exit 0
+            fi
+            sleep 1
+        done ;;
+    ingest) exit 0 ;;
+    *) exit 2 ;;
+esac
+echo "Snake Lab reporting $1 did not become ready" >&2
+exit 1

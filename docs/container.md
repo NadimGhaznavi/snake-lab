@@ -51,3 +51,11 @@ Keep a record of the deployed digest and verify workload health after rollout.
 Use BMOps for infrastructure.
 For HTTPS verify the client route and certificate separately from issuance.
 For a database verify delivery and migration state. Retain data and access on removal.
+
+## Reporting roles
+
+The same image carries the [UC-002 importer and MCP reader](reporting.md).
+Start each with its own local socket delivery and command. Neither runs
+inside the learner. The default smoke command checks the reporting imports
+and rules asset. Test the schema and permissions separately with
+`venv/bin/python -B scripts/run-database-tests.py` on a disposable database.

@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.6] - 2027-01-01 @ 19:55
+
+### Summary
+
+Neuromancer now indexes completed Snake Lab 4.x simulations automatically.
+Clients can query results over SSH and inspect recorded moves and replay
+batches through a persistent MCP service.
+
+### Added
+
+- Run dedicated MariaDB, ingestion and MCP containers on Neuromancer.
+  Start the isolated worker on demand. Wait for database readiness,
+  preserve state through restarts and keep database roles separate.
+- Queue completed reports before returning a simulation ID. Archive
+  committed records, recognize duplicate delivery and isolate invalid
+  submissions. Support local E1 and E2 producers with a reporting directory.
+- Expose read-only SQL, field discovery, simulation rules and original
+  evidence through MCP. Document the generic client boundary in UC-002,
+  with recovery checks and a read-only SSH verification command.
+- Let E1 clients select complete episode traces, including policy
+  suggestions, executed actions, exploration interventions and outcomes.
+- Opt into ordered batch counts with `Experiment.run(config, observe_replay=True)`.
+  Keep simulation settings, sampled arrays and default results unchanged.
+  Verify skipped samples, overlapping counts and failure after sampling
+  in the isolated worker. Document the contract and T03 results.
+
 ## [4.0.5] - 2026-12-31 @ 15:47
 
 ### Summary

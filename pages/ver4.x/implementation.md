@@ -47,7 +47,7 @@ An arrow means that a component uses the target. The engine and all three learni
 
 ## E1 component interfaces
 
-The [demonstration driver](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/demo.py) runs in a local test checkout. The [catalogue]({{ '/ver4.x/uc-005/' | relative_url }}#e1-catalogue) and [experiment activity](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/activity/Experiment.py) run outside the worker. Only source, settings and pins cross into the worker. The [entry point](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/worker.py) prepares dependencies, loads each role and returns a report. The [runtime adapters](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/runtime.py) preserve the existing game loop.
+The [demonstration driver](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/demo.py) runs in a local test checkout. The [catalogue]({{ '/ver4.x/uc-005/' | relative_url }}#e1-catalogue) and [experiment activity](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/activity/Experiment.py) run outside the worker. The driver passes source, settings, pins and an optional [replay observation flag]({{ '/ver4.x/uc-002/' | relative_url }}#inspect-replay-batches) into the local worker. The flag stays out of the module configuration. On each validated batch the replay adapter calls the simulator to record counts before returning the same arrays to training. The [entry point](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/worker.py) prepares dependencies, loads each role and returns a report. The [runtime adapters](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/runtime.py) preserve the existing game loop.
 
 | Boundary | Existing behaviour | E1 contract and check |
 | --- | --- | --- |
@@ -99,6 +99,34 @@ The experiment bypasses admission to guarantee independent computation. [E2]({{ 
 [Request.resolve and decide](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/admission.py) exercise [UC-001]({{ '/ver4.x/uc-001/' | relative_url }}#duplicate-detection) on one supplied snapshot. They take a host-validated configuration, available versions by role, relevant historical records and the current slot. The [examples](https://github.com/NadimGhaznavi/snake-lab/blob/main/tests/test_up_admission.py) supply those inputs. The model returns an existing ID or a decision about new work. No ID is allocated and no live service imports this code.
 
 Sorted JSON in this experiment distinguishes booleans from integers and preserves array order. It also distinguishes integer and floating-point spellings after parsing. This is a prototype convention. Before committing a persistent key format, check the accepted numeric types of the client options. [T04]({{ '/ver4.x/tests/' | relative_url }}#inception-and-elaboration) still needs to demonstrate serialization and a lost acknowledgement.
+
+## UC-002 reporting prototype
+
+Follow the [reporting contract and container commands](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/reporting.md).
+The [writer](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/interface/ReportDb.py) checks a
+complete E1 archive or E2 history read and indexes the public evidence in
+[MariaDB](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/schema.sql). The MCP
+[transport](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/interface/Mcp.py) dispatches
+discovery, contract, artifact and query requests to the
+[reader](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/interface/ReaderDb.py). Both roles
+use the unchanged DbMgr. No client-specific KPI enters these tables.
+
+[ActionPolicy](https://github.com/NadimGhaznavi/snake-lab/blob/main/snakelab/nn/ActionPolicy.py) exposes the decision
+already made for a move. [E1](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/e1/runtime.py) records it
+only for requested episodes. A random move can skip model evaluation.
+The [rules](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/rules.md) explain null suggestions,
+the move limit, observation encoding and the two exploration paths.
+
+## Automatic reporting
+
+A [successful worker reply](https://github.com/NadimGhaznavi/snake-lab/blob/main/deploy/reporting/worker.py) reaches the
+[durable handoff](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/queue.py) before the client.
+The [consumer](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/ingest.py) separates valid,
+invalid and pending deliveries. ReportDb commits each projection in one
+transaction. The [local listener](https://github.com/NadimGhaznavi/snake-lab/blob/main/prototypes/reporting/interface/Listener.py)
+gives each client its own MCP state and read-only connection. Follow the
+[operating procedure](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/reporting.md#persistent-development-instance)
+for client commands and restart recovery.
 
 
 {% include ver4-viewer.html %}

@@ -1,5 +1,5 @@
 ---
-title: "Decision register · D-01 to D-75"
+title: "Decision register · D-01 to D-77"
 layout: single
 lang: en
 locale: en-US
@@ -20,7 +20,7 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 
 | ID | Decision |
 | --- | --- |
-| <a id="D-01" href="#D-01">D-01</a> | Snake Lab is an independent service. Ax3l owns experiment planning, sequencing and comparison. |
+| <a id="D-01" href="#D-01">D-01</a> | Snake Lab is an independent service. Clients own experiments, sequencing and comparison. Ax3l acts on its researcher’s choices. |
 | <a id="D-02" href="#D-02">D-02</a> | Each role can use built-in or client Python. D-36 and D-37 replace inline code and implicit defaults with explicit references. |
 | <a id="D-03" href="#D-03">D-03</a> | Automatically run accepted work in isolation. Structural validation does not assess learning quality. |
 | <a id="D-04" href="#D-04">D-04</a> | Target disposable execution on K3s through BMOps. |
@@ -42,7 +42,7 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | <a id="D-13" href="#D-13">D-13</a> | The server configures the retry limit. Waiting for infrastructure consumes no execution retry. |
 | <a id="D-14" href="#D-14">D-14</a> | A client implementation error terminates execution and returns diagnostics without infrastructure retries. |
 | <a id="D-15" href="#D-15">D-15</a> | Exceeding an assigned limit is terminal. Infrastructure exhaustion is recoverable. |
-| <a id="D-16" href="#D-16">D-16</a> | Epoch count is mandatory. Ax3l chooses 1,500. A longer run covers a shorter request. A larger uncovered request starts a new simulation. |
+| <a id="D-16" href="#D-16">D-16</a> | The client supplies the epoch count. No scoring budget is assumed. A longer run covers a shorter request. A larger uncovered request starts a new simulation. |
 | <a id="D-17" href="#D-17">D-17</a> | No checkpoints. A replacement attempt starts at epoch 1 with the original ID, configuration, versions and seed. Never mix attempts. |
 | <a id="D-18" href="#D-18">D-18</a> | UC-002 supports all epochs or a selected range. |
 | <a id="D-19" href="#D-19">D-19</a> | Only successful, complete datasets enter the experimental results tables. Operational records are separate. |
@@ -91,7 +91,7 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | <a id="D-48" href="#D-48">D-48</a> | Run the game and all learning modules in one process. Client code can affect scoring. The sidecar cannot independently establish game integrity. |
 | <a id="D-49" href="#D-49">D-49</a> | Preserve numerical run, configuration and epoch data. D-50 narrows replay scope. |
 | <a id="D-50" href="#D-50">D-50</a> | Defer historical game replay and selection of a best game. Live board telemetry remains available. |
-| <a id="D-51" href="#D-51">D-51</a> | Snake Lab owns the fixed metric set. Refine it with Ax3l before the campaign and then freeze it. |
+| <a id="D-51" href="#D-51">D-51</a> | Snake Lab defines a stable measurement contract. D-76 extends access to all clients while preserving the meanings of previously recorded fields. |
 | <a id="D-52" href="#D-52">D-52</a> | Use null for inapplicable algorithm measurements. Preserve real zeros. Game measurements remain mandatory. |
 | <a id="D-53" href="#D-53">D-53</a> | Persist each epoch's actual derived seed alongside the master seed. |
 | <a id="D-54" href="#D-54">D-54</a> | Retain run timestamps. Defer detailed game and training timing to Ax3l development. |
@@ -130,6 +130,8 @@ The I1 review established the following requirements for the 4.x rewrite. Later 
 | <a id="D-73" href="#D-73">D-73</a> | Assume Galera, FreeIPA and K3s are available. A site outage is outside Snake Lab’s scope. If a connection drops during persistence, retain the live buffer, resolve the commit outcome and retry persistence separately from execution when needed. |
 | <a id="D-74" href="#D-74">D-74</a> | Commit configuration, summary, all epoch measurements and completed execution state atomically. Publish completion only after confirmation. |
 | <a id="D-75" href="#D-75">D-75</a> | Retain every execution attempt, including infrastructure failures, with its outcome and timings. Only the successful attempt contributes experimental results. |
+| <a id="D-76" href="#D-76">D-76</a> | Snake Lab owns generic reporting across completed runs. Publish discoverable read-only relations and artifacts through MCP. Clients own grouping, ranking, analysis and budgets. |
+| <a id="D-77" href="#D-77">D-77</a> | A client can opt into recording selected episodes for diagnosis. Preserve actual decisions and outcomes without extra policy calls. Missing traces stay unknown. D-50 still defers best-game selection and replay. |
 
 
 ## Elaboration decisions

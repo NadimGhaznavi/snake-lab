@@ -58,7 +58,7 @@ An arrow means that a component uses the target. The engine and all three learni
 
 ## E1 component interfaces
 
-The [demonstration driver](../../prototypes/e1/demo.py) runs in a local test checkout. The [catalogue](UC-005.md#e1-catalogue) and [experiment activity](../../prototypes/e1/activity/Experiment.py) run outside the worker. Only source, settings and pins cross into the worker. The [entry point](../../prototypes/e1/worker.py) prepares dependencies, loads each role and returns a report. The [runtime adapters](../../prototypes/e1/runtime.py) preserve the existing game loop.
+The [demonstration driver](../../prototypes/e1/demo.py) runs in a local test checkout. The [catalogue](UC-005.md#e1-catalogue) and [experiment activity](../../prototypes/e1/activity/Experiment.py) run outside the worker. The driver passes source, settings, pins and an optional [replay observation flag](UC-002.md#inspect-replay-batches) into the local worker. The flag stays out of the module configuration. On each validated batch the replay adapter calls the simulator to record counts before returning the same arrays to training. The [entry point](../../prototypes/e1/worker.py) prepares dependencies, loads each role and returns a report. The [runtime adapters](../../prototypes/e1/runtime.py) preserve the existing game loop.
 
 | Boundary | Existing behaviour | E1 contract and check |
 | --- | --- | --- |
@@ -110,3 +110,31 @@ The experiment bypasses admission to guarantee independent computation. [E2](tes
 [Request.resolve and decide](../../prototypes/admission.py) exercise [UC-001](UC-001.md#duplicate-detection) on one supplied snapshot. They take a host-validated configuration, available versions by role, relevant historical records and the current slot. The [examples](../../tests/test_up_admission.py) supply those inputs. The model returns an existing ID or a decision about new work. No ID is allocated and no live service imports this code.
 
 Sorted JSON in this experiment distinguishes booleans from integers and preserves array order. It also distinguishes integer and floating-point spellings after parsing. This is a prototype convention. Before committing a persistent key format, check the accepted numeric types of the client options. [T04](tests.md#inception-and-elaboration) still needs to demonstrate serialization and a lost acknowledgement.
+
+## UC-002 reporting prototype
+
+Follow the [reporting contract and container commands](../../docs/reporting.md).
+The [writer](../../prototypes/reporting/interface/ReportDb.py) checks a
+complete E1 archive or E2 history read and indexes the public evidence in
+[MariaDB](../../prototypes/reporting/schema.sql). The MCP
+[transport](../../prototypes/reporting/interface/Mcp.py) dispatches
+discovery, contract, artifact and query requests to the
+[reader](../../prototypes/reporting/interface/ReaderDb.py). Both roles
+use the unchanged DbMgr. No client-specific KPI enters these tables.
+
+[ActionPolicy](../../snakelab/nn/ActionPolicy.py) exposes the decision
+already made for a move. [E1](../../prototypes/e1/runtime.py) records it
+only for requested episodes. A random move can skip model evaluation.
+The [rules](../../prototypes/reporting/rules.md) explain null suggestions,
+the move limit, observation encoding and the two exploration paths.
+
+## Automatic reporting
+
+A [successful worker reply](../../deploy/reporting/worker.py) reaches the
+[durable handoff](../../prototypes/reporting/queue.py) before the client.
+The [consumer](../../prototypes/reporting/ingest.py) separates valid,
+invalid and pending deliveries. ReportDb commits each projection in one
+transaction. The [local listener](../../prototypes/reporting/interface/Listener.py)
+gives each client its own MCP state and read-only connection. Follow the
+[operating procedure](../../docs/reporting.md#persistent-development-instance)
+for client commands and restart recovery.
