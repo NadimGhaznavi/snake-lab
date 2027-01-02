@@ -24,6 +24,10 @@ For E1, use `ssh -T neuromancer snakelab4-worker`. Send one worker
 request, close stdin and read one JSON reply. Only the run operation
 can enqueue a report. The caller still owns module registration and
 settings resolution. The worker accepts a single request at a time.
+On Neuromancer the learner uses logical CPUs 1–11 with an 11-CPU quota.
+The relay sets `SNAKELAB_TORCH_THREADS` to 11. Workers without that
+environment setting still use one PyTorch computation thread. Check the
+returned `torch_threads` value separately from `interop_threads`.
 The listener gives each MCP connection a fresh read-only session with
 a five-minute idle timeout. Both commands require the approved SSH
 account. Root privileges are only required for administration.
@@ -69,6 +73,15 @@ runs reuse the database and credentials and restart only this stack.
 Use this path for application-only updates with the same database image
 and compatible schema. A schema or database release change requires
 its own migration and backup plan.
+
+A full installation sets both `application.id` and `worker.id` in
+`/usr/local/lib/snakelab4-report` to the same tested image. For an isolated
+worker update, wait for the socket to have zero connections, save the
+current `worker.py` and image ID, then replace `worker.id` followed by
+`worker.py` with atomic renames as root. On first upgrade from 4.0.6
+the previous relay reads `application.id`. Leave that
+file alone. Each new connection starts the relay afresh. Restore the
+previous pair if the isolated worker check fails.
 
 ## Verify and operate
 

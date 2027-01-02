@@ -11,11 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-Neuromancer now runs Snake Lab 4.0.6. The upgrade preserved the reporting
-history and clients can reconnect through the same read-only MCP service.
+The Neuromancer worker can use 11 PyTorch threads for one simulation at a time.
+CPU 0 stays available for the operating system.
 
 ### Changed
 
+- Match the learner’s CPU quota and PyTorch thread count to logical CPUs 1–11.
+  Keep its image selection separate so worker updates can leave reporting online.
+  Verified the one-thread default locally and the 11-thread worker through
+  [a single game on Neuromancer](docs/up/tests.md#neuromancer-worker-cpu-check).
 - Upgraded the local reporting containers and worker image to Quadrans.
   Recorded the database, queue and MCP checks in UC-002's deployment evidence.
 

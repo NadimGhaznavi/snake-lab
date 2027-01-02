@@ -187,3 +187,21 @@ remain on the host. The [upgrade check](tests.md#quadrans-upgrade) covers
 client reconnection after a planned interruption. Keep the existing
 [update procedure](../../deploy/reporting/README.md#install-or-update)
 for compatible application changes.
+
+### Neuromancer worker CPU allocation
+
+On 2 January 2027 the [host relay](../../deploy/reporting/worker.py)
+began restricting each learner to logical CPUs 1–11, leaving CPU 0
+outside the container. Its CPU quota and PyTorch intra-op thread count
+are both 11. The [socket](../../deploy/reporting/snakelab4-worker.socket)
+still accepts one simulation at a time. Other deployments keep the
+one-thread [E1 default](../../prototypes/e1/runtime.py) unless configured.
+
+The local development image
+`sha256:0e28d9a8d052bd8afcaadd57b6c9788d7c899fce6cc36207cfd92de2437296d0`
+uses the Quadrans image above with only `/app/prototypes/e1/runtime.py`
+replaced. The worker reads `worker.id` on each connection. The reporting
+services still use the original `application.id`. The prior relay and
+image ID were backed up on the host before activation. See the
+[worker update procedure](../../deploy/reporting/README.md#install-or-update)
+and [UC-001 and UC-002 verification](tests.md#neuromancer-worker-cpu-check).

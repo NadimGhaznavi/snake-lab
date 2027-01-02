@@ -401,3 +401,19 @@ requests. [History tests](../../tests/test_e2_execution.py) cover a lost
 attempt and a partial read. [Worker tests](../../tests/test_e1_runtime.py)
 compare observed and unobserved runs. The rehearsal used local socket-only
 MariaDB. That earlier rehearsal did not cover managed credentials, Galera or persistent services. The separate Neuromancer result above covers the local services.
+
+### Neuromancer worker CPU check
+
+On 2 January 2027 the [isolated tests](../../tests/test_e1_runtime.py)
+checked both the default of one PyTorch computation thread and the
+[Neuromancer setting](deployment.md#neuromancer-worker-cpu-allocation)
+of 11. The live model factory checked its affinity against logical CPUs
+1–11 and checked PyTorch's thread count. Seed 90422011 completed one
+44-move game. The live reply matched the isolated image check apart
+from the archive ID. This availability check is outside scored trials.
+
+After ingestion the MCP report digest matched the original request,
+source hashes and result. All 12 prior records retained their episode
+counts, peaks and move totals across 13,633 games. The database, importer
+and MCP container IDs stayed unchanged. The socket still had one slot.
+This verifies configuration and reporting. Throughput was not measured.

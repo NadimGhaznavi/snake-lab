@@ -30,6 +30,7 @@ install -m 755 deploy/reporting/{run,ready} scripts/services "$base/"
 install -m 755 deploy/reporting/mcp /usr/local/bin/snakelab4-mcp
 install -m 755 deploy/reporting/worker /usr/local/bin/snakelab4-worker
 printf '%s\n' "$app" > "$base/application.id"
+printf '%s\n' "$app" > "$base/worker.id"
 printf 'CLIENT_GID=%s\n' "$gid" > "$base/images"
 install -m 644 deploy/reporting/snakelab4-*.service "$units/"
 # Resolve the authorized SSH identity now. Socket startup precedes network identity services.

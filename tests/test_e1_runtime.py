@@ -64,11 +64,30 @@ class RuntimeTests(unittest.TestCase):
         sources = {role: (HERE / "builtin" / f"{role}.py").read_text() for role in Role}
         return LocalWorker().call("run", config=settings(), sources=sources | updates, pins={})
 
+    def test_neuromancer_thread_setting_reaches_the_model(self):
+        worker = LocalWorker()
+        command = worker.command()
+        index = command.index("--clearenv") + 1
+        command[index:index] = ["--setenv", "SNAKELAB_TORCH_THREADS", "11"]
+        sources = {role: (HERE / "builtin" / f"{role}.py").read_text() for role in Role}
+        sources[Role.MODEL] += """
+import torch
+original = build_model
+def build_model(config):
+    assert torch.get_num_threads() == 11
+    return original(config)
+"""
+        with patch.object(worker, "command", return_value=command):
+            report = worker.call("run", config=settings() | {"epochs": 1}, sources=sources, pins={})
+        self.assertEqual(report["status"], "completed", report)
+        self.assertEqual(report["torch_threads"], 11)
+
     def test_trace_observes_real_actions_without_changing_run(self):
         sources = {role: (HERE / "builtin" / f"{role}.py").read_text() for role in Role}
         worker = LocalWorker()
         control = worker.call("run", config=settings(), sources=sources, pins={})
         observed = worker.call("run", config=settings(), sources=sources, pins={}, trace_episodes=[2])
+        self.assertEqual(control["torch_threads"], 1)
         traces = observed.pop("traces")
         self.assertEqual(observed, control)
         self.assertEqual(list(traces), ["2"])

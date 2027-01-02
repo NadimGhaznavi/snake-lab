@@ -5,8 +5,10 @@ from collections import Counter
 from collections.abc import Mapping
 import logging
 import math
+import os
 import random
 from types import MappingProxyType
+from typing import Final
 
 import numpy as np
 import torch
@@ -17,6 +19,10 @@ from snakelab.nn.ActionPolicy import ActionPolicy
 from snakelab.nn.EpsilonAlgo import EpsilonAlgo
 from snakelab.nn.EpsilonNiceAlgo import EpsilonNiceAlgo
 from snakelab.server.Simulator import Simulator, _derived_seed
+
+
+# Read the deployment setting before loading any submitted code.
+TORCH_THREADS: Final = int(os.environ.get("SNAKELAB_TORCH_THREADS", "1"))
 
 
 def freeze(value):
@@ -203,7 +209,7 @@ def execute(config, sources, load, emit=None, *, observe_replay=False, trace_epi
                 return None
 
             simulation.trace_episode = recorder
-        torch.set_num_threads(1)
+        torch.set_num_threads(TORCH_THREADS)
         state = asyncio.run(simulation.run())
     except ImplementationError as exc:
         return {"status": "failed", "role": exc.role, "version": config[VERSIONS[exc.role]],
