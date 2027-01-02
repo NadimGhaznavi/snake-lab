@@ -28,6 +28,7 @@ On 27 December 2026 UTC the owner verified protocol 1 discovery and inventory. E
 
 **Quince preflight · 27 December 2026 UTC.** The clean Quince checkout matched the tag and passed all eight input checks for that tag. [Pine][bmops-attempt] 0.6.0 reported protocol 1 and ready enrollment 206. The catalog omitted the attempt service. The [owner procedure](https://github.com/NadimGhaznavi/snake-lab/blob/main/docs/e3.md) stopped before submission with `Missing snakelab4/dev offer for start-attempt` (exit 2). No managed registration, migration or pod ran.
 
+[quadrans-release]: https://github.com/NadimGhaznavi/snake-lab/tree/v4.0.6
 [umbu-release]: https://github.com/NadimGhaznavi/snake-lab/tree/v4.0.3
 [quince-1]: https://github.com/NadimGhaznavi/bmops/issues/12#issuecomment-8114332522
 [quince-2]: https://github.com/NadimGhaznavi/snake-lab/tree/v4.0.2
@@ -145,6 +146,24 @@ are enabled at boot and check database readiness before starting consumers.
 The designer authorized a host-local development installation outside
 BMOps. This leaves the managed E3 scope, native server and older clients
 unchanged. See [automatic reporting acceptance]({{ '/ver4.x/tests/' | relative_url }}#automatic-reporting-acceptance).
+
+### Quadrans on Neuromancer
+
+On 2 January 2027 at 00:59 UTC the host-local installer replaced the
+development image with [v4.0.6][quadrans-release]
+at commit `7461fa41342b74d08bcbdc2e3c5c410b0f4079ff`. The importer and
+MCP listener both reported 4.0.6 Quadrans. Their running image and the
+worker's configured image matched the tested OCI image ID
+`sha256:02fab7eb4e48ccc962f3dfe5e63170857d619043e9800931768f735ecf1f6c57`.
+
+The worker was idle and the queue had no pending files. The installer
+reused the pinned MariaDB image, schema, data and role files. All three
+services and the worker socket were active and enabled after the restart.
+The previous application image and a root-only database and queue backup
+remain on the host. The [upgrade check]({{ '/ver4.x/tests/' | relative_url }}#quadrans-upgrade) covers
+client reconnection after a planned interruption. Keep the existing
+[update procedure](https://github.com/NadimGhaznavi/snake-lab/blob/main/deploy/reporting/README.md#install-or-update)
+for compatible application changes.
 
 
 {% include ver4-viewer.html %}

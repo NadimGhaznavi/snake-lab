@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+Neuromancer now runs Snake Lab 4.0.6. The upgrade preserved the reporting
+history and clients can reconnect through the same read-only MCP service.
+
+### Changed
+
+- Upgraded the local reporting containers and worker image to Quadrans.
+  Recorded the database, queue and MCP checks in UC-002's deployment evidence.
+
 ## [4.0.6] - 2027-01-01 @ 19:55
 
 ### Summary

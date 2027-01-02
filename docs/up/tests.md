@@ -352,6 +352,28 @@ cover lost acknowledgements, malformed files, duplicate delivery, conflicts
 and continued progress. The [E2 test](../../tests/test_e2_execution.py)
 checks handoff after a committed success and excludes failed runs.
 
+### Quadrans upgrade
+
+**UC-002 passed on Neuromancer.** Before and after the
+[4.0.6 upgrade](deployment.md#quadrans-on-neuromancer), open a fresh
+SSH session using the documented MCP launcher. Compare tool definitions,
+the simulation contract and each table description. Page through all
+columns in primary key order and compare hashes of the rows serialized
+as JSON with sorted keys. Reassemble every report with `read_artifact`
+and compare its SHA-256 against `simulations.report_sha256`.
+
+Both sessions negotiated MCP 2025-06-18. All five tools and all schemas
+matched. Every row matched across four simulations, 4,501 episodes, 61
+traced moves, zero replay batches and 56 artifact parts. All four reports
+passed the digest check. The three 1,500-episode peaks stayed at 18, 13
+and 12. A write request targeting zero rows was refused in each session.
+
+A fresh, primary-key-ordered SQL dump with the dump date suppressed matched
+the pre-upgrade dump byte for byte. The queue archive comparison and both
+role file checks passed. The worker inspected the tagged replay module
+without starting a simulation. These checks cover reconnection and data
+preservation. The host was not rebooted and the backup was not restored.
+
 ## Cross-run reporting
 
 From [UC-002](UC-002.md#search-simulation-history), verify that two
